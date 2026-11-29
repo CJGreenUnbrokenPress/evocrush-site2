@@ -1,0 +1,8 @@
+{
+  "name": "Mr. Green's Evo Crush",
+  "description": "An interactive 8th-grade science Match-3 vocabulary game and study lab for mastering Evolution and Genetics concepts.",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}

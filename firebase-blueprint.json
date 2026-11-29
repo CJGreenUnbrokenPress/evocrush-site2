@@ -1,0 +1,130 @@
+{
+  "entities": {
+    "LeaderboardBoard": {
+      "title": "LeaderboardBoard",
+      "description": "Singleton classroom Top 50 arcade leaderboard document storing bounded 3-letter initial high scores.",
+      "type": "object",
+      "properties": {
+        "boardName": {
+          "type": "string",
+          "maxLength": 64,
+          "minLength": 1,
+          "pattern": "^[a-zA-Z0-9 '\\-]+$",
+          "description": "Display name of the leaderboard."
+        },
+        "entries": {
+          "type": "array",
+          "description": "Strictly bounded array (max 50) of arcade high score entries."
+        },
+        "updatedBy": {
+          "type": "string",
+          "maxLength": 128,
+          "minLength": 1,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "UID of the authenticated user who performed the latest score update."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Immutable server creation timestamp."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of the latest update."
+        }
+      },
+      "required": [
+        "boardName",
+        "entries",
+        "updatedBy",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "StudentProgress": {
+      "title": "StudentProgress",
+      "description": "Private per-student vocabulary mastery and best score record.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "maxLength": 128,
+          "minLength": 1,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Immutable UID of the student."
+        },
+        "bestScore": {
+          "type": "number",
+          "description": "Highest score achieved by the student."
+        },
+        "highestLevel": {
+          "type": "number",
+          "description": "Highest Level Rush stage reached."
+        },
+        "masteredCount": {
+          "type": "number",
+          "description": "Count of vocabulary terms mastered (0 to 10)."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Immutable server creation timestamp."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of the latest update."
+        }
+      },
+      "required": [
+        "ownerId",
+        "bestScore",
+        "highestLevel",
+        "masteredCount",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "AdminRecord": {
+      "title": "AdminRecord",
+      "description": "Trusted administrator lookup document.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "maxLength": 128,
+          "minLength": 1,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "UID of the administrator."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when admin record was created."
+        }
+      },
+      "required": ["uid", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/leaderboards/{boardId}": {
+      "schema": {
+        "$ref": "#/entities/LeaderboardBoard"
+      },
+      "description": "Stores the global Top 50 3-letter arcade leaderboard at /leaderboards/top50."
+    },
+    "/studentProgress/{userId}": {
+      "schema": {
+        "$ref": "#/entities/StudentProgress"
+      },
+      "description": "Stores private per-user mastery counts and personal best score."
+    },
+    "/admins/{adminId}": {
+      "schema": {
+        "$ref": "#/entities/AdminRecord"
+      },
+      "description": "Read-only trusted administrator registry."
+    }
+  }
+}

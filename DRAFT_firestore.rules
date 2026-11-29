@@ -1,0 +1,140 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global Default-Deny Safety Net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Core Primitives (Synced verbatim with firebase-blueprint.json)
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isAdmin() {
+      return isVerifiedUser() && (
+        request.auth.token.email == 'mrcam32az@gmail.com' ||
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+      );
+    }
+
+    // Validation Helper for Leaderboard Entry Map (Pillar 5 Bounded Element Check)
+    function isValidLeaderboardEntryItem(item) {
+      return item is map &&
+        item.keys().hasAll(['id', 'initials', 'score', 'level', 'masteredCount', 'bestMultiplier', 'mode', 'createdAt']) &&
+        item.keys().hasOnly(['id', 'initials', 'score', 'level', 'masteredCount', 'bestMultiplier', 'mode', 'createdAt']) &&
+        item.id is string && item.id.size() >= 1 && item.id.size() <= 64 && item.id.matches('^[a-zA-Z0-9_\\-]+$') &&
+        item.initials is string && item.initials.size() == 3 && item.initials.matches('^[A-Z]{3}$') &&
+        item.score is int && item.score >= 0 && item.score <= 100000000 &&
+        item.level is int && item.level >= 1 && item.level <= 999 &&
+        item.masteredCount is int && item.masteredCount >= 0 && item.masteredCount <= 10 &&
+        item.bestMultiplier is int && item.bestMultiplier >= 1 && item.bestMultiplier <= 10 &&
+        item.mode is string && item.mode.size() <= 10 && (item.mode == 'LEVEL' || item.mode == 'FREE') &&
+        item.createdAt is int && item.createdAt >= 0;
+    }
+
+    // Validation Blueprint: LeaderboardBoard (Synced verbatim with firebase-blueprint.json)
+    function isValidLeaderboardBoard(data) {
+      return isSignedIn() &&
+        data.keys().hasAll(['boardName', 'entries', 'updatedBy', 'createdAt', 'updatedAt']) &&
+        data.keys().hasOnly(['boardName', 'entries', 'updatedBy', 'createdAt', 'updatedAt']) &&
+        data.boardName is string && data.boardName.size() >= 1 && data.boardName.size() <= 64 && data.boardName.matches('^[a-zA-Z0-9 \'\\-]+$') &&
+        data.entries is list && data.entries.size() <= 50 &&
+        (data.entries.size() == 0 || isValidLeaderboardEntryItem(data.entries[0])) &&
+        data.updatedBy is string && data.updatedBy.size() >= 1 && data.updatedBy.size() <= 128 && data.updatedBy.matches('^[a-zA-Z0-9_\\-]+$') &&
+        data.updatedBy == request.auth.uid &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    // Validation Blueprint: StudentProgress (Synced verbatim with firebase-blueprint.json)
+    function isValidStudentProgress(data) {
+      return isSignedIn() &&
+        data.keys().hasAll(['ownerId', 'bestScore', 'highestLevel', 'masteredCount', 'createdAt', 'updatedAt']) &&
+        data.keys().hasOnly(['ownerId', 'bestScore', 'highestLevel', 'masteredCount', 'createdAt', 'updatedAt']) &&
+        data.ownerId is string && data.ownerId.size() >= 1 && data.ownerId.size() <= 128 && data.ownerId.matches('^[a-zA-Z0-9_\\-]+$') &&
+        data.ownerId == request.auth.uid &&
+        data.bestScore is int && data.bestScore >= 0 && data.bestScore <= 100000000 &&
+        data.highestLevel is int && data.highestLevel >= 1 && data.highestLevel <= 999 &&
+        data.masteredCount is int && data.masteredCount >= 0 && data.masteredCount <= 10 &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    // Collection 1: Singleton Classroom Top 50 Leaderboard (/leaderboards/top50)
+    match /leaderboards/{boardId} {
+      allow get: if isVerifiedUser() && isValidId(boardId) && boardId == 'top50';
+      allow list: if false;
+
+      allow create: if isVerifiedUser() &&
+        isValidId(boardId) &&
+        boardId == 'top50' &&
+        isValidLeaderboardBoard(incoming()) &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+
+      allow update: if isValidLeaderboardBoard(incoming()) &&
+        isVerifiedUser() &&
+        isValidId(boardId) &&
+        boardId == 'top50' &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time && (
+          incoming().diff(existing()).affectedKeys().hasOnly(['entries', 'updatedBy', 'updatedAt']) ||
+          isAdmin()
+        );
+
+      allow delete: if isValidId(boardId) && boardId == 'top50' && isAdmin();
+    }
+
+    // Collection 2: Private Per-Student Mastery & Best Score (/studentProgress/{userId})
+    match /studentProgress/{userId} {
+      allow get: if isVerifiedUser() && isValidId(userId) && (request.auth.uid == userId || isAdmin());
+      allow list: if false;
+
+      allow create: if isVerifiedUser() &&
+        isValidId(userId) &&
+        request.auth.uid == userId &&
+        isValidStudentProgress(incoming()) &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+
+      allow update: if isValidStudentProgress(incoming()) &&
+        isVerifiedUser() &&
+        isValidId(userId) &&
+        request.auth.uid == userId &&
+        incoming().ownerId == existing().ownerId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time && (
+          incoming().diff(existing()).affectedKeys().hasOnly(['bestScore', 'highestLevel', 'masteredCount', 'updatedAt']) ||
+          isAdmin()
+        );
+
+      allow delete: if isValidId(userId) && isAdmin();
+    }
+
+    // Collection 3: Trusted Admin Registry (/admins/{adminId}) - Client Read-Only
+    match /admins/{adminId} {
+      allow get: if isVerifiedUser() && isValidId(adminId) && (request.auth.uid == adminId || isAdmin());
+      allow list: if false;
+      allow create, update, delete: if false;
+    }
+  }
+}

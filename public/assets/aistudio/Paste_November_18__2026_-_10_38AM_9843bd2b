@@ -1,0 +1,2810 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Evo Crush — 8th Grade Evolution &amp; Genetics Match-3</title>
+  <style>
+    :root {
+      --bg-deep: #0f1026;
+      --bg-mid: #1b1d42;
+      --panel-bg: rgba(25, 28, 62, 0.88);
+      --panel-border: rgba(148, 163, 255, 0.24);
+      --text-main: #f8fafc;
+      --text-muted: #cbd5e1;
+      --accent-gold: #fbbf24;
+      --accent-pink: #f472b6;
+      --accent-cyan: #22d3ee;
+      --accent-green: #34d399;
+      --accent-red: #fb7185;
+      --shadow-xl: 0 20px 45px rgba(0, 0, 0, 0.55);
+      --font-sans: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      width: 100%;
+      min-height: 100%;
+      font-family: var(--font-sans);
+      background: radial-gradient(circle at 18% 12%, #312e81 0%, #17163b 48%, #090a1a 100%);
+      color: var(--text-main);
+      overflow-x: hidden;
+      user-select: none;
+    }
+
+    .app-shell {
+      max-width: 1120px;
+      margin: 0 auto;
+      padding: 10px 12px 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      min-height: 100vh;
+    }
+
+    /* Top Header & Controls */
+    .top-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      background: var(--panel-bg);
+      border: 1px solid var(--panel-border);
+      border-radius: 16px;
+      padding: 8px 12px;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
+      backdrop-filter: blur(10px);
+    }
+
+    .brand-group {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .brand-logo {
+      width: 38px;
+      height: 38px;
+      border-radius: 11px;
+      background: linear-gradient(135deg, #f59e0b, #ec4899, #6366f1);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 900;
+      font-size: 19px;
+      box-shadow: 0 4px 12px rgba(236, 72, 153, 0.45);
+      flex-shrink: 0;
+    }
+
+    .brand-titles h1 {
+      font-size: 1.08rem;
+      font-weight: 800;
+      letter-spacing: 0.02em;
+      background: linear-gradient(90deg, #fde68a, #f9a8d4, #67e8f9);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      line-height: 1.15;
+    }
+
+    .brand-titles p {
+      font-size: 0.72rem;
+      color: var(--text-muted);
+    }
+
+    .toolbar-actions {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .mode-pill-group {
+      display: inline-flex;
+      background: rgba(10, 12, 30, 0.7);
+      border: 1px solid rgba(148, 163, 255, 0.22);
+      border-radius: 10px;
+      padding: 2px;
+    }
+
+    .mode-btn {
+      border: none;
+      background: transparent;
+      color: var(--text-muted);
+      font-size: 0.75rem;
+      font-weight: 700;
+      padding: 5px 9px;
+      border-radius: 8px;
+      cursor: pointer;
+      transition: all 0.18s ease;
+    }
+
+    .mode-btn.active {
+      background: linear-gradient(135deg, #6366f1, #8b5cf6);
+      color: #ffffff;
+      box-shadow: 0 2px 8px rgba(99, 102, 241, 0.5);
+    }
+
+    .tool-btn {
+      border: 1px solid rgba(148, 163, 255, 0.28);
+      background: rgba(30, 35, 78, 0.85);
+      color: var(--text-main);
+      font-size: 0.76rem;
+      font-weight: 700;
+      padding: 6px 10px;
+      border-radius: 10px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      transition: transform 0.14s ease, background 0.14s ease, border-color 0.14s ease;
+    }
+
+    .tool-btn:hover {
+      background: rgba(55, 65, 135, 0.92);
+      border-color: rgba(199, 210, 254, 0.55);
+      transform: translateY(-1px);
+    }
+
+    .tool-btn:active {
+      transform: translateY(0);
+    }
+
+    .tool-btn.gold-outline {
+      border-color: rgba(251, 191, 36, 0.55);
+      color: #fde68a;
+    }
+
+    /* Main Layout Grid */
+    .game-layout {
+      display: grid;
+      grid-template-columns: 1fr 300px;
+      gap: 12px;
+      align-items: start;
+      flex: 1;
+    }
+
+    @media (max-width: 860px) {
+      .game-layout {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    /* Left Column: HUD + Board */
+    .board-column {
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+      align-items: center;
+      width: 100%;
+    }
+
+    .hud-strip {
+      width: 100%;
+      max-width: 560px;
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 7px;
+    }
+
+    .hud-card {
+      background: var(--panel-bg);
+      border: 1px solid var(--panel-border);
+      border-radius: 13px;
+      padding: 7px 9px;
+      text-align: center;
+      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.28);
+    }
+
+    .hud-label {
+      font-size: 0.65rem;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: #94a3b8;
+      font-weight: 700;
+    }
+
+    .hud-value {
+      font-size: 1.12rem;
+      font-weight: 900;
+      margin-top: 1px;
+      color: #ffffff;
+    }
+
+    .hud-value.gold { color: var(--accent-gold); }
+    .hud-value.cyan { color: var(--accent-cyan); }
+    .hud-value.pink { color: var(--accent-pink); }
+
+    .target-progress-wrap {
+      width: 100%;
+      max-width: 560px;
+      background: rgba(15, 18, 42, 0.85);
+      border: 1px solid rgba(148, 163, 255, 0.22);
+      border-radius: 12px;
+      padding: 6px 11px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .target-text {
+      font-size: 0.74rem;
+      font-weight: 700;
+      color: #e2e8f0;
+      white-space: nowrap;
+    }
+
+    .progress-track {
+      flex: 1;
+      height: 10px;
+      background: rgba(255, 255, 255, 0.09);
+      border-radius: 999px;
+      overflow: hidden;
+      position: relative;
+    }
+
+    .progress-fill {
+      height: 100%;
+      width: 0%;
+      border-radius: 999px;
+      background: linear-gradient(90deg, #22d3ee, #a855f7, #fbbf24);
+      transition: width 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .next-lvl-inline-btn {
+      display: none;
+      border: none;
+      background: linear-gradient(135deg, #10b981, #059669);
+      color: #ffffff;
+      font-size: 0.72rem;
+      font-weight: 800;
+      padding: 4px 9px;
+      border-radius: 8px;
+      cursor: pointer;
+      animation: pulseGlow 1.5s infinite;
+    }
+
+    @keyframes pulseGlow {
+      0%, 100% { box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.6); }
+      50% { box-shadow: 0 0 0 6px rgba(16, 185, 129, 0); }
+    }
+
+    /* Candy Board Container */
+    .canvas-stage {
+      width: 100%;
+      max-width: 560px;
+      aspect-ratio: 1 / 1;
+      position: relative;
+      background: linear-gradient(180deg, rgba(22, 24, 58, 0.95), rgba(12, 14, 36, 0.98));
+      border: 3px solid rgba(165, 180, 252, 0.35);
+      border-radius: 22px;
+      padding: 8px;
+      box-shadow: 0 18px 42px rgba(0, 0, 0, 0.6), inset 0 0 28px rgba(99, 102, 241, 0.18);
+      touch-action: none;
+    }
+
+    #boardCanvas {
+      width: 100%;
+      height: 100%;
+      display: block;
+      border-radius: 15px;
+      cursor: pointer;
+      touch-action: none;
+    }
+
+    .board-controls-row {
+      width: 100%;
+      max-width: 560px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .helper-tip {
+      font-size: 0.74rem;
+      color: #cbd5e1;
+    }
+
+    /* Right Column: Mastery + Point Scale */
+    .side-column {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .side-card {
+      background: var(--panel-bg);
+      border: 1px solid var(--panel-border);
+      border-radius: 16px;
+      padding: 12px;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.32);
+    }
+
+    .side-card h2 {
+      font-size: 0.86rem;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: #e0e7ff;
+      margin-bottom: 8px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .mastery-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 6px;
+    }
+
+    @media (max-width: 860px) {
+      .mastery-grid {
+        grid-template-columns: repeat(5, 1fr);
+      }
+    }
+
+    @media (max-width: 520px) {
+      .mastery-grid {
+        grid-template-columns: repeat(2, 1fr);
+      }
+    }
+
+    .mastery-chip {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      padding: 5px 7px;
+      border-radius: 10px;
+      background: rgba(15, 18, 42, 0.72);
+      border: 1px solid rgba(148, 163, 255, 0.16);
+      transition: all 0.2s ease;
+    }
+
+    .mastery-chip.mastered {
+      background: rgba(16, 185, 129, 0.16);
+      border-color: rgba(52, 211, 153, 0.55);
+    }
+
+    .mastery-icon-slot {
+      width: 28px;
+      height: 28px;
+      flex-shrink: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .mastery-meta {
+      min-width: 0;
+      flex: 1;
+    }
+
+    .mastery-name {
+      font-size: 0.7rem;
+      font-weight: 700;
+      color: #f1f5f9;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .mastery-status {
+      font-size: 0.62rem;
+      color: #94a3b8;
+    }
+
+    .mastery-chip.mastered .mastery-status {
+      color: #6ee7b7;
+      font-weight: 700;
+    }
+
+    .scoring-list {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      font-size: 0.75rem;
+    }
+
+    .score-tier-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 4px 8px;
+      border-radius: 8px;
+      background: rgba(15, 18, 42, 0.6);
+    }
+
+    .score-tier-row.jackpot-row {
+      background: linear-gradient(90deg, rgba(245, 158, 11, 0.22), rgba(236, 72, 153, 0.22));
+      border: 1px solid rgba(251, 191, 36, 0.45);
+      color: #fef08a;
+      font-weight: 800;
+    }
+
+    .tier-pts {
+      font-weight: 800;
+      color: var(--accent-gold);
+    }
+
+    /* Toast Banner */
+    .toast-banner {
+      position: fixed;
+      bottom: 16px;
+      left: 50%;
+      transform: translateX(-50%) translateY(90px);
+      background: rgba(17, 24, 39, 0.95);
+      border: 1px solid rgba(251, 191, 36, 0.55);
+      color: #fef3c7;
+      padding: 9px 16px;
+      border-radius: 999px;
+      font-size: 0.8rem;
+      font-weight: 700;
+      z-index: 950;
+      opacity: 0;
+      pointer-events: none;
+      transition: all 0.25s ease;
+      box-shadow: 0 10px 25px rgba(0, 0, 0, 0.5);
+    }
+
+    .toast-banner.visible {
+      transform: translateX(-50%) translateY(0);
+      opacity: 1;
+    }
+
+    /* Modal Backdrop (Quiz, Level Up, Field Guide) */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(6, 8, 22, 0.82);
+      backdrop-filter: blur(8px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 14px;
+      z-index: 900;
+    }
+
+    .modal-backdrop.open {
+      display: flex;
+    }
+
+    .quiz-card {
+      width: 100%;
+      max-width: 610px;
+      max-height: 94vh;
+      overflow-y: auto;
+      background: linear-gradient(180deg, #1e214d 0%, #131535 100%);
+      border: 2px solid rgba(165, 180, 252, 0.42);
+      border-radius: 24px;
+      padding: 18px 20px;
+      box-shadow: var(--shadow-xl);
+      animation: popIn 0.22s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+
+    .quiz-card.jackpot-mode {
+      background: linear-gradient(165deg, #3b1d06 0%, #4c1d95 52%, #1e1b4b 100%);
+      border: 3px solid #fbbf24;
+      box-shadow: 0 0 50px rgba(251, 191, 36, 0.55);
+    }
+
+    @keyframes popIn {
+      from { transform: scale(0.9); opacity: 0; }
+      to { transform: scale(1); opacity: 1; }
+    }
+
+    .quiz-top-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 12px;
+      flex-wrap: wrap;
+    }
+
+    .stakes-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 5px 12px;
+      border-radius: 999px;
+      font-size: 0.76rem;
+      font-weight: 800;
+      background: rgba(251, 191, 36, 0.18);
+      border: 1px solid rgba(251, 191, 36, 0.55);
+      color: #fde68a;
+    }
+
+    .quiz-prompt-header {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      background: rgba(10, 12, 32, 0.58);
+      border: 1px solid rgba(148, 163, 255, 0.2);
+      border-radius: 18px;
+      padding: 12px 14px;
+      margin-bottom: 14px;
+    }
+
+    .quiz-candy-showcase {
+      width: 78px;
+      height: 78px;
+      flex-shrink: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      filter: drop-shadow(0 8px 14px rgba(0, 0, 0, 0.45));
+    }
+
+    .quiz-prompt-copy {
+      flex: 1;
+    }
+
+    .quiz-kicker {
+      font-size: 0.72rem;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--accent-cyan);
+      font-weight: 800;
+      margin-bottom: 3px;
+    }
+
+    .quiz-headline {
+      font-size: 1.18rem;
+      font-weight: 900;
+      color: #ffffff;
+      line-height: 1.25;
+    }
+
+    .quiz-subclue {
+      font-size: 0.85rem;
+      color: #e2e8f0;
+      margin-top: 4px;
+      line-height: 1.4;
+    }
+
+    .choices-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .choice-btn {
+      width: 100%;
+      text-align: left;
+      background: rgba(30, 36, 82, 0.88);
+      border: 2px solid rgba(148, 163, 255, 0.28);
+      border-radius: 14px;
+      padding: 11px 14px;
+      color: #f8fafc;
+      font-size: 0.9rem;
+      font-weight: 600;
+      line-height: 1.38;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 11px;
+      transition: transform 0.12s ease, background 0.14s ease, border-color 0.14s ease;
+    }
+
+    .choice-btn:hover {
+      background: rgba(49, 58, 128, 0.95);
+      border-color: #818cf8;
+      transform: translateX(3px);
+    }
+
+    .choice-btn.jackpot-choice {
+      background: linear-gradient(135deg, rgba(245, 158, 11, 0.35), rgba(234, 179, 8, 0.2));
+      border: 2px solid #fbbf24;
+      color: #fef9c3;
+      font-size: 1rem;
+      font-weight: 800;
+      padding: 16px;
+      box-shadow: 0 0 24px rgba(251, 191, 36, 0.35);
+    }
+
+    .choice-key {
+      width: 26px;
+      height: 26px;
+      border-radius: 8px;
+      background: rgba(255, 255, 255, 0.12);
+      color: #fde68a;
+      font-weight: 800;
+      font-size: 0.78rem;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .quiz-footer-note {
+      margin-top: 11px;
+      font-size: 0.72rem;
+      color: #94a3b8;
+      text-align: center;
+    }
+
+    /* MANDATORY 2-SECOND FULL-SCREEN RIGHT ANSWER + DEFINITION OVERLAY */
+    .fullscreen-reveal {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100vh;
+      z-index: 2000;
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 24px 20px;
+      text-align: center;
+      overflow: hidden;
+    }
+
+    .fullscreen-reveal.open {
+      display: flex;
+    }
+
+    .fullscreen-reveal.outcome-correct {
+      background: radial-gradient(circle at 50% 30%, #065f46 0%, #064e3b 48%, #022c22 100%);
+    }
+
+    .fullscreen-reveal.outcome-wrong {
+      background: radial-gradient(circle at 50% 30%, #7c2d12 0%, #451a03 55%, #1c0a04 100%);
+    }
+
+    .fullscreen-reveal.outcome-jackpot {
+      background: radial-gradient(circle at 50% 30%, #854d0e 0%, #581c87 52%, #1e1b4b 100%);
+    }
+
+    .reveal-inner {
+      max-width: 780px;
+      width: 100%;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 14px;
+      animation: popIn 0.2s ease-out;
+    }
+
+    .reveal-outcome-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 8px 20px;
+      border-radius: 999px;
+      font-size: 0.95rem;
+      font-weight: 900;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      background: rgba(255, 255, 255, 0.15);
+      border: 2px solid rgba(255, 255, 255, 0.38);
+      color: #ffffff;
+    }
+
+    .reveal-icon-hero {
+      width: 112px;
+      height: 112px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      filter: drop-shadow(0 14px 24px rgba(0, 0, 0, 0.5));
+    }
+
+    .reveal-word-title {
+      font-size: clamp(2rem, 5vw, 3.2rem);
+      font-weight: 900;
+      color: #ffffff;
+      line-height: 1.08;
+      text-shadow: 0 4px 18px rgba(0, 0, 0, 0.45);
+    }
+
+    .reveal-phonics {
+      font-size: 1rem;
+      font-weight: 700;
+      color: #fde68a;
+      letter-spacing: 0.03em;
+    }
+
+    .reveal-def-box {
+      width: 100%;
+      background: rgba(0, 0, 0, 0.34);
+      border: 2px solid rgba(255, 255, 255, 0.28);
+      border-radius: 22px;
+      padding: 20px 24px;
+      box-shadow: 0 14px 36px rgba(0, 0, 0, 0.35);
+    }
+
+    .reveal-def-label {
+      font-size: 0.76rem;
+      font-weight: 800;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: #a7f3d0;
+      margin-bottom: 6px;
+    }
+
+    .fullscreen-reveal.outcome-wrong .reveal-def-label {
+      color: #fed7aa;
+    }
+
+    .fullscreen-reveal.outcome-jackpot .reveal-def-label {
+      color: #fef08a;
+    }
+
+    .reveal-def-text {
+      font-size: clamp(1.2rem, 2.8vw, 1.72rem);
+      font-weight: 800;
+      color: #ffffff;
+      line-height: 1.38;
+    }
+
+    .reveal-example-text {
+      margin-top: 10px;
+      font-size: 0.94rem;
+      color: rgba(255, 255, 255, 0.88);
+      font-style: italic;
+    }
+
+    .reveal-timer-wrap {
+      width: 100%;
+      max-width: 440px;
+      margin-top: 6px;
+    }
+
+    .reveal-timer-track {
+      width: 100%;
+      height: 10px;
+      background: rgba(255, 255, 255, 0.2);
+      border-radius: 999px;
+      overflow: hidden;
+    }
+
+    .reveal-timer-bar {
+      height: 100%;
+      width: 100%;
+      background: #fde68a;
+      border-radius: 999px;
+    }
+
+    .reveal-timer-caption {
+      margin-top: 5px;
+      font-size: 0.76rem;
+      font-weight: 700;
+      color: rgba(255, 255, 255, 0.85);
+    }
+
+    /* Field Guide & Level Summary Cards */
+    .guide-card {
+      width: 100%;
+      max-width: 880px;
+      max-height: 90vh;
+      overflow-y: auto;
+      background: #141738;
+      border: 2px solid rgba(165, 180, 252, 0.38);
+      border-radius: 22px;
+      padding: 18px 20px;
+      box-shadow: var(--shadow-xl);
+    }
+
+    .guide-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 14px;
+      gap: 10px;
+    }
+
+    .guide-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(360px, 1fr));
+      gap: 10px;
+    }
+
+    @media (max-width: 500px) {
+      .guide-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .guide-item {
+      background: rgba(25, 30, 70, 0.85);
+      border: 1px solid rgba(148, 163, 255, 0.22);
+      border-radius: 14px;
+      padding: 11px 13px;
+      display: flex;
+      gap: 12px;
+      align-items: flex-start;
+    }
+
+    .guide-icon-box {
+      width: 54px;
+      height: 54px;
+      flex-shrink: 0;
+    }
+
+    .guide-body h3 {
+      font-size: 0.96rem;
+      font-weight: 800;
+      color: #ffffff;
+    }
+
+    .guide-phonics {
+      font-size: 0.73rem;
+      color: #fde68a;
+      font-weight: 700;
+      margin-bottom: 4px;
+    }
+
+    .guide-def {
+      font-size: 0.82rem;
+      color: #f1f5f9;
+      line-height: 1.35;
+      margin-bottom: 4px;
+    }
+
+    .guide-ex {
+      font-size: 0.74rem;
+      color: #a7f3d0;
+      line-height: 1.3;
+    }
+
+    .guide-nonex {
+      font-size: 0.72rem;
+      color: #fda4af;
+      line-height: 1.3;
+      margin-top: 2px;
+    }
+
+    .summary-card {
+      width: 100%;
+      max-width: 440px;
+      background: linear-gradient(180deg, #1e2254, #121432);
+      border: 2px solid rgba(251, 191, 36, 0.5);
+      border-radius: 22px;
+      padding: 22px;
+      text-align: center;
+      box-shadow: var(--shadow-xl);
+    }
+
+    .stars-row {
+      font-size: 2.3rem;
+      margin: 8px 0;
+      letter-spacing: 6px;
+    }
+
+    .primary-cta {
+      border: none;
+      background: linear-gradient(135deg, #f59e0b, #ec4899);
+      color: #ffffff;
+      font-size: 0.92rem;
+      font-weight: 800;
+      padding: 11px 20px;
+      border-radius: 12px;
+      cursor: pointer;
+      box-shadow: 0 6px 18px rgba(236, 72, 153, 0.45);
+      transition: transform 0.14s ease;
+    }
+
+    .primary-cta:hover {
+      transform: translateY(-2px);
+    }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Top Header -->
+    <header class="top-bar">
+      <div class="brand-group">
+        <div class="brand-logo" aria-hidden="true">🧬</div>
+        <div class="brand-titles">
+          <h1>EVO CRUSH: DNA &amp; EVOLUTION</h1>
+          <p>Match 3+ Vocab Candies • Solve More Choices for Bigger Points!</p>
+        </div>
+      </div>
+
+      <div class="toolbar-actions">
+        <div class="mode-pill-group" role="group" aria-label="Game Mode">
+          <button type="button" id="modeLevelBtn" class="mode-btn active">Level Rush</button>
+          <button type="button" id="modeFreeBtn" class="mode-btn">Free Play</button>
+        </div>
+        <button type="button" id="openGuideBtn" class="tool-btn gold-outline">📖 Vocab Guide</button>
+        <button type="button" id="muteBtn" class="tool-btn" aria-label="Toggle Sound">🔊 Sound</button>
+        <button type="button" id="newGameBtn" class="tool-btn">🔄 New Game</button>
+      </div>
+    </header>
+
+    <!-- Main Game Content -->
+    <main class="game-layout">
+      <!-- Left: HUD & Match-3 Canvas -->
+      <section class="board-column" aria-label="Match-3 Game Board">
+        <div class="hud-strip">
+          <div class="hud-card">
+            <div class="hud-label">Score</div>
+            <div class="hud-value gold" id="scoreVal">0</div>
+          </div>
+          <div class="hud-card">
+            <div class="hud-label" id="movesLabel">Moves Left</div>
+            <div class="hud-value cyan" id="movesVal">15</div>
+          </div>
+          <div class="hud-card">
+            <div class="hud-label">Streak</div>
+            <div class="hud-value pink" id="streakVal">0🔥</div>
+          </div>
+          <div class="hud-card">
+            <div class="hud-label">Best Score</div>
+            <div class="hud-value" id="bestVal">0</div>
+          </div>
+        </div>
+
+        <div class="target-progress-wrap" id="levelProgressBarWrap">
+          <span class="target-text" id="levelTargetText">Level 1 Goal: 0 / 2,000</span>
+          <div class="progress-track">
+            <div class="progress-fill" id="levelProgressFill"></div>
+          </div>
+          <button type="button" id="nextLevelInlineBtn" class="next-lvl-inline-btn">Next Level →</button>
+        </div>
+
+        <div class="canvas-stage" id="canvasStage">
+          <canvas id="boardCanvas"></canvas>
+        </div>
+
+        <div class="board-controls-row">
+          <span class="helper-tip">Swipe or tap two adjacent icons to match 3+ in a row • Arrow keys + Enter supported</span>
+          <div style="display:flex; gap:6px;">
+            <button type="button" id="hintBtn" class="tool-btn">💡 Hint</button>
+            <button type="button" id="shuffleBtn" class="tool-btn">🔀 Shuffle</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- Right: Vocab Mastery & Point Scale -->
+      <aside class="side-column">
+        <div class="side-card">
+          <h2>
+            <span>Vocab Icons Mastered</span>
+            <span id="masteryCountBadge" style="color:#34d399;">0 / 10</span>
+          </h2>
+          <div class="mastery-grid" id="masteryGrid"></div>
+        </div>
+
+        <div class="side-card">
+          <h2>
+            <span>Choice Point Scale</span>
+            <span style="font-size:0.68rem; color:#fde68a;">4-Match 1.5× • 5-Match 2×</span>
+          </h2>
+          <div class="scoring-list">
+            <div class="score-tier-row">
+              <span>2 Choices (50/50)</span>
+              <span class="tier-pts">+200 pts</span>
+            </div>
+            <div class="score-tier-row">
+              <span>3 Choices</span>
+              <span class="tier-pts">+400 pts</span>
+            </div>
+            <div class="score-tier-row">
+              <span>4 Choices</span>
+              <span class="tier-pts">+700 pts</span>
+            </div>
+            <div class="score-tier-row">
+              <span>5 Choices (Max Challenge)</span>
+              <span class="tier-pts">+1,000 pts</span>
+            </div>
+            <div class="score-tier-row jackpot-row">
+              <span>⚡ 1-in-20,000 Exact Answer</span>
+              <span>10× POINTS!</span>
+            </div>
+          </div>
+        </div>
+      </aside>
+    </main>
+  </div>
+
+  <!-- Quiz Challenge Modal -->
+  <div class="modal-backdrop" id="quizModal" role="dialog" aria-modal="true" aria-labelledby="quizHeadline">
+    <div class="quiz-card" id="quizCard">
+      <div class="quiz-top-row">
+        <div class="stakes-badge" id="quizStakesBadge">4 CHOICES • +700 PTS</div>
+        <button type="button" id="speakQuizBtn" class="tool-btn">🗣️ Read Aloud</button>
+      </div>
+
+      <div class="quiz-prompt-header">
+        <div class="quiz-candy-showcase" id="quizIconSlot"></div>
+        <div class="quiz-prompt-copy">
+          <div class="quiz-kicker" id="quizKicker">VOCABULARY MATCH CHALLENGE</div>
+          <div class="quiz-headline" id="quizHeadline">Select the matching definition</div>
+          <div class="quiz-subclue" id="quizSubclue"></div>
+        </div>
+      </div>
+
+      <div class="choices-list" id="choicesContainer"></div>
+
+      <div class="quiz-footer-note" id="quizFooterNote">
+        More choices grant greater points! Press 1–5 or tap your answer.
+      </div>
+    </div>
+  </div>
+
+  <!-- MANDATORY 2.0-SECOND FULL-SCREEN RIGHT ANSWER + DEFINITION OVERLAY -->
+  <div class="fullscreen-reveal" id="fullscreenReveal" role="status" aria-live="polite">
+    <div class="reveal-inner">
+      <div class="reveal-outcome-pill" id="revealOutcomePill">✓ CORRECT! +700 PTS</div>
+      <div class="reveal-icon-hero" id="revealIconHero"></div>
+      <div class="reveal-word-title" id="revealWordTitle">Evolution</div>
+      <div class="reveal-phonics" id="revealPhonics">eh-vuh-LOO-shun • 4 syllables • Noun</div>
+
+      <div class="reveal-def-box">
+        <div class="reveal-def-label" id="revealDefLabel">RIGHT ANSWER &amp; DEFINITION</div>
+        <div class="reveal-def-text" id="revealDefText"></div>
+        <div class="reveal-example-text" id="revealExampleText"></div>
+      </div>
+
+      <div class="reveal-timer-wrap">
+        <div class="reveal-timer-track">
+          <div class="reveal-timer-bar" id="revealTimerBar"></div>
+        </div>
+        <div class="reveal-timer-caption" id="revealTimerCaption">Full-screen review pause: 2.0s</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Vocab Field Guide Modal -->
+  <div class="modal-backdrop" id="guideModal" role="dialog" aria-modal="true" aria-labelledby="guideModalTitle">
+    <div class="guide-card">
+      <div class="guide-header">
+        <div>
+          <h2 id="guideModalTitle" style="font-size:1.15rem; font-weight:900;">📖 Evolution &amp; Genetics Icon Field Guide</h2>
+          <p style="font-size:0.78rem; color:#94a3b8;">Each Candy Crush icon represents one of the 10 vocabulary terms below.</p>
+        </div>
+        <button type="button" id="closeGuideBtn" class="tool-btn">✕ Close</button>
+      </div>
+      <div class="guide-grid" id="guideGrid"></div>
+    </div>
+  </div>
+
+  <!-- Level Complete / Out of Moves Modal -->
+  <div class="modal-backdrop" id="summaryModal" role="dialog" aria-modal="true" aria-labelledby="summaryTitle">
+    <div class="summary-card">
+      <div style="font-size:0.76rem; font-weight:800; color:#fde68a; text-transform:uppercase; letter-spacing:0.08em;" id="summaryKicker">LEVEL COMPLETE</div>
+      <h2 id="summaryTitle" style="font-size:1.55rem; font-weight:900; margin-top:4px;">Awesome Crushing!</h2>
+      <div class="stars-row" id="summaryStars">⭐️⭐️⭐️</div>
+      <p id="summaryBody" style="font-size:0.9rem; color:#cbd5e1; margin-bottom:16px; line-height:1.45;"></p>
+      <div style="display:flex; gap:8px; justify-content:center; flex-wrap:wrap;">
+        <button type="button" id="summaryPrimaryBtn" class="primary-cta">Next Level →</button>
+        <button type="button" id="summaryFreePlayBtn" class="tool-btn">Switch to Free Play</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Notification -->
+  <div class="toast-banner" id="toastBanner"></div>
+
+  <script>
+    (function () {
+      "use strict";
+
+      /* =====================================================================
+         1. COMPLETE VOCABULARY DATA FROM EVO VOCAB.DOCX (ALL 10 TERMS)
+         ===================================================================== */
+      const VOCAB_ITEMS = [
+        {
+          id: 0,
+          word: "Evolution",
+          phonics: "eh-vuh-LOO-shun",
+          syllables: "4",
+          pos: "Noun",
+          definition: "How living things slowly change over a very, very long time to fit into their homes.",
+          example: "Modern birds slowly changing from ancient dinosaurs over millions of years.",
+          nonExample: "A caterpillar turning into a butterfly in two weeks (that is metamorphosis, not evolution).",
+          colorLight: "#fcd34d",
+          colorMain: "#f59e0b",
+          colorDark: "#92400e",
+          iconDesc: "Dino-to-Bird Amber Gem"
+        },
+        {
+          id: 1,
+          word: "Trait",
+          phonics: "trayt",
+          syllables: "1",
+          pos: "Noun",
+          definition: "A special feature or look that a living thing gets from its parents, like eye color or fur thickness.",
+          example: "A giraffe having a very long neck or a person having curly hair.",
+          nonExample: "A dog learning how to sit on command or getting a scar from a scratch.",
+          colorLight: "#93c5fd",
+          colorMain: "#2563eb",
+          colorDark: "#1e3a8a",
+          iconDesc: "Inherited Eye Sapphire"
+        },
+        {
+          id: 2,
+          word: "Gene",
+          phonics: "jeen",
+          syllables: "1",
+          pos: "Noun",
+          definition: "A tiny set of instructions inside every living cell that tells the body how to grow and look.",
+          example: "The specific bit of DNA that tells a pea plant to grow purple flowers instead of white ones.",
+          nonExample: "The soil, water, and sunlight that help a plant grow big.",
+          colorLight: "#d8b4fe",
+          colorMain: "#9333ea",
+          colorDark: "#4c1d95",
+          iconDesc: "DNA Helix Purple Drop"
+        },
+        {
+          id: 3,
+          word: "Mutation",
+          phonics: "myoo-TAY-shun",
+          syllables: "3",
+          pos: "Noun",
+          definition: "A random change or \"typo\" in a living thing's DNA instructions that can create a brand-new trait.",
+          example: "A baby lobster being born bright blue instead of brown because of a random DNA change.",
+          nonExample: "A lizard losing its tail when a bird tries to catch it.",
+          colorLight: "#67e8f9",
+          colorMain: "#0891b2",
+          colorDark: "#164e63",
+          iconDesc: "Blue Lobster Spark Star"
+        },
+        {
+          id: 4,
+          word: "Adaptation",
+          phonics: "ad-ap-TAY-shun",
+          syllables: "4",
+          pos: "Noun",
+          definition: "A helpful body part or behavior that makes it easier for a living thing to stay alive in its home.",
+          example: "A polar bear's thick white fur that keeps it warm and hidden in the snow.",
+          nonExample: "Wearing a heavy winter jacket when you go outside in the snow.",
+          colorLight: "#6ee7b7",
+          colorMain: "#059669",
+          colorDark: "#064e3b",
+          iconDesc: "Polar Paw Frost Cushion"
+        },
+        {
+          id: 5,
+          word: "Variation",
+          phonics: "vair-ee-AY-shun",
+          syllables: "4",
+          pos: "Noun",
+          definition: "The natural differences between living things that belong to the same group or species.",
+          example: "A litter of puppies where some have spotted fur, some have solid fur, and one is bigger than the rest.",
+          nonExample: "Comparing a goldfish to a golden retriever (they are completely different species).",
+          colorLight: "#fdba74",
+          colorMain: "#ea580c",
+          colorDark: "#7c2d12",
+          iconDesc: "Spotted Puppy Heart"
+        },
+        {
+          id: 6,
+          word: "Natural Selection",
+          phonics: "NACH-er-ul suh-LEK-shun",
+          syllables: "6 (2 + 4)",
+          pos: "Noun",
+          definition: "Nature's way of letting living things with the most helpful traits survive and have babies, passing those good traits on.",
+          example: "Green beetles surviving on green leaves while birds eat the bright red beetles, leading to mostly green beetles over time.",
+          nonExample: "A farmer choosing only the biggest pumpkins to save seeds from for next year.",
+          colorLight: "#bef264",
+          colorMain: "#65a30d",
+          colorDark: "#365314",
+          iconDesc: "Green Beetle Leaf Gem"
+        },
+        {
+          id: 7,
+          word: "Artificial Selection",
+          phonics: "ar-tuh-FISH-ul suh-LEK-shun",
+          syllables: "8 (4 + 4)",
+          pos: "Noun",
+          definition: "When humans—instead of nature—choose which plants or animals have babies so they get traits people want.",
+          example: "Humans breeding wolves over thousands of years to create friendly pet dogs like pugs and poodles.",
+          nonExample: "Wild horses running free and choosing their own mates in the desert.",
+          colorLight: "#fca5a5",
+          colorMain: "#dc2626",
+          colorDark: "#7f1d1d",
+          iconDesc: "Pet Dog Tag Ruby"
+        },
+        {
+          id: 8,
+          word: "Selective Breeding",
+          phonics: "suh-LEK-tiv BREE-ding",
+          syllables: "5 (3 + 2)",
+          pos: "Noun",
+          definition: "Picking two parent plants or animals with great traits and mating them so their babies have those same great traits.",
+          example: "Farmers mating the sweetest corn plants together so the next crop tastes even sweeter.",
+          nonExample: "Planting a bag of mixed wildflower seeds and letting them grow however they want.",
+          colorLight: "#fef08a",
+          colorMain: "#ca8a04",
+          colorDark: "#713f12",
+          iconDesc: "Sweet Corn Gold Oval"
+        },
+        {
+          id: 9,
+          word: "Genetic Engineering",
+          phonics: "juh-NET-ik en-juh-NEER-ing",
+          syllables: "7 (3 + 4)",
+          pos: "Noun",
+          definition: "Using science tools in a lab to directly change, add, or remove a living thing's DNA instructions.",
+          example: "Scientists putting a gene into corn so bugs won't eat it.",
+          nonExample: "Crossing two different types of apples together in an orchard to make a new flavor.",
+          colorLight: "#f9a8d4",
+          colorMain: "#db2777",
+          colorDark: "#831843",
+          iconDesc: "Lab Flask DNA Diamond"
+        }
+      ];
+
+      const CHOICE_BASE_POINTS = {
+        2: 200,
+        3: 400,
+        4: 700,
+        5: 1000
+      };
+
+      const GRID_SIZE = 8;
+      const FULLSCREEN_PAUSE_MS = 2000;
+      let svgUidCounter = 1;
+
+      /* =====================================================================
+         2. CUSTOM GLOSSY CANDY-CRUSH VECTOR ICONS (1 PER VOCAB WORD)
+         ===================================================================== */
+      function buildCandySVG(id, sizePx) {
+        const v = VOCAB_ITEMS[id];
+        const uid = "c" + id + "_" + (svgUidCounter++);
+        let outerShape = "";
+        let innerArt = "";
+
+        switch (id) {
+          case 0: // Evolution: Amber Hexagon + Dino-to-Bird Wing
+            outerShape = `<polygon points="50,6 90,28 90,72 50,94 10,72 10,28" fill="url(#${uid}_bg)" stroke="#fde68a" stroke-width="3.5" stroke-linejoin="round"/>`;
+            innerArt = `
+              <path d="M24,64 C24,46 36,34 50,34 L46,42 L56,42 L48,50 C58,48 70,38 77,26 C76,44 66,58 50,63 L56,70 L32,70 Z" fill="#fffbeb" stroke="#78350f" stroke-width="2.2" stroke-linejoin="round"/>
+              <circle cx="40" cy="42" r="2.6" fill="#78350f"/>
+              <path d="M52,54 Q66,46 74,34" fill="none" stroke="#f59e0b" stroke-width="2.5" stroke-linecap="round"/>
+            `;
+            break;
+
+          case 1: // Trait: Sapphire Circle + Inherited Eye & Iris
+            outerShape = `<circle cx="50" cy="50" r="43" fill="url(#${uid}_bg)" stroke="#bfdbfe" stroke-width="3.5"/>`;
+            innerArt = `
+              <path d="M19,52 Q50,25 81,52 Q50,79 19,52 Z" fill="#ffffff" stroke="#1e3a8a" stroke-width="2.5" stroke-linejoin="round"/>
+              <circle cx="50" cy="52" r="13" fill="#38bdf8" stroke="#1d4ed8" stroke-width="2"/>
+              <circle cx="50" cy="52" r="6" fill="#0f172a"/>
+              <circle cx="45" cy="47" r="3" fill="#ffffff"/>
+              <path d="M32,36 L28,29 M50,32 L50,24 M68,36 L72,29" stroke="#eff6ff" stroke-width="2.8" stroke-linecap="round"/>
+            `;
+            break;
+
+          case 2: // Gene: Royal Purple Rounded Drop + DNA Double Helix
+            outerShape = `<rect x="10" y="10" width="80" height="80" rx="26" fill="url(#${uid}_bg)" stroke="#e9d5ff" stroke-width="3.5"/>`;
+            innerArt = `
+              <path d="M34,23 C66,35 34,65 66,77" fill="none" stroke="#fef08a" stroke-width="4.5" stroke-linecap="round"/>
+              <path d="M66,23 C34,35 66,65 34,77" fill="none" stroke="#ffffff" stroke-width="4.5" stroke-linecap="round"/>
+              <line x1="40" y1="30" x2="60" y2="30" stroke="#f472b6" stroke-width="3" stroke-linecap="round"/>
+              <line x1="43" y1="42" x2="57" y2="42" stroke="#38bdf8" stroke-width="3" stroke-linecap="round"/>
+              <line x1="43" y1="58" x2="57" y2="58" stroke="#34d399" stroke-width="3" stroke-linecap="round"/>
+              <line x1="40" y1="70" x2="60" y2="70" stroke="#f472b6" stroke-width="3" stroke-linecap="round"/>
+            `;
+            break;
+
+          case 3: // Mutation: Electric Cyan Rounded Star/Burst + Blue Lobster Claw & DNA Spark
+            outerShape = `<polygon points="50,6 63,18 82,16 84,35 95,50 84,65 82,84 63,82 50,94 37,82 18,84 16,65 5,50 16,35 18,16 37,18" fill="url(#${uid}_bg)" stroke="#a5f3fc" stroke-width="3" stroke-linejoin="round"/>`;
+            innerArt = `
+              <path d="M30,68 C24,52 32,33 50,30 C46,42 52,48 61,43 C57,35 64,29 70,35 C76,45 68,66 48,70 Z" fill="#e0f2fe" stroke="#0e7490" stroke-width="2.5" stroke-linejoin="round"/>
+              <polygon points="66,18 56,34 65,34 59,48 76,30 66,30" fill="#fde047" stroke="#854d0e" stroke-width="1.6" stroke-linejoin="round"/>
+            `;
+            break;
+
+          case 4: // Adaptation: Arctic Mint Cushion + Polar Bear Paw
+            outerShape = `<rect x="9" y="9" width="82" height="82" rx="22" fill="url(#${uid}_bg)" stroke="#a7f3d0" stroke-width="3.5"/>`;
+            innerArt = `
+              <ellipse cx="50" cy="60" rx="17" ry="13" fill="#ffffff" stroke="#065f46" stroke-width="2.2"/>
+              <ellipse cx="30" cy="42" rx="6.2" ry="8" transform="rotate(-18 30 42)" fill="#ffffff" stroke="#065f46" stroke-width="2"/>
+              <ellipse cx="43" cy="34" rx="6.2" ry="8.5" transform="rotate(-6 43 34)" fill="#ffffff" stroke="#065f46" stroke-width="2"/>
+              <ellipse cx="57" cy="34" rx="6.2" ry="8.5" transform="rotate(6 57 34)" fill="#ffffff" stroke="#065f46" stroke-width="2"/>
+              <ellipse cx="70" cy="42" rx="6.2" ry="8" transform="rotate(18 70 42)" fill="#ffffff" stroke="#065f46" stroke-width="2"/>
+            `;
+            break;
+
+          case 5: // Variation: Coral Heart + Spotted vs Solid Puppy
+            outerShape = `<path d="M50,89 C20,69 8,49 8,32 C8,18 19,9 32,9 C41,9 47,14 50,21 C53,14 59,9 68,9 C81,9 92,18 92,32 C92,49 80,69 50,89 Z" fill="url(#${uid}_bg)" stroke="#fed7aa" stroke-width="3.5" stroke-linejoin="round"/>`;
+            innerArt = `
+              <path d="M31,38 C22,36 20,52 29,54 Z" fill="#7c2d12"/>
+              <path d="M69,38 C78,36 80,52 71,54 Z" fill="#fff7ed" stroke="#7c2d12" stroke-width="1.8"/>
+              <circle cx="50" cy="49" r="19" fill="#fff7ed" stroke="#7c2d12" stroke-width="2.2"/>
+              <circle cx="41" cy="43" r="5.5" fill="#9a3412"/>
+              <circle cx="44" cy="57" r="3.5" fill="#9a3412"/>
+              <circle cx="42" cy="45" r="2.3" fill="#ffffff"/>
+              <circle cx="58" cy="45" r="2.5" fill="#431407"/>
+              <ellipse cx="50" cy="53" rx="4.5" ry="3.2" fill="#431407"/>
+            `;
+            break;
+
+          case 6: // Natural Selection: Emerald Leaf Candy + Camouflaged Green Beetle
+            outerShape = `<path d="M50,7 C80,16 92,44 84,72 C76,88 58,94 50,94 C42,94 24,88 16,72 C8,44 20,16 50,7 Z" fill="url(#${uid}_bg)" stroke="#d9f99d" stroke-width="3.5"/>`;
+            innerArt = `
+              <ellipse cx="50" cy="55" rx="15" ry="19" fill="#ecfccb" stroke="#1a2e05" stroke-width="2.4"/>
+              <path d="M36,47 L64,47 M50,47 L50,74" stroke="#365314" stroke-width="2.4"/>
+              <path d="M43,36 Q38,26 32,25 M57,36 Q62,26 68,25" fill="none" stroke="#ecfccb" stroke-width="2.6" stroke-linecap="round"/>
+              <path d="M35,50 L26,46 M34,58 L25,58 M36,66 L27,70 M65,50 L74,46 M66,58 L75,58 M64,66 L73,70" stroke="#ecfccb" stroke-width="2.4" stroke-linecap="round"/>
+            `;
+            break;
+
+          case 7: // Artificial Selection: Ruby Octagon + Pet Dog Collar & Heart Tag
+            outerShape = `<polygon points="32,8 68,8 92,32 92,68 68,92 32,92 8,68 8,32" fill="url(#${uid}_bg)" stroke="#fecaca" stroke-width="3.5" stroke-linejoin="round"/>`;
+            innerArt = `
+              <ellipse cx="50" cy="41" rx="23" ry="11" fill="none" stroke="#fef08a" stroke-width="6"/>
+              <path d="M50,77 C39,68 35,60 35,54 C35,49 39,46 44,46 C47,46 49,48 50,50 C51,48 53,46 56,46 C61,46 65,49 65,54 C65,60 61,68 50,77 Z" fill="#fde047" stroke="#7f1d1d" stroke-width="2.2"/>
+            `;
+            break;
+
+          case 8: // Selective Breeding: Golden Oval + Sweet Corn Cob & Green Husks
+            outerShape = `<ellipse cx="50" cy="50" rx="40" ry="44" fill="url(#${uid}_bg)" stroke="#fef9c3" stroke-width="3.5"/>`;
+            innerArt = `
+              <ellipse cx="50" cy="46" rx="13" ry="23" fill="#fde047" stroke="#713f12" stroke-width="2.2"/>
+              <path d="M41,34 L59,34 M39,43 L61,43 M40,52 L60,52 M47,26 L47,62 M53,26 L53,62" stroke="#ca8a04" stroke-width="1.8"/>
+              <path d="M50,75 C32,72 24,54 30,38 C36,52 43,62 50,75 Z" fill="#4ade80" stroke="#14532d" stroke-width="2" stroke-linejoin="round"/>
+              <path d="M50,75 C68,72 76,54 70,38 C64,52 57,62 50,75 Z" fill="#22c55e" stroke="#14532d" stroke-width="2" stroke-linejoin="round"/>
+            `;
+            break;
+
+          case 9: // Genetic Engineering: Hot-Pink Diamond + Lab Flask & DNA Splice
+            outerShape = `<polygon points="50,6 94,50 50,94 6,50" fill="url(#${uid}_bg)" stroke="#fbcfe8" stroke-width="3.5" stroke-linejoin="round"/>`;
+            innerArt = `
+              <path d="M43,25 L57,25 L57,38 L71,66 C73,70 70,74 65,74 L35,74 C30,74 27,70 29,66 L43,38 Z" fill="#ffffff" stroke="#831843" stroke-width="2.4" stroke-linejoin="round"/>
+              <path d="M35,56 L65,56 L69,66 C70,69 68,71 64,71 L36,71 C32,71 30,69 31,66 Z" fill="#4ade80"/>
+              <line x1="40" y1="25" x2="60" y2="25" stroke="#831843" stroke-width="3.2" stroke-linecap="round"/>
+              <circle cx="46" cy="63" r="2.8" fill="#ffffff"/>
+              <circle cx="55" cy="50" r="2.5" fill="#38bdf8"/>
+            `;
+            break;
+        }
+
+        return `<svg xmlns="http://www.w3.org/2000/svg" width="${sizePx}" height="${sizePx}" viewBox="0 0 100 100">
+          <defs>
+            <radialGradient id="${uid}_bg" cx="32%" cy="26%" r="72%">
+              <stop offset="0%" stop-color="${v.colorLight}"/>
+              <stop offset="52%" stop-color="${v.colorMain}"/>
+              <stop offset="100%" stop-color="${v.colorDark}"/>
+            </radialGradient>
+          </defs>
+          ${outerShape}
+          <ellipse cx="38" cy="24" rx="18" ry="8" transform="rotate(-22 38 24)" fill="rgba(255,255,255,0.38)"/>
+          ${innerArt}
+        </svg>`;
+      }
+
+      // Preload crisp rasterized SVG Images for smooth 60fps Canvas drawing
+      const candyImages = [];
+      for (let i = 0; i < VOCAB_ITEMS.length; i++) {
+        const img = new Image();
+        const svgMarkup = buildCandySVG(i, 128);
+        img.src = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(svgMarkup);
+        candyImages.push(img);
+      }
+
+      /* =====================================================================
+         3. SYNTHESIZED WEB AUDIO SOUND ENGINE (NO EXTERNAL AUDIO FILES)
+         ===================================================================== */
+      let audioCtx = null;
+      let isMuted = false;
+
+      function ensureAudio() {
+        if (isMuted) return null;
+        try {
+          if (!audioCtx) {
+            const Ctx = window.AudioContext || window.webkitAudioContext;
+            if (Ctx) audioCtx = new Ctx();
+          }
+          if (audioCtx && audioCtx.state === "suspended") {
+            audioCtx.resume();
+          }
+          return audioCtx;
+        } catch (e) {
+          return null;
+        }
+      }
+
+      function playTone(freq, type, duration, delaySec, gainVal) {
+        const ctx = ensureAudio();
+        if (!ctx) return;
+        try {
+          const now = ctx.currentTime + (delaySec || 0);
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = type || "sine";
+          osc.frequency.setValueAtTime(freq, now);
+          gain.gain.setValueAtTime(gainVal || 0.12, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
+          osc.connect(gain);
+          gain.connect(ctx.destination);
+          osc.start(now);
+          osc.stop(now + duration + 0.02);
+        } catch (e) {
+          // Ignore audio errors on restricted devices
+        }
+      }
+
+      function sfxSelect() {
+        playTone(520, "sine", 0.09, 0, 0.1);
+      }
+
+      function sfxInvalid() {
+        playTone(210, "triangle", 0.12, 0, 0.12);
+        playTone(165, "triangle", 0.16, 0.09, 0.12);
+      }
+
+      function sfxMatch() {
+        playTone(523.25, "triangle", 0.16, 0, 0.13);
+        playTone(659.25, "triangle", 0.18, 0.06, 0.13);
+        playTone(783.99, "triangle", 0.24, 0.12, 0.14);
+      }
+
+      function sfxCorrect() {
+        const notes = [523.25, 659.25, 783.99, 1046.5];
+        notes.forEach((n, idx) => playTone(n, "triangle", 0.22, idx * 0.065, 0.15));
+      }
+
+      function sfxWrong() {
+        playTone(310, "sawtooth", 0.18, 0, 0.08);
+        playTone(245, "sawtooth", 0.26, 0.12, 0.08);
+      }
+
+      function sfxJackpot() {
+        const fanfare = [523.25, 659.25, 783.99, 1046.5, 783.99, 1046.5, 1318.5];
+        fanfare.forEach((n, idx) => playTone(n, "square", 0.22, idx * 0.08, 0.1));
+      }
+
+      function sfxCascade(step) {
+        playTone(440 + Math.min(step, 6) * 70, "sine", 0.11, 0, 0.09);
+      }
+
+      /* =====================================================================
+         4. STORAGE & STATE MODEL
+         ===================================================================== */
+      function loadSavedData() {
+        try {
+          const raw = localStorage.getItem("evo_crush_save_v1");
+          if (raw) return JSON.parse(raw);
+        } catch (e) {
+          // Ignore storage error
+        }
+        return { bestScore: 0, masteredIds: [] };
+      }
+
+      function persistData() {
+        try {
+          localStorage.setItem(
+            "evo_crush_save_v1",
+            JSON.stringify({
+              bestScore: state.bestScore,
+              masteredIds: Array.from(state.masteredSet)
+            })
+          );
+        } catch (e) {
+          // Ignore storage error
+        }
+      }
+
+      const saved = loadSavedData();
+
+      const state = {
+        mode: "LEVEL", // 'LEVEL' | 'FREE'
+        level: 1,
+        score: 0,
+        levelStartScore: 0,
+        levelTarget: 2000,
+        movesLeft: 15,
+        streak: 0,
+        bestScore: saved.bestScore || 0,
+        masteredSet: new Set(Array.isArray(saved.masteredIds) ? saved.masteredIds : []),
+        wordSeenCounts: new Array(10).fill(0),
+
+        phase: "IDLE", // 'IDLE' | 'SWAPPING' | 'REVERTING' | 'MATCH_GLOW' | 'QUIZ_OPEN' | 'FULLSCREEN_REVEAL' | 'FALLING' | 'MODAL_PAUSE'
+        board: [], // 8x8 candy IDs (0..9)
+        fallOffsets: [], // 8x8 vertical animation offset in cell units
+        selected: null, // {r, c}
+        kbCursor: { r: 3, c: 3 },
+        kbActive: false,
+
+        swapAnim: null, // {r1, c1, r2, c2, startTime, duration}
+        matchedCells: [], // [{r, c}]
+        glowStartTime: 0,
+
+        activeQuiz: null,
+        forceNextJackpot: false,
+
+        revealData: null, // {startTime, vocab, points, outcome}
+        pendingAwardPoints: 0,
+
+        particles: [],
+        floatingTexts: [],
+        idleSeconds: 0,
+        hintPair: null, // [{r,c}, {r,c}]
+        lastFrameTime: performance.now()
+      };
+
+      /* =====================================================================
+         5. DOM REFERENCES
+         ===================================================================== */
+      const boardCanvas = document.getElementById("boardCanvas");
+      const canvasStage = document.getElementById("canvasStage");
+      const ctx = boardCanvas.getContext("2d");
+
+      const scoreVal = document.getElementById("scoreVal");
+      const movesLabel = document.getElementById("movesLabel");
+      const movesVal = document.getElementById("movesVal");
+      const streakVal = document.getElementById("streakVal");
+      const bestVal = document.getElementById("bestVal");
+
+      const levelProgressBarWrap = document.getElementById("levelProgressBarWrap");
+      const levelTargetText = document.getElementById("levelTargetText");
+      const levelProgressFill = document.getElementById("levelProgressFill");
+      const nextLevelInlineBtn = document.getElementById("nextLevelInlineBtn");
+
+      const modeLevelBtn = document.getElementById("modeLevelBtn");
+      const modeFreeBtn = document.getElementById("modeFreeBtn");
+      const openGuideBtn = document.getElementById("openGuideBtn");
+      const closeGuideBtn = document.getElementById("closeGuideBtn");
+      const muteBtn = document.getElementById("muteBtn");
+      const newGameBtn = document.getElementById("newGameBtn");
+      const hintBtn = document.getElementById("hintBtn");
+      const shuffleBtn = document.getElementById("shuffleBtn");
+
+      const masteryCountBadge = document.getElementById("masteryCountBadge");
+      const masteryGrid = document.getElementById("masteryGrid");
+
+      const quizModal = document.getElementById("quizModal");
+      const quizCard = document.getElementById("quizCard");
+      const quizStakesBadge = document.getElementById("quizStakesBadge");
+      const speakQuizBtn = document.getElementById("speakQuizBtn");
+      const quizIconSlot = document.getElementById("quizIconSlot");
+      const quizKicker = document.getElementById("quizKicker");
+      const quizHeadline = document.getElementById("quizHeadline");
+      const quizSubclue = document.getElementById("quizSubclue");
+      const choicesContainer = document.getElementById("choicesContainer");
+      const quizFooterNote = document.getElementById("quizFooterNote");
+
+      const fullscreenReveal = document.getElementById("fullscreenReveal");
+      const revealOutcomePill = document.getElementById("revealOutcomePill");
+      const revealIconHero = document.getElementById("revealIconHero");
+      const revealWordTitle = document.getElementById("revealWordTitle");
+      const revealPhonics = document.getElementById("revealPhonics");
+      const revealDefLabel = document.getElementById("revealDefLabel");
+      const revealDefText = document.getElementById("revealDefText");
+      const revealExampleText = document.getElementById("revealExampleText");
+      const revealTimerBar = document.getElementById("revealTimerBar");
+      const revealTimerCaption = document.getElementById("revealTimerCaption");
+
+      const guideModal = document.getElementById("guideModal");
+      const guideGrid = document.getElementById("guideGrid");
+
+      const summaryModal = document.getElementById("summaryModal");
+      const summaryKicker = document.getElementById("summaryKicker");
+      const summaryTitle = document.getElementById("summaryTitle");
+      const summaryStars = document.getElementById("summaryStars");
+      const summaryBody = document.getElementById("summaryBody");
+      const summaryPrimaryBtn = document.getElementById("summaryPrimaryBtn");
+      const summaryFreePlayBtn = document.getElementById("summaryFreePlayBtn");
+
+      const toastBanner = document.getElementById("toastBanner");
+
+      let toastTimer = null;
+      function showToast(msg) {
+        toastBanner.textContent = msg;
+        toastBanner.classList.add("visible");
+        if (toastTimer) clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => {
+          toastBanner.classList.remove("visible");
+        }, 2300);
+      }
+
+      /* =====================================================================
+         6. MATCH-3 BOARD ENGINE & ANTI-DEADLOCK GENERATOR
+         ===================================================================== */
+      function pickBalancedCandy(excludeSet) {
+        // Slightly favor under-seen vocab words so students practice all 10
+        const weights = [];
+        let total = 0;
+        const minSeen = Math.min(...state.wordSeenCounts);
+        for (let i = 0; i < 10; i++) {
+          if (excludeSet && excludeSet.has(i)) {
+            weights.push(0);
+          } else {
+            const w = state.wordSeenCounts[i] <= minSeen + 1 ? 1.5 : 1.0;
+            weights.push(w);
+            total += w;
+          }
+        }
+        let r = Math.random() * total;
+        for (let i = 0; i < 10; i++) {
+          r -= weights[i];
+          if (r <= 0 && weights[i] > 0) return i;
+        }
+        for (let i = 0; i < 10; i++) {
+          if (!excludeSet || !excludeSet.has(i)) return i;
+        }
+        return 0;
+      }
+
+      function findMatchGroups(grid) {
+        const groups = [];
+        // Horizontal runs
+        for (let r = 0; r < GRID_SIZE; r++) {
+          let c = 0;
+          while (c < GRID_SIZE) {
+            const id = grid[r][c];
+            if (id === null || id === undefined || id < 0) {
+              c++;
+              continue;
+            }
+            let end = c + 1;
+            while (end < GRID_SIZE && grid[r][end] === id) end++;
+            if (end - c >= 3) {
+              const cells = [];
+              for (let k = c; k < end; k++) cells.push({ r, c: k });
+              groups.push({ id, cells });
+            }
+            c = end;
+          }
+        }
+        // Vertical runs
+        for (let c = 0; c < GRID_SIZE; c++) {
+          let r = 0;
+          while (r < GRID_SIZE) {
+            const id = grid[r][c];
+            if (id === null || id === undefined || id < 0) {
+              r++;
+              continue;
+            }
+            let end = r + 1;
+            while (end < GRID_SIZE && grid[end][c] === id) end++;
+            if (end - r >= 3) {
+              const cells = [];
+              for (let k = r; k < end; k++) cells.push({ r: k, c });
+              groups.push({ id, cells });
+            }
+            r = end;
+          }
+        }
+        return groups;
+      }
+
+      function hasAnyMatch(grid) {
+        return findMatchGroups(grid).length > 0;
+      }
+
+      function findAllValidSwaps(grid) {
+        const swaps = [];
+        const dirs = [
+          { dr: 0, dc: 1 },
+          { dr: 1, dc: 0 }
+        ];
+        for (let r = 0; r < GRID_SIZE; r++) {
+          for (let c = 0; c < GRID_SIZE; c++) {
+            for (const d of dirs) {
+              const nr = r + d.dr;
+              const nc = c + d.dc;
+              if (nr < GRID_SIZE && nc < GRID_SIZE && grid[r][c] !== grid[nr][nc]) {
+                const tmp = grid[r][c];
+                grid[r][c] = grid[nr][nc];
+                grid[nr][nc] = tmp;
+                if (hasAnyMatch(grid)) {
+                  swaps.push([{ r, c }, { r: nr, c: nc }]);
+                }
+                grid[nr][nc] = grid[r][c];
+                grid[r][c] = tmp;
+              }
+            }
+          }
+        }
+        return swaps;
+      }
+
+      function ensurePlayableMoves(grid, minSwaps) {
+        let swaps = findAllValidSwaps(grid);
+        let guard = 0;
+        while (swaps.length < (minSwaps || 5) && guard < 25) {
+          guard++;
+          // Inject a clean [A, A, X, A] horizontal or vertical setup without creating an instant 3-in-a-row
+          const horiz = Math.random() < 0.5;
+          const targetId = pickBalancedCandy(null);
+          if (horiz) {
+            const r = Math.floor(Math.random() * GRID_SIZE);
+            const c = Math.floor(Math.random() * (GRID_SIZE - 3));
+            const backup = [grid[r][c], grid[r][c + 1], grid[r][c + 3]];
+            grid[r][c] = targetId;
+            grid[r][c + 1] = targetId;
+            if (grid[r][c + 2] === targetId) {
+              grid[r][c + 2] = (targetId + 1) % 10;
+            }
+            grid[r][c + 3] = targetId;
+            if (hasAnyMatch(grid)) {
+              grid[r][c] = backup[0];
+              grid[r][c + 1] = backup[1];
+              grid[r][c + 3] = backup[2];
+            }
+          } else {
+            const r = Math.floor(Math.random() * (GRID_SIZE - 3));
+            const c = Math.floor(Math.random() * GRID_SIZE);
+            const backup = [grid[r][c], grid[r + 1][c], grid[r + 3][c]];
+            grid[r][c] = targetId;
+            grid[r + 1][c] = targetId;
+            if (grid[r + 2][c] === targetId) {
+              grid[r + 2][c] = (targetId + 1) % 10;
+            }
+            grid[r + 3][c] = targetId;
+            if (hasAnyMatch(grid)) {
+              grid[r][c] = backup[0];
+              grid[r + 1][c] = backup[1];
+              grid[r + 3][c] = backup[2];
+            }
+          }
+          swaps = findAllValidSwaps(grid);
+        }
+        return swaps;
+      }
+
+      function initBoard() {
+        const grid = Array.from({ length: GRID_SIZE }, () => new Array(GRID_SIZE).fill(0));
+        const offsets = Array.from({ length: GRID_SIZE }, () => new Array(GRID_SIZE).fill(0));
+        for (let r = 0; r < GRID_SIZE; r++) {
+          for (let c = 0; c < GRID_SIZE; c++) {
+            const forbidden = new Set();
+            if (c >= 2 && grid[r][c - 1] === grid[r][c - 2]) forbidden.add(grid[r][c - 1]);
+            if (r >= 2 && grid[r - 1][c] === grid[r - 2][c]) forbidden.add(grid[r - 1][c]);
+            // Gentle Candy-Crush pair clustering so all 10 vocab icons make crisp, approachable boards
+            let chosen = null;
+            if (Math.random() < 0.34) {
+              const candidates = [];
+              if (c >= 2 && !forbidden.has(grid[r][c - 2])) candidates.push(grid[r][c - 2]);
+              if (r >= 2 && !forbidden.has(grid[r - 2][c])) candidates.push(grid[r - 2][c]);
+              if (r >= 1 && c >= 1 && !forbidden.has(grid[r - 1][c - 1])) candidates.push(grid[r - 1][c - 1]);
+              if (candidates.length > 0) {
+                chosen = candidates[Math.floor(Math.random() * candidates.length)];
+              }
+            }
+            if (chosen === null) chosen = pickBalancedCandy(forbidden);
+            grid[r][c] = chosen;
+            offsets[r][c] = -(GRID_SIZE - r) * 0.45;
+          }
+        }
+        ensurePlayableMoves(grid, 6);
+        state.board = grid;
+        state.fallOffsets = offsets;
+        state.selected = null;
+        state.hintPair = null;
+        state.idleSeconds = 0;
+        state.phase = "FALLING";
+      }
+
+      function shuffleBoard() {
+        if (state.phase !== "IDLE") return;
+        sfxSelect();
+        initBoard();
+        showToast("Board shuffled with fresh Evolution matches!");
+      }
+
+      /* =====================================================================
+         7. UI UPDATES, MASTERY SIDEBAR & FIELD GUIDE RENDERING
+         ===================================================================== */
+      function renderMasterySidebar() {
+        masteryCountBadge.textContent = `${state.masteredSet.size} / ${VOCAB_ITEMS.length}`;
+        let html = "";
+        for (const item of VOCAB_ITEMS) {
+          const isDone = state.masteredSet.has(item.id);
+          html += `
+            <div class="mastery-chip ${isDone ? "mastered" : ""}" title="${item.word}: ${item.definition}">
+              <div class="mastery-icon-slot">${buildCandySVG(item.id, 28)}</div>
+              <div class="mastery-meta">
+                <div class="mastery-name">${item.word}</div>
+                <div class="mastery-status">${isDone ? "✓ Mastered" : "Match 3"}</div>
+              </div>
+            </div>
+          `;
+        }
+        masteryGrid.innerHTML = html;
+      }
+
+      function renderFieldGuide() {
+        let html = "";
+        for (const item of VOCAB_ITEMS) {
+          html += `
+            <div class="guide-item">
+              <div class="guide-icon-box">${buildCandySVG(item.id, 54)}</div>
+              <div class="guide-body">
+                <h3>${item.id + 1}. ${item.word}</h3>
+                <div class="guide-phonics">${item.phonics} • ${item.syllables} syllable(s) • ${item.pos}</div>
+                <div class="guide-def"><strong>Definition:</strong> ${item.definition}</div>
+                <div class="guide-ex"><strong>Example:</strong> ${item.example}</div>
+                <div class="guide-nonex"><strong>Non-Example:</strong> ${item.nonExample}</div>
+              </div>
+            </div>
+          `;
+        }
+        guideGrid.innerHTML = html;
+      }
+
+      function updateHUD() {
+        scoreVal.textContent = state.score.toLocaleString();
+        bestVal.textContent = state.bestScore.toLocaleString();
+        streakVal.textContent = `${state.streak}🔥`;
+
+        if (state.mode === "LEVEL") {
+          movesLabel.textContent = `Lvl ${state.level} Moves`;
+          movesVal.textContent = String(state.movesLeft);
+          levelProgressBarWrap.style.display = "flex";
+          const lvlEarned = Math.max(0, state.score - state.levelStartScore);
+          const pct = Math.min(100, Math.round((lvlEarned / state.levelTarget) * 100));
+          levelTargetText.textContent = `Level ${state.level}: ${lvlEarned.toLocaleString()} / ${state.levelTarget.toLocaleString()}`;
+          levelProgressFill.style.width = pct + "%";
+          nextLevelInlineBtn.style.display = lvlEarned >= state.levelTarget ? "inline-block" : "none";
+        } else {
+          movesLabel.textContent = "Free Play";
+          movesVal.textContent = "∞";
+          levelProgressBarWrap.style.display = "none";
+        }
+      }
+
+      /* =====================================================================
+         8. SWAP, QUIZ CHALLENGE (2–5 CHOICES + 1-IN-20,000 10X) & 2S REVEAL
+         ===================================================================== */
+      function attemptSwap(r1, c1, r2, c2) {
+        if (state.phase !== "IDLE") return;
+        if (Math.abs(r1 - r2) + Math.abs(c1 - c2) !== 1) return;
+        ensureAudio();
+        state.selected = null;
+        state.hintPair = null;
+        state.idleSeconds = 0;
+        state.phase = "SWAPPING";
+        state.swapAnim = {
+          r1, c1, r2, c2,
+          startTime: performance.now(),
+          duration: 185
+        };
+        sfxSelect();
+      }
+
+      function finishForwardSwap() {
+        const { r1, c1, r2, c2 } = state.swapAnim;
+        const tmp = state.board[r1][c1];
+        state.board[r1][c1] = state.board[r2][c2];
+        state.board[r2][c2] = tmp;
+
+        const groups = findMatchGroups(state.board);
+        if (groups.length === 0) {
+          // Restore logical grid and animate both candies sliding back home
+          state.board[r2][c2] = state.board[r1][c1];
+          state.board[r1][c1] = tmp;
+          sfxInvalid();
+          state.phase = "REVERTING";
+          state.swapAnim = {
+            r1, c1, r2, c2,
+            startTime: performance.now(),
+            duration: 185
+          };
+          return;
+        }
+
+        if (state.mode === "LEVEL") {
+          state.movesLeft = Math.max(0, state.movesLeft - 1);
+          updateHUD();
+        }
+
+        // Deduplicate all matched cells and pick primary vocabulary group
+        const cellKeySet = new Set();
+        const uniqueCells = [];
+        let primaryGroup = groups[0];
+        for (const g of groups) {
+          const touchesSwapped = g.cells.some(
+            (cell) => (cell.r === r1 && cell.c === c1) || (cell.r === r2 && cell.c === c2)
+          );
+          if (g.cells.length > primaryGroup.cells.length || touchesSwapped) {
+            primaryGroup = g;
+          }
+          for (const cell of g.cells) {
+            const key = cell.r + "," + cell.c;
+            if (!cellKeySet.has(key)) {
+              cellKeySet.add(key);
+              uniqueCells.push(cell);
+            }
+          }
+        }
+
+        state.matchedCells = uniqueCells;
+        state.wordSeenCounts[primaryGroup.id]++;
+        state.swapAnim = null;
+        state.phase = "MATCH_GLOW";
+        state.glowStartTime = performance.now();
+        state.pendingVocabId = primaryGroup.id;
+        sfxMatch();
+      }
+
+      function openVocabQuiz(vocabId, totalMatchedTiles) {
+        state.phase = "QUIZ_OPEN";
+        const vocab = VOCAB_ITEMS[vocabId];
+
+        // Roll 2 to 5 choices; more choices = strictly greater points!
+        const choiceCount = 2 + Math.floor(Math.random() * 4); // 2, 3, 4, or 5
+        const basePts = CHOICE_BASE_POINTS[choiceCount];
+        const matchLengthMult = totalMatchedTiles >= 5 ? 2.0 : (totalMatchedTiles === 4 ? 1.5 : 1.0);
+        const normalPoints = Math.round(basePts * matchLengthMult);
+
+        // Exact 1 in 20,000 roll for auto-exact answer + 10x points!
+        const isTeacherPreview = state.forceNextJackpot;
+        state.forceNextJackpot = false;
+        const isJackpot = isTeacherPreview || (Math.floor(Math.random() * 20000) === 0);
+
+        // Alternate between asking for the Definition vs. asking for the Term
+        const askForDefinition = Math.random() < 0.5;
+
+        let choices = [];
+        if (isJackpot) {
+          choices = [
+            {
+              vocabId: vocab.id,
+              isCorrect: true,
+              label: askForDefinition
+                ? `${vocab.word}: ${vocab.definition}`
+                : `${vocab.word} — ${vocab.definition}`
+            }
+          ];
+        } else {
+          const otherPool = VOCAB_ITEMS.filter((item) => item.id !== vocab.id);
+          // Fisher-Yates shuffle distractors
+          for (let i = otherPool.length - 1; i > 0; i--) {
+            const j = Math.floor(Math.random() * (i + 1));
+            const t = otherPool[i];
+            otherPool[i] = otherPool[j];
+            otherPool[j] = t;
+          }
+          const pickedDistractors = otherPool.slice(0, choiceCount - 1);
+          const rawOptions = [vocab, ...pickedDistractors];
+          for (let i = rawOptions.length - 1; i > 0; i--) {
+            const j = Math.floor(Math.random() * (i + 1));
+            const t = rawOptions[i];
+            rawOptions[i] = rawOptions[j];
+            rawOptions[j] = t;
+          }
+          choices = rawOptions.map((item) => ({
+            vocabId: item.id,
+            isCorrect: item.id === vocab.id,
+            label: askForDefinition ? item.definition : item.word
+          }));
+        }
+
+        const finalPointsIfCorrect = isJackpot ? normalPoints * 10 : normalPoints;
+
+        state.activeQuiz = {
+          vocab,
+          choiceCount,
+          normalPoints,
+          finalPointsIfCorrect,
+          isJackpot,
+          isTeacherPreview,
+          askForDefinition,
+          totalMatchedTiles,
+          choices
+        };
+
+        // Populate Modal UI
+        quizIconSlot.innerHTML = buildCandySVG(vocab.id, 78);
+
+        if (isJackpot) {
+          sfxJackpot();
+          quizCard.classList.add("jackpot-mode");
+          quizStakesBadge.textContent = `⚡ 1-IN-20,000 JACKPOT • 10× POINTS (+${finalPointsIfCorrect.toLocaleString()} PTS!)${isTeacherPreview ? " [PREVIEW]" : ""}`;
+          quizKicker.textContent = "RARE 1-IN-20,000 GOLDEN DNA ROLL!";
+          quizHeadline.textContent = `Exact Right Answer Unlocked: ${vocab.word}!`;
+          quizSubclue.textContent = `10× Normal Points (${normalPoints.toLocaleString()} × 10 = +${finalPointsIfCorrect.toLocaleString()} pts)! Tap below to claim & review.`;
+          quizFooterNote.textContent = "1-in-20,000 exact right answer triggered! Full-screen definition follows for 2 seconds.";
+        } else {
+          quizCard.classList.remove("jackpot-mode");
+          const comboTag = matchLengthMult > 1 ? ` (${totalMatchedTiles}-Tile ${matchLengthMult}× Combo!)` : "";
+          quizStakesBadge.textContent = `${choiceCount} CHOICES • WORTH +${normalPoints.toLocaleString()} PTS${comboTag}`;
+
+          if (askForDefinition) {
+            quizKicker.textContent = `MATCHED 3+ "${vocab.word.toUpperCase()}" ICONS`;
+            quizHeadline.textContent = `Which definition matches "${vocab.word}"?`;
+            quizSubclue.textContent = `Pronunciation: ${vocab.phonics} (${vocab.syllables} syllable${vocab.syllables === "1" ? "" : "s"})`;
+          } else {
+            quizKicker.textContent = "MATCH THIS ICON & CLUE TO ITS TERM";
+            quizHeadline.textContent = "Which vocabulary term matches this icon?";
+            quizSubclue.textContent = `Example Clue: "${vocab.example}"`;
+          }
+          quizFooterNote.textContent = `More choices = higher reward! (${choiceCount} choices → +${normalPoints.toLocaleString()} pts)`;
+        }
+
+        choicesContainer.innerHTML = "";
+        choices.forEach((ch, idx) => {
+          const btn = document.createElement("button");
+          btn.type = "button";
+          btn.className = "choice-btn" + (isJackpot ? " jackpot-choice" : "");
+          btn.dataset.choiceIndex = String(idx);
+          btn.innerHTML = `
+            <span class="choice-key">${isJackpot ? "★" : idx + 1}</span>
+            <span>${ch.label}</span>
+          `;
+          btn.addEventListener("click", () => handleQuizSelection(idx));
+          choicesContainer.appendChild(btn);
+        });
+
+        quizModal.classList.add("open");
+      }
+
+      function stopSpeech() {
+        try {
+          if ("speechSynthesis" in window) {
+            window.speechSynthesis.cancel();
+          }
+        } catch (e) {
+          // Ignore speech synthesis errors
+        }
+      }
+
+      function speakCurrentQuiz() {
+        if (!state.activeQuiz) return;
+        try {
+          if (!("speechSynthesis" in window)) {
+            showToast("Read-aloud is not supported in this browser.");
+            return;
+          }
+          window.speechSynthesis.cancel();
+          const q = state.activeQuiz;
+          let text = "";
+          if (q.isJackpot) {
+            text = `Jackpot! ${q.vocab.word}. ${q.vocab.definition}`;
+          } else if (q.askForDefinition) {
+            text = `Which definition matches ${q.vocab.word}? ` +
+              q.choices.map((c, i) => `Choice ${i + 1}: ${c.label}`).join(". ");
+          } else {
+            text = `Which vocabulary term matches this clue? ${q.vocab.example}. ` +
+              q.choices.map((c, i) => `Choice ${i + 1}: ${c.label}`).join(", ");
+          }
+          const utter = new SpeechSynthesisUtterance(text);
+          utter.rate = 0.96;
+          window.speechSynthesis.speak(utter);
+        } catch (e) {
+          // Ignore speech synthesis errors
+        }
+      }
+
+      function handleQuizSelection(choiceIndex) {
+        if (state.phase !== "QUIZ_OPEN" || !state.activeQuiz) return;
+        stopSpeech();
+        const q = state.activeQuiz;
+        const picked = q.choices[choiceIndex];
+        if (!picked) return;
+
+        quizModal.classList.remove("open");
+        state.activeQuiz = null;
+
+        let awardedPoints = 0;
+        let outcome = "wrong";
+
+        if (q.isJackpot) {
+          awardedPoints = q.finalPointsIfCorrect;
+          outcome = "jackpot";
+          state.score += awardedPoints;
+          state.streak += 1;
+          state.masteredSet.add(q.vocab.id);
+          sfxJackpot();
+        } else if (picked.isCorrect) {
+          awardedPoints = q.finalPointsIfCorrect;
+          outcome = "correct";
+          state.score += awardedPoints;
+          state.streak += 1;
+          state.masteredSet.add(q.vocab.id);
+          sfxCorrect();
+        } else {
+          awardedPoints = 0;
+          outcome = "wrong";
+          state.streak = 0;
+          sfxWrong();
+        }
+
+        if (state.score > state.bestScore) {
+          state.bestScore = state.score;
+        }
+        persistData();
+        renderMasterySidebar();
+        updateHUD();
+
+        // Launch Mandatory 2.0-Second Full-Screen Right Answer + Definition Pause ("in every case")
+        startFullscreenReveal(q.vocab, awardedPoints, outcome, q.choiceCount);
+      }
+
+      function startFullscreenReveal(vocab, awardedPoints, outcome, choiceCount) {
+        state.phase = "FULLSCREEN_REVEAL";
+        state.pendingAwardPoints = awardedPoints;
+        state.revealData = {
+          startTime: performance.now(),
+          duration: FULLSCREEN_PAUSE_MS,
+          vocab,
+          awardedPoints,
+          outcome
+        };
+
+        fullscreenReveal.className = "fullscreen-reveal open outcome-" + outcome;
+        revealIconHero.innerHTML = buildCandySVG(vocab.id, 112);
+        revealWordTitle.textContent = vocab.word;
+        revealPhonics.textContent = `${vocab.phonics} • ${vocab.syllables} syllable${vocab.syllables === "1" ? "" : "s"} • ${vocab.pos}`;
+        revealDefText.textContent = vocab.definition;
+        revealExampleText.textContent = `Example: ${vocab.example}`;
+
+        if (outcome === "jackpot") {
+          revealOutcomePill.textContent = `⚡ 1-IN-20,000 EXACT ANSWER! +${awardedPoints.toLocaleString()} PTS (10× BONUS!)`;
+          revealDefLabel.textContent = "EXACT RIGHT ANSWER & FULL DEFINITION";
+        } else if (outcome === "correct") {
+          revealOutcomePill.textContent = `✓ CORRECT! +${awardedPoints.toLocaleString()} POINTS (${choiceCount} Choices)`;
+          revealDefLabel.textContent = "RIGHT ANSWER & FULL DEFINITION";
+        } else {
+          revealOutcomePill.textContent = "✗ NOT QUITE — STUDY THE RIGHT ANSWER (+0 PTS)";
+          revealDefLabel.textContent = "RIGHT ANSWER & FULL DEFINITION";
+        }
+
+        revealTimerBar.style.width = "100%";
+        revealTimerCaption.textContent = "Full-screen study pause: 2.0s";
+      }
+
+      function completeFullscreenReveal() {
+        fullscreenReveal.classList.remove("open");
+        state.revealData = null;
+
+        // Shatter matched candies on board with particles + floating score
+        shatterAndDropMatchedCells(state.matchedCells, state.pendingAwardPoints, false);
+        state.pendingAwardPoints = 0;
+      }
+
+      function shatterAndDropMatchedCells(cellsToClear, pointsEarned, isCascade) {
+        const metrics = getBoardMetrics();
+        const cellSize = metrics.cellSize;
+
+        // Spawn juicy candy particles
+        let sumX = 0;
+        let sumY = 0;
+        for (const cell of cellsToClear) {
+          const id = state.board[cell.r][cell.c];
+          const color = id !== null && id >= 0 ? VOCAB_ITEMS[id].colorLight : "#fde68a";
+          const cx = metrics.pad + (cell.c + 0.5) * cellSize;
+          const cy = metrics.pad + (cell.r + 0.5) * cellSize;
+          sumX += cx;
+          sumY += cy;
+          for (let p = 0; p < 8; p++) {
+            const angle = (Math.PI * 2 * p) / 8 + Math.random() * 0.5;
+            const speed = 1.6 + Math.random() * 3.2;
+            state.particles.push({
+              x: cx,
+              y: cy,
+              vx: Math.cos(angle) * speed,
+              vy: Math.sin(angle) * speed - 1.0,
+              radius: 3.5 + Math.random() * 3.5,
+              color,
+              alpha: 1
+            });
+          }
+          state.board[cell.r][cell.c] = -1;
+        }
+
+        if (cellsToClear.length > 0 && pointsEarned > 0) {
+          state.floatingTexts.push({
+            x: sumX / cellsToClear.length,
+            y: sumY / cellsToClear.length,
+            text: isCascade ? `CASCADE +${pointsEarned}!` : `+${pointsEarned.toLocaleString()}!`,
+            color: isCascade ? "#67e8f9" : "#fde047",
+            alpha: 1,
+            vy: -1.1
+          });
+        }
+
+        // Collapse each column downward & spawn new candies at top
+        for (let c = 0; c < GRID_SIZE; c++) {
+          let writeRow = GRID_SIZE - 1;
+          for (let r = GRID_SIZE - 1; r >= 0; r--) {
+            if (state.board[r][c] !== -1) {
+              const dist = writeRow - r;
+              state.board[writeRow][c] = state.board[r][c];
+              state.fallOffsets[writeRow][c] = -dist;
+              writeRow--;
+            }
+          }
+          const emptyCount = writeRow + 1;
+          for (let r = writeRow; r >= 0; r--) {
+            const forbidden = new Set();
+            if (r + 2 < GRID_SIZE && state.board[r + 1][c] === state.board[r + 2][c]) {
+              forbidden.add(state.board[r + 1][c]);
+            }
+            if (c >= 2 && state.board[r][c - 1] === state.board[r][c - 2] && state.board[r][c - 1] >= 0) {
+              forbidden.add(state.board[r][c - 1]);
+            }
+            state.board[r][c] = pickBalancedCandy(forbidden);
+            state.fallOffsets[r][c] = -emptyCount - (writeRow - r) * 0.35;
+          }
+        }
+
+        state.matchedCells = [];
+        state.cascadeStep = isCascade ? (state.cascadeStep || 1) + 1 : 1;
+        state.phase = "FALLING";
+      }
+
+      function onBoardSettledAfterFall() {
+        // Check automatic gravity cascades
+        const cascadeGroups = findMatchGroups(state.board);
+        if (cascadeGroups.length > 0) {
+          const seen = new Set();
+          const unique = [];
+          for (const g of cascadeGroups) {
+            for (const cell of g.cells) {
+              const k = cell.r + "," + cell.c;
+              if (!seen.has(k)) {
+                seen.add(k);
+                unique.push(cell);
+              }
+            }
+          }
+          const cascadePts = unique.length * 25;
+          state.score += cascadePts;
+          if (state.score > state.bestScore) state.bestScore = state.score;
+          persistData();
+          updateHUD();
+          sfxCascade(state.cascadeStep || 1);
+          shatterAndDropMatchedCells(unique, cascadePts, true);
+          return;
+        }
+
+        // Guarantee valid playable swaps exist
+        ensurePlayableMoves(state.board, 5);
+
+        // Check Level Rush end-of-moves state
+        if (state.mode === "LEVEL" && state.movesLeft <= 0) {
+          openLevelSummaryModal();
+          return;
+        }
+
+        state.phase = "IDLE";
+      }
+
+      function openLevelSummaryModal() {
+        state.phase = "MODAL_PAUSE";
+        const lvlEarned = Math.max(0, state.score - state.levelStartScore);
+        const passed = lvlEarned >= state.levelTarget;
+
+        if (passed) {
+          const ratio = lvlEarned / state.levelTarget;
+          const stars = ratio >= 2.1 ? "⭐️⭐️⭐️" : (ratio >= 1.45 ? "⭐️⭐️" : "⭐️");
+          summaryKicker.textContent = `LEVEL ${state.level} COMPLETE!`;
+          summaryTitle.textContent = "Evolution Masterwork!";
+          summaryStars.textContent = stars;
+          summaryBody.textContent = `You scored ${lvlEarned.toLocaleString()} pts this level (Goal: ${state.levelTarget.toLocaleString()}) and have mastered ${state.masteredSet.size} of 10 Evolution terms!`;
+          summaryPrimaryBtn.textContent = `Start Level ${state.level + 1} →`;
+          summaryPrimaryBtn.dataset.action = "next";
+        } else {
+          summaryKicker.textContent = `LEVEL ${state.level} — OUT OF MOVES`;
+          summaryTitle.textContent = "So Close! Try Again?";
+          summaryStars.textContent = "🧬";
+          summaryBody.textContent = `You reached ${lvlEarned.toLocaleString()} of ${state.levelTarget.toLocaleString()} pts. Aim for 4-choice and 5-choice matches to rack up huge points!`;
+          summaryPrimaryBtn.textContent = `Retry Level ${state.level}`;
+          summaryPrimaryBtn.dataset.action = "retry";
+        }
+        summaryModal.classList.add("open");
+      }
+
+      function advanceToNextLevel() {
+        summaryModal.classList.remove("open");
+        state.level += 1;
+        state.levelStartScore = state.score;
+        state.levelTarget = 2000 + (state.level - 1) * 750;
+        state.movesLeft = 15;
+        updateHUD();
+        initBoard();
+        showToast(`Level ${state.level} started! Goal: +${state.levelTarget.toLocaleString()} pts`);
+      }
+
+      function retryCurrentLevel() {
+        summaryModal.classList.remove("open");
+        state.score = state.levelStartScore;
+        state.movesLeft = 15;
+        state.streak = 0;
+        updateHUD();
+        initBoard();
+      }
+
+      function startFreshGame(mode) {
+        summaryModal.classList.remove("open");
+        quizModal.classList.remove("open");
+        guideModal.classList.remove("open");
+        fullscreenReveal.classList.remove("open");
+
+        state.mode = mode || state.mode;
+        modeLevelBtn.classList.toggle("active", state.mode === "LEVEL");
+        modeFreeBtn.classList.toggle("active", state.mode === "FREE");
+
+        state.level = 1;
+        state.score = 0;
+        state.levelStartScore = 0;
+        state.levelTarget = 2000;
+        state.movesLeft = 15;
+        state.streak = 0;
+        updateHUD();
+        initBoard();
+      }
+
+      /* =====================================================================
+         9. RESPONSIVE CANVAS RENDERING & ANIMATION LOOP
+         ===================================================================== */
+      let logicalCanvasSize = 480;
+
+      function resizeCanvas() {
+        const rect = canvasStage.getBoundingClientRect();
+        const inner = Math.max(240, Math.floor(Math.min(rect.width, rect.height) - 16));
+        logicalCanvasSize = inner;
+        const dpr = Math.min(window.devicePixelRatio || 1, 2.5);
+        boardCanvas.width = Math.floor(inner * dpr);
+        boardCanvas.height = Math.floor(inner * dpr);
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      }
+
+      function getBoardMetrics() {
+        const pad = 6;
+        const cellSize = (logicalCanvasSize - pad * 2) / GRID_SIZE;
+        return { pad, cellSize };
+      }
+
+      function fillStrokeRoundRect(x, y, w, h, r, doFill, doStroke) {
+        ctx.beginPath();
+        if (typeof ctx.roundRect === "function") {
+          ctx.roundRect(x, y, w, h, r);
+        } else {
+          const rad = Math.min(r, w / 2, h / 2);
+          ctx.moveTo(x + rad, y);
+          ctx.arcTo(x + w, y, x + w, y + h, rad);
+          ctx.arcTo(x + w, y + h, x, y + h, rad);
+          ctx.arcTo(x, y + h, x, y, rad);
+          ctx.arcTo(x, y, x + w, y, rad);
+          ctx.closePath();
+        }
+        if (doFill) ctx.fill();
+        if (doStroke) ctx.stroke();
+      }
+
+      function drawBoard(now, dt) {
+        ctx.clearRect(0, 0, logicalCanvasSize, logicalCanvasSize);
+        const { pad, cellSize } = getBoardMetrics();
+
+        // Draw checkerboard candy slots
+        for (let r = 0; r < GRID_SIZE; r++) {
+          for (let c = 0; c < GRID_SIZE; c++) {
+            const x = pad + c * cellSize;
+            const y = pad + r * cellSize;
+            ctx.fillStyle = (r + c) % 2 === 0 ? "rgba(255, 255, 255, 0.055)" : "rgba(15, 23, 42, 0.42)";
+            fillStrokeRoundRect(x + 2, y + 2, cellSize - 4, cellSize - 4, 10, true, false);
+          }
+        }
+
+        // Hint pair highlight
+        if (state.phase === "IDLE" && state.hintPair) {
+          const pulse = 0.55 + 0.45 * Math.sin(now * 0.008);
+          for (const h of state.hintPair) {
+            const hx = pad + h.c * cellSize;
+            const hy = pad + h.r * cellSize;
+            ctx.save();
+            ctx.strokeStyle = `rgba(251, 191, 36, ${pulse})`;
+            ctx.lineWidth = 3.5;
+            fillStrokeRoundRect(hx + 3, hy + 3, cellSize - 6, cellSize - 6, 12, false, true);
+            ctx.restore();
+          }
+        }
+
+        // Keyboard cursor highlight
+        if (state.kbActive && state.phase === "IDLE") {
+          const kx = pad + state.kbCursor.c * cellSize;
+          const ky = pad + state.kbCursor.r * cellSize;
+          ctx.save();
+          ctx.strokeStyle = "rgba(34, 211, 238, 0.85)";
+          ctx.setLineDash([5, 4]);
+          ctx.lineWidth = 2.5;
+          fillStrokeRoundRect(kx + 3, ky + 3, cellSize - 6, cellSize - 6, 12, false, true);
+          ctx.restore();
+        }
+
+        // Update & draw candies
+        let anyFalling = false;
+        const fallSpeed = 9.5 * dt;
+
+        for (let r = 0; r < GRID_SIZE; r++) {
+          for (let c = 0; c < GRID_SIZE; c++) {
+            const id = state.board[r] && state.board[r][c];
+            if (id === undefined || id === null || id < 0) continue;
+
+            if (state.fallOffsets[r][c] < 0) {
+              state.fallOffsets[r][c] = Math.min(0, state.fallOffsets[r][c] + fallSpeed);
+              if (state.fallOffsets[r][c] < 0) anyFalling = true;
+            }
+
+            let drawX = pad + c * cellSize;
+            let drawY = pad + (r + state.fallOffsets[r][c]) * cellSize;
+            let scale = 1.0;
+
+            // Swap / Revert interpolation
+            if (state.swapAnim) {
+              const { r1, c1, r2, c2, startTime, duration } = state.swapAnim;
+              const rawT = Math.min(1, (now - startTime) / duration);
+              const easeT = 1 - Math.pow(1 - rawT, 3);
+              if (state.phase === "SWAPPING") {
+                if (r === r1 && c === c1) {
+                  drawX = pad + (c1 + (c2 - c1) * easeT) * cellSize;
+                  drawY = pad + (r1 + (r2 - r1) * easeT) * cellSize;
+                } else if (r === r2 && c === c2) {
+                  drawX = pad + (c2 + (c1 - c2) * easeT) * cellSize;
+                  drawY = pad + (r2 + (r1 - r2) * easeT) * cellSize;
+                }
+              } else if (state.phase === "REVERTING") {
+                // Note: board was already swapped, so r1,c1 and r2,c2 slide back
+                if (r === r1 && c === c1) {
+                  drawX = pad + (c1 + (c2 - c1) * (1 - easeT)) * cellSize;
+                  drawY = pad + (r1 + (r2 - r1) * (1 - easeT)) * cellSize;
+                } else if (r === r2 && c === c2) {
+                  drawX = pad + (c2 + (c1 - c2) * (1 - easeT)) * cellSize;
+                  drawY = pad + (r2 + (r1 - r2) * (1 - easeT)) * cellSize;
+                }
+              }
+            }
+
+            // Selected candy bounce
+            if (state.selected && state.selected.r === r && state.selected.c === c) {
+              scale = 1.1 + 0.05 * Math.sin(now * 0.012);
+              ctx.save();
+              ctx.fillStyle = "rgba(251, 191, 36, 0.24)";
+              ctx.strokeStyle = "#fde047";
+              ctx.lineWidth = 3;
+              fillStrokeRoundRect(drawX + 2, drawY + 2, cellSize - 4, cellSize - 4, 12, true, true);
+              ctx.restore();
+            }
+
+            // Matched glow pulse
+            if (
+              (state.phase === "MATCH_GLOW" || state.phase === "QUIZ_OPEN" || state.phase === "FULLSCREEN_REVEAL") &&
+              state.matchedCells.some((mc) => mc.r === r && mc.c === c)
+            ) {
+              scale = 1.12 + 0.07 * Math.sin(now * 0.02);
+              ctx.save();
+              ctx.fillStyle = "rgba(52, 211, 153, 0.32)";
+              ctx.strokeStyle = "#6ee7b7";
+              ctx.lineWidth = 3;
+              fillStrokeRoundRect(drawX + 2, drawY + 2, cellSize - 4, cellSize - 4, 12, true, true);
+              ctx.restore();
+            }
+
+            const iconSize = cellSize * 0.86 * scale;
+            const offset = (cellSize - iconSize) / 2;
+            const img = candyImages[id];
+            if (img && img.complete && img.naturalWidth > 0) {
+              ctx.drawImage(img, drawX + offset, drawY + offset, iconSize, iconSize);
+            } else {
+              // Instant fallback while SVG image decodes on frame 1
+              ctx.fillStyle = VOCAB_ITEMS[id].colorMain;
+              ctx.beginPath();
+              ctx.arc(drawX + cellSize / 2, drawY + cellSize / 2, iconSize * 0.42, 0, Math.PI * 2);
+              ctx.fill();
+            }
+          }
+        }
+
+        // Advance Swap / Revert / Match-Glow / Falling / Fullscreen states
+        if (state.phase === "SWAPPING" && state.swapAnim && now - state.swapAnim.startTime >= state.swapAnim.duration) {
+          finishForwardSwap();
+        } else if (state.phase === "REVERTING" && state.swapAnim && now - state.swapAnim.startTime >= state.swapAnim.duration) {
+          state.swapAnim = null;
+          state.phase = "IDLE";
+        } else if (state.phase === "MATCH_GLOW" && now - state.glowStartTime >= 310) {
+          openVocabQuiz(state.pendingVocabId, state.matchedCells.length);
+        } else if (state.phase === "FALLING" && !anyFalling) {
+          onBoardSettledAfterFall();
+        } else if (state.phase === "FULLSCREEN_REVEAL" && state.revealData) {
+          const elapsed = now - state.revealData.startTime;
+          const remainingMs = Math.max(0, state.revealData.duration - elapsed);
+          const pct = (remainingMs / state.revealData.duration) * 100;
+          revealTimerBar.style.width = pct + "%";
+          revealTimerCaption.textContent = `Full-screen study pause: ${(remainingMs / 1000).toFixed(1)}s`;
+          if (elapsed >= state.revealData.duration) {
+            completeFullscreenReveal();
+          }
+        } else if (state.phase === "IDLE") {
+          state.idleSeconds += dt;
+          if (state.idleSeconds >= 5.5 && !state.hintPair) {
+            const swaps = findAllValidSwaps(state.board);
+            if (swaps.length > 0) state.hintPair = swaps[0];
+          }
+        }
+
+        // Particles
+        for (let i = state.particles.length - 1; i >= 0; i--) {
+          const p = state.particles[i];
+          p.x += p.vx;
+          p.y += p.vy;
+          p.vy += 0.12;
+          p.alpha -= 0.028;
+          if (p.alpha <= 0) {
+            state.particles.splice(i, 1);
+            continue;
+          }
+          ctx.save();
+          ctx.globalAlpha = p.alpha;
+          ctx.fillStyle = p.color;
+          ctx.beginPath();
+          ctx.arc(p.x, p.y, p.radius, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.restore();
+        }
+
+        // Floating score labels
+        for (let i = state.floatingTexts.length - 1; i >= 0; i--) {
+          const ft = state.floatingTexts[i];
+          ft.y += ft.vy;
+          ft.alpha -= 0.018;
+          if (ft.alpha <= 0) {
+            state.floatingTexts.splice(i, 1);
+            continue;
+          }
+          ctx.save();
+          ctx.globalAlpha = ft.alpha;
+          ctx.font = "900 20px system-ui, sans-serif";
+          ctx.textAlign = "center";
+          ctx.strokeStyle = "rgba(0,0,0,0.85)";
+          ctx.lineWidth = 4;
+          ctx.strokeText(ft.text, ft.x, ft.y);
+          ctx.fillStyle = ft.color;
+          ctx.fillText(ft.text, ft.x, ft.y);
+          ctx.restore();
+        }
+      }
+
+      let rafId = null;
+      function gameLoop(now) {
+        const dt = Math.min(0.05, Math.max(0.001, (now - state.lastFrameTime) / 1000));
+        state.lastFrameTime = now;
+        drawBoard(now, dt);
+        rafId = requestAnimationFrame(gameLoop);
+      }
+
+      /* =====================================================================
+         10. POINTER (SWIPE + TAP) & KEYBOARD CONTROLS
+         ===================================================================== */
+      let pointerDownCell = null;
+      let pointerStartXY = null;
+      let dragConsumed = false;
+
+      function eventToCell(clientX, clientY) {
+        const rect = boardCanvas.getBoundingClientRect();
+        const x = ((clientX - rect.left) / rect.width) * logicalCanvasSize;
+        const y = ((clientY - rect.top) / rect.height) * logicalCanvasSize;
+        const { pad, cellSize } = getBoardMetrics();
+        const c = Math.floor((x - pad) / cellSize);
+        const r = Math.floor((y - pad) / cellSize);
+        if (r < 0 || r >= GRID_SIZE || c < 0 || c >= GRID_SIZE) return null;
+        return { r, c, x, y, cellSize };
+      }
+
+      boardCanvas.addEventListener("pointerdown", (e) => {
+        if (state.phase !== "IDLE") return;
+        state.kbActive = false;
+        ensureAudio();
+        const hit = eventToCell(e.clientX, e.clientY);
+        if (!hit) return;
+        pointerDownCell = { r: hit.r, c: hit.c };
+        pointerStartXY = { x: hit.x, y: hit.y, threshold: hit.cellSize * 0.28 };
+        dragConsumed = false;
+      });
+
+      boardCanvas.addEventListener("pointermove", (e) => {
+        if (!pointerDownCell || dragConsumed || state.phase !== "IDLE") return;
+        const rect = boardCanvas.getBoundingClientRect();
+        const x = ((e.clientX - rect.left) / rect.width) * logicalCanvasSize;
+        const y = ((e.clientY - rect.top) / rect.height) * logicalCanvasSize;
+        const dx = x - pointerStartXY.x;
+        const dy = y - pointerStartXY.y;
+        if (Math.hypot(dx, dy) >= pointerStartXY.threshold) {
+          dragConsumed = true;
+          let tr = pointerDownCell.r;
+          let tc = pointerDownCell.c;
+          if (Math.abs(dx) > Math.abs(dy)) {
+            tc += dx > 0 ? 1 : -1;
+          } else {
+            tr += dy > 0 ? 1 : -1;
+          }
+          if (tr >= 0 && tr < GRID_SIZE && tc >= 0 && tc < GRID_SIZE) {
+            attemptSwap(pointerDownCell.r, pointerDownCell.c, tr, tc);
+          }
+          pointerDownCell = null;
+        }
+      });
+
+      window.addEventListener("pointerup", () => {
+        if (!pointerDownCell || dragConsumed || state.phase !== "IDLE") {
+          pointerDownCell = null;
+          return;
+        }
+        const clicked = pointerDownCell;
+        pointerDownCell = null;
+
+        if (!state.selected) {
+          state.selected = clicked;
+          sfxSelect();
+        } else if (state.selected.r === clicked.r && state.selected.c === clicked.c) {
+          state.selected = null;
+        } else if (Math.abs(state.selected.r - clicked.r) + Math.abs(state.selected.c - clicked.c) === 1) {
+          attemptSwap(state.selected.r, state.selected.c, clicked.r, clicked.c);
+        } else {
+          state.selected = clicked;
+          sfxSelect();
+        }
+      });
+
+      // Keyboard Controls (Board Navigation + 1-5 Quiz Answer Keys + Shift+J Jackpot Demo)
+      window.addEventListener("keydown", (e) => {
+        // Teacher preview toggle for the 1-in-20,000 jackpot roll
+        if (e.shiftKey && (e.key === "J" || e.key === "j")) {
+          state.forceNextJackpot = !state.forceNextJackpot;
+          showToast(
+            state.forceNextJackpot
+              ? "⚡ Teacher Preview Armed: Next 3-match triggers 1-in-20,000 10× Jackpot!"
+              : "Teacher Preview disarmed."
+          );
+          return;
+        }
+
+        if (state.phase === "QUIZ_OPEN" && state.activeQuiz) {
+          if (e.key >= "1" && e.key <= "5") {
+            const idx = parseInt(e.key, 10) - 1;
+            if (idx < state.activeQuiz.choices.length) {
+              e.preventDefault();
+              handleQuizSelection(idx);
+            }
+          } else if (e.key === "Enter" && state.activeQuiz.isJackpot) {
+            e.preventDefault();
+            handleQuizSelection(0);
+          }
+          return;
+        }
+
+        if (guideModal.classList.contains("open") && e.key === "Escape") {
+          guideModal.classList.remove("open");
+          if (state.phase === "MODAL_PAUSE") state.phase = "IDLE";
+          return;
+        }
+
+        if (state.phase !== "IDLE") return;
+
+        const moveMap = {
+          ArrowUp: [-1, 0], w: [-1, 0], W: [-1, 0],
+          ArrowDown: [1, 0], s: [1, 0], S: [1, 0],
+          ArrowLeft: [0, -1], a: [0, -1], A: [0, -1],
+          ArrowRight: [0, 1], d: [0, 1], D: [0, 1]
+        };
+
+        if (moveMap[e.key]) {
+          e.preventDefault();
+          state.kbActive = true;
+          const [dr, dc] = moveMap[e.key];
+          if (state.selected) {
+            const nr = state.selected.r + dr;
+            const nc = state.selected.c + dc;
+            if (nr >= 0 && nr < GRID_SIZE && nc >= 0 && nc < GRID_SIZE) {
+              attemptSwap(state.selected.r, state.selected.c, nr, nc);
+            }
+          } else {
+            state.kbCursor.r = Math.max(0, Math.min(GRID_SIZE - 1, state.kbCursor.r + dr));
+            state.kbCursor.c = Math.max(0, Math.min(GRID_SIZE - 1, state.kbCursor.c + dc));
+          }
+        } else if (e.key === "Enter" || e.key === " ") {
+          e.preventDefault();
+          state.kbActive = true;
+          if (state.selected && state.selected.r === state.kbCursor.r && state.selected.c === state.kbCursor.c) {
+            state.selected = null;
+          } else {
+            state.selected = { r: state.kbCursor.r, c: state.kbCursor.c };
+            sfxSelect();
+          }
+        }
+      });
+
+      /* =====================================================================
+         11. TOOLBAR & MODAL BUTTON WIRING
+         ===================================================================== */
+      modeLevelBtn.addEventListener("click", () => {
+        if (state.mode !== "LEVEL") startFreshGame("LEVEL");
+      });
+
+      modeFreeBtn.addEventListener("click", () => {
+        if (state.mode !== "FREE") startFreshGame("FREE");
+      });
+
+      openGuideBtn.addEventListener("click", () => {
+        if (state.phase === "QUIZ_OPEN" || state.phase === "FULLSCREEN_REVEAL") return;
+        if (state.phase === "IDLE") state.phase = "MODAL_PAUSE";
+        guideModal.classList.add("open");
+      });
+
+      closeGuideBtn.addEventListener("click", () => {
+        guideModal.classList.remove("open");
+        if (state.phase === "MODAL_PAUSE" && !summaryModal.classList.contains("open")) {
+          state.phase = "IDLE";
+        }
+      });
+
+      guideModal.addEventListener("click", (e) => {
+        if (e.target === guideModal) {
+          closeGuideBtn.click();
+        }
+      });
+
+      muteBtn.addEventListener("click", () => {
+        isMuted = !isMuted;
+        muteBtn.textContent = isMuted ? "🔇 Muted" : "🔊 Sound";
+        if (isMuted) stopSpeech();
+      });
+
+      newGameBtn.addEventListener("click", () => {
+        startFreshGame(state.mode);
+        showToast("Started a fresh game!");
+      });
+
+      hintBtn.addEventListener("click", () => {
+        if (state.phase !== "IDLE") return;
+        const swaps = findAllValidSwaps(state.board);
+        if (swaps.length > 0) {
+          state.hintPair = swaps[Math.floor(Math.random() * swaps.length)];
+          sfxSelect();
+        } else {
+          shuffleBoard();
+        }
+      });
+
+      shuffleBtn.addEventListener("click", () => {
+        shuffleBoard();
+      });
+
+      speakQuizBtn.addEventListener("click", () => {
+        speakCurrentQuiz();
+      });
+
+      nextLevelInlineBtn.addEventListener("click", () => {
+        if (state.phase === "IDLE") {
+          advanceToNextLevel();
+        }
+      });
+
+      summaryPrimaryBtn.addEventListener("click", () => {
+        if (summaryPrimaryBtn.dataset.action === "retry") {
+          retryCurrentLevel();
+        } else {
+          advanceToNextLevel();
+        }
+      });
+
+      summaryFreePlayBtn.addEventListener("click", () => {
+        startFreshGame("FREE");
+      });
+
+      /* =====================================================================
+         12. INITIALIZATION ON WINDOW.ONLOAD & RESIZE
+         ===================================================================== */
+      window.addEventListener("resize", () => {
+        resizeCanvas();
+      });
+
+      window.onload = function () {
+        renderMasterySidebar();
+        renderFieldGuide();
+        resizeCanvas();
+        startFreshGame("LEVEL");
+        if (rafId) cancelAnimationFrame(rafId);
+        state.lastFrameTime = performance.now();
+        rafId = requestAnimationFrame(gameLoop);
+      };
+    })();
+  </script>
+</body>
+</html>
