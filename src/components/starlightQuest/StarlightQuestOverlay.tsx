@@ -1,0 +1,955 @@
+/* Copyright (c) 2026 Unbroken Press LLC. All Rights Reserved. */
+import React, { useCallback, useEffect, useRef, useState } from "react";
+import {
+  ArrowLeft,
+  CheckCircle2,
+  ExternalLink,
+  HelpCircle,
+  Lock,
+  Play,
+  Unlock,
+  Volume2,
+  VolumeX,
+  X,
+} from "lucide-react";
+import { DoorEngineId } from "../../config/evoCrushGateConfig";
+import {
+  loadStarlightQuestState,
+  QUEST_COPY,
+  QuestLang,
+  saveStarlightQuestState,
+  StarlightQuestState,
+  UNBROKEN_SANCTUM_URL,
+  verifyKeystoneShard,
+} from "../../config/starlightQuestConfig";
+import { starlightAudio } from "../../utils/starlightAudio";
+import { CandyIcon } from "../CandyIcon";
+import { DucksInARowGame } from "./DucksInARowGame";
+import {
+  DriveInEngineIcon,
+  UnbrokenAnvilTokenSvg,
+  WinterAcornsJarSvg,
+} from "./EngineDoorIcons";
+import { StarlightDriveInCanvas } from "./StarlightDriveInCanvas";
+
+export type StarlightOverlayView = "CURTAIN" | "DRIVE_IN";
+
+interface StarlightQuestOverlayProps {
+  initialView: StarlightOverlayView;
+  hasActiveSession: boolean;
+  bestScore: number;
+  masteredCount: number;
+  onPlayEvoCrush: () => void;
+  onDismissToCurrentView: () => void;
+}
+
+const DOOR_ORDER: readonly DoorEngineId[] = ["heart", "hand", "brain"];
+
+export const StarlightQuestOverlay: React.FC<StarlightQuestOverlayProps> = ({
+  initialView,
+  hasActiveSession,
+  bestScore,
+  masteredCount,
+  onPlayEvoCrush,
+  onDismissToCurrentView,
+}) => {
+  const [view, setView] = useState<StarlightOverlayView>(initialView);
+  const [questState, setQuestState] = useState<StarlightQuestState>(() =>
+    loadStarlightQuestState()
+  );
+  // Start muted by default for zero-surprise classroom audio; unmuting plays Clair de Lune + desert wind + 60Hz hum
+  const [audioMuted, setAudioMuted] = useState<boolean>(true);
+  const [activeRelic, setActiveRelic] = useState<"acorns" | "anvil" | null>(
+    null
+  );
+  const [activeAirlock, setActiveAirlock] = useState<DoorEngineId | null>(null);
+  const [shardInput, setShardInput] = useState<string>("");
+  const [showHint, setShowHint] = useState<boolean>(false);
+  const [isChecking, setIsChecking] = useState<boolean>(false);
+  const [airlockError, setAirlockError] = useState<string | null>(null);
+  const [airlockVerifiedNow, setAirlockVerifiedNow] = useState<boolean>(false);
+  const inputRef = useRef<HTMLInputElement | null>(null);
+
+  const lang = questState.lang;
+  const copy = QUEST_COPY[lang];
+  const curtainCopy = QUEST_COPY.en.curtain;
+  const curtainDoorsCopy = QUEST_COPY.en.doors;
+
+  // Sync view if caller opens directly to DRIVE_IN vs CURTAIN
+  useEffect(() => {
+    setView(initialView);
+  }, [initialView]);
+
+  // Persist state to unbroken_ec_quest_v1 (and sync unlocked doors)
+  useEffect(() => {
+    saveStarlightQuestState(questState);
+  }, [questState]);
+
+  // Cleanly manage Drive-In Web Audio lifecycle so Evo Crush audio/speech is never disrupted
+  useEffect(() => {
+    if (view === "DRIVE_IN" && !audioMuted) {
+      starlightAudio.startAmbience();
+    } else {
+      starlightAudio.stopAmbience();
+    }
+    return () => {
+      starlightAudio.stopAmbience();
+    };
+  }, [audioMuted, view]);
+
+  // Escape-key handling for modals & overlay
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key !== "Escape") return;
+      if (activeAirlock) {
+        e.preventDefault();
+        setActiveAirlock(null);
+        setShardInput("");
+        setShowHint(false);
+        setAirlockError(null);
+        return;
+      }
+      if (activeRelic) {
+        e.preventDefault();
+        setActiveRelic(null);
+        return;
+      }
+      if (hasActiveSession) {
+        e.preventDefault();
+        starlightAudio.stopAmbience();
+        onDismissToCurrentView();
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [activeAirlock, activeRelic, hasActiveSession, onDismissToCurrentView]);
+
+  const setLang = (nextLang: QuestLang) => {
+    setQuestState((prev) => ({ ...prev, lang: nextLang }));
+  };
+
+  const toggleCalmLights = () => {
+    setQuestState((prev) => ({ ...prev, calmLights: !prev.calmLights }));
+  };
+
+  const toggleDriveInAudio = () => {
+    setAudioMuted((prev) => !prev);
+  };
+
+  const handleDucksSolved = useCallback(() => {
+    setQuestState((prev) =>
+      prev.ducksSolved ? prev : { ...prev, ducksSolved: true }
+    );
+  }, []);
+
+  const openRelic = (relic: "acorns" | "anvil") => {
+    starlightAudio.playDuckQuackChime(audioMuted, relic === "acorns" ? 1 : 3);
+    setActiveRelic(relic);
+    setQuestState((prev) => ({
+      ...prev,
+      easterEggsFound: {
+        ...prev.easterEggsFound,
+        [relic]: true,
+      },
+    }));
+  };
+
+  const openAirlock = (doorId: DoorEngineId) => {
+    if (!questState.ducksSolved && !questState.unlockedDoors[doorId]) {
+      return;
+    }
+    starlightAudio.playSplash(audioMuted);
+    setActiveAirlock(doorId);
+    setShardInput("");
+    setShowHint(false);
+    setAirlockError(null);
+    setAirlockVerifiedNow(Boolean(questState.unlockedDoors[doorId]));
+    window.setTimeout(() => {
+      if (!questState.unlockedDoors[doorId]) {
+        inputRef.current?.focus();
+      }
+    }, 60);
+  };
+
+  const closeAirlock = () => {
+    setActiveAirlock(null);
+    setShardInput("");
+    setShowHint(false);
+    setAirlockError(null);
+    setAirlockVerifiedNow(false);
+  };
+
+  const handleVerifyShard = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!activeAirlock || isChecking) return;
+
+    if (!shardInput.trim()) {
+      setAirlockError(copy.airlock.emptyError);
+      inputRef.current?.focus();
+      return;
+    }
+
+    setIsChecking(true);
+    try {
+      const ok = await verifyKeystoneShard(activeAirlock, shardInput);
+      if (ok) {
+        setQuestState((prev) => ({
+          ...prev,
+          unlockedDoors: {
+            ...prev.unlockedDoors,
+            [activeAirlock]: true,
+          },
+        }));
+        setAirlockError(null);
+        setAirlockVerifiedNow(true);
+        starlightAudio.playBoothPowerUp(audioMuted);
+      } else {
+        setAirlockError(copy.airlock.mismatchError);
+        inputRef.current?.focus();
+      }
+    } catch {
+      setAirlockError(copy.airlock.cryptoError);
+    } finally {
+      setIsChecking(false);
+    }
+  };
+
+  const handleLaunchGame = () => {
+    starlightAudio.stopAmbience();
+    onPlayEvoCrush();
+  };
+
+  // Reusable EN | ES Segmented Pill Switch
+  const LangSwitch = (
+    <div
+      className="inline-flex items-center p-1 rounded-full bg-[#090F22] border border-slate-700/90 shrink-0"
+      role="group"
+      aria-label="Language Switch"
+    >
+      <button
+        type="button"
+        onClick={() => setLang("en")}
+        aria-pressed={lang === "en"}
+        className={`px-3 py-1 rounded-full text-xs font-bold transition-colors cursor-pointer whitespace-nowrap ${
+          lang === "en"
+            ? "bg-amber-400 text-slate-950"
+            : "text-slate-300 hover:text-white"
+        }`}
+      >
+        EN
+      </button>
+      <button
+        type="button"
+        onClick={() => setLang("es")}
+        aria-pressed={lang === "es"}
+        className={`px-3 py-1 rounded-full text-xs font-bold transition-colors cursor-pointer whitespace-nowrap ${
+          lang === "es"
+            ? "bg-amber-400 text-slate-950"
+            : "text-slate-300 hover:text-white"
+        }`}
+      >
+        ES
+      </button>
+    </div>
+  );
+
+  const activeDoorCopy = activeAirlock ? copy.doors[activeAirlock] : null;
+
+  return (
+    <div
+      className="fixed inset-0 z-[95] overflow-y-auto bg-[#060916]/96 backdrop-blur-md text-slate-100"
+      role="dialog"
+      aria-modal="true"
+      aria-label={
+        view === "CURTAIN" ? curtainCopy.title : copy.vestibule.title
+      }
+    >
+      {/* Subtle WCAG-safe (< 0.4 Hz) gentle pulse keyframes for illuminated Exit Doors */}
+      <style>{`
+        @keyframes sq-gentle-glow {
+          0%, 100% { opacity: 0.92; }
+          50% { opacity: 1; }
+        }
+        .sq-door-breathe {
+          animation: sq-gentle-glow 3.2s ease-in-out infinite;
+        }
+        @media (prefers-reduced-motion: reduce) {
+          .sq-door-breathe {
+            animation: none;
+          }
+        }
+      `}</style>
+
+      {/* ================================================================= */}
+      {/* PART A: ENGLISH-ONLY THRESHOLD CURTAIN (ROOT ENTRY)               */}
+      {/* ================================================================= */}
+      {view === "CURTAIN" && (
+        <div className="min-h-screen w-full flex flex-col items-center justify-between px-4 py-5 sm:px-6 sm:py-7 bg-[radial-gradient(ellipse_at_top,_rgba(30,41,82,0.55)_0%,_rgba(6,9,22,0.98)_70%)]">
+          {/* Top Utility Strip */}
+          <div className="w-full max-w-4xl flex items-center justify-between gap-3">
+            <span className="text-xs font-semibold text-amber-200/85 truncate">
+              {curtainCopy.eyebrow}
+            </span>
+            {hasActiveSession && (
+              <div className="flex items-center gap-2.5 shrink-0">
+                <button
+                  type="button"
+                  onClick={() => {
+                    starlightAudio.stopAmbience();
+                    onDismissToCurrentView();
+                  }}
+                  className="inline-flex items-center gap-1.5 min-h-[36px] px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-600 text-slate-100 text-xs font-semibold cursor-pointer whitespace-nowrap"
+                >
+                  <X className="w-3.5 h-3.5" />
+                  {curtainCopy.returnToGame}
+                </button>
+              </div>
+            )}
+          </div>
+
+          {/* Center Layout: 75% Visual Weight Primary PLAY NOW + Compact Secondary Quest Portal */}
+          <div className="w-full max-w-4xl my-auto py-5 flex flex-col gap-5">
+            {/* PRIMARY ACTION (~75% VISUAL WEIGHT): ZERO-FRICTION CLASSROOM LAUNCH */}
+            <div className="w-full rounded-3xl bg-gradient-to-b from-[#162344] via-[#111B36] to-[#0D1529] border-2 border-amber-400/55 px-6 py-7 sm:px-10 sm:py-9 text-center shadow-[0_24px_65px_rgba(0,0,0,0.55)] flex flex-col items-center gap-4">
+              <div
+                className="flex items-center justify-center gap-3 sm:gap-5"
+                aria-hidden="true"
+              >
+                <CandyIcon vocabId={0} size={48} />
+                <CandyIcon vocabId={2} size={56} />
+                <CandyIcon vocabId={6} size={48} />
+                <CandyIcon vocabId={9} size={48} />
+              </div>
+
+              <div className="max-w-2xl">
+                <h1
+                  className="font-display text-3xl sm:text-5xl font-extrabold tracking-tight text-white leading-[1.06]"
+                  style={{ textWrap: "balance" }}
+                >
+                  {curtainCopy.title}
+                </h1>
+                <p className="mt-2 text-sm sm:text-base text-slate-200/90 leading-relaxed">
+                  {curtainCopy.subtitle}
+                </p>
+                {(masteredCount > 0 || bestScore > 0) && (
+                  <p className="mt-2 text-xs font-mono tabular-nums text-amber-200/90">
+                    {masteredCount > 0 && (
+                      <span className="text-emerald-300">
+                        {curtainCopy.statsMastered(masteredCount)}
+                      </span>
+                    )}
+                    {masteredCount > 0 && bestScore > 0 && (
+                      <span className="mx-2 text-slate-500" aria-hidden="true">
+                        ·
+                      </span>
+                    )}
+                    {bestScore > 0 && (
+                      <span className="text-amber-300">
+                        {curtainCopy.statsBest(bestScore)}
+                      </span>
+                    )}
+                  </p>
+                )}
+              </div>
+
+              {/* GIANT GLOWING PLAY NOW BUTTON */}
+              <div className="w-full max-w-2xl pt-1 flex flex-col items-center gap-2.5">
+                <button
+                  type="button"
+                  onClick={handleLaunchGame}
+                  className="w-full min-h-[68px] sm:min-h-[76px] px-6 sm:px-10 py-4 rounded-2xl bg-gradient-to-b from-amber-300 via-amber-400 to-amber-500 hover:from-amber-200 hover:via-amber-300 hover:to-amber-400 active:scale-[0.985] text-slate-950 font-display text-lg sm:text-2xl font-extrabold tracking-wide shadow-[0_10px_38px_rgba(245,158,11,0.45)] border-2 border-amber-100/90 transition-all duration-150 cursor-pointer flex items-center justify-center gap-3 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-300"
+                >
+                  <Play className="w-6 h-6 sm:w-7 sm:h-7 fill-slate-950 text-slate-950 shrink-0" />
+                  <span>{curtainCopy.playPrimary}</span>
+                </button>
+                <p className="text-xs text-slate-300/90 max-w-xl leading-snug">
+                  {curtainCopy.playSub}
+                </p>
+              </div>
+            </div>
+
+            {/* SECONDARY QUEST PORTAL (~25% WEIGHT): STARLIGHT LAB DRIVE-IN */}
+            <div className="w-full rounded-2xl bg-[#10172D]/95 border border-indigo-400/35 px-5 py-4 sm:px-6 sm:py-5 flex flex-col lg:flex-row items-start lg:items-center justify-between gap-4">
+              <div className="flex flex-col gap-2 min-w-0 flex-1">
+                <h2 className="font-display text-sm sm:text-base font-extrabold tracking-wide text-amber-200 leading-snug">
+                  {curtainCopy.portalTitle}
+                </h2>
+                <p className="text-xs text-slate-300 leading-relaxed max-w-2xl">
+                  {curtainCopy.portalDesc}
+                </p>
+
+                {/* Three Engine Status Sockets: [ ❤ Heart ] [ 🛠 Hand ] [ 🧠 Brain ] */}
+                <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 pt-0.5 text-xs font-mono">
+                  {DOOR_ORDER.map((id) => {
+                    const isLit = Boolean(questState.unlockedDoors[id]);
+                    const iconEmoji =
+                      id === "heart" ? "❤" : id === "hand" ? "🛠" : "🧠";
+                    const label = curtainDoorsCopy[id].accentLabel;
+                    return (
+                      <span
+                        key={id}
+                        className={`inline-flex items-center gap-1.5 ${
+                          isLit
+                            ? "text-emerald-300 font-bold"
+                            : "text-slate-300 font-medium"
+                        }`}
+                      >
+                        <span>
+                          [ {iconEmoji} {label} ]
+                        </span>
+                        <span className="text-[11px] font-sans opacity-80">
+                          {isLit
+                            ? curtainCopy.socketOpen
+                            : curtainCopy.socketSealed}
+                        </span>
+                      </span>
+                    );
+                  })}
+                </div>
+              </div>
+
+              <div className="flex flex-wrap items-center gap-2.5 shrink-0 w-full lg:w-auto">
+                <button
+                  type="button"
+                  onClick={() => setView("DRIVE_IN")}
+                  className="flex-1 lg:flex-initial min-h-[46px] px-5 py-2.5 rounded-xl bg-indigo-500/25 hover:bg-indigo-500/35 border border-indigo-300/60 text-indigo-100 text-xs sm:text-sm font-bold transition-colors cursor-pointer whitespace-nowrap"
+                >
+                  {curtainCopy.portalCta}
+                </button>
+                <a
+                  href={UNBROKEN_SANCTUM_URL}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center justify-center gap-1.5 min-h-[46px] px-4 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-700 text-amber-200 text-xs font-semibold transition-colors whitespace-nowrap"
+                >
+                  {curtainCopy.sanctumLink}
+                  <ExternalLink className="w-3.5 h-3.5" />
+                </a>
+              </div>
+            </div>
+          </div>
+
+          <p className="text-[11px] text-slate-500 text-center">
+            © 2026 CJ Green and Unbroken Press LLC. All rights reserved.
+          </p>
+        </div>
+      )}
+
+      {/* ================================================================= */}
+      {/* PART B: THE STARLIGHT DRIVE-IN VESTIBULE & THREE ENGINE DOORS     */}
+      {/* ================================================================= */}
+      {view === "DRIVE_IN" && (
+        <div className="min-h-screen w-full flex flex-col bg-[#080C1C]">
+          {/* Top Sticky Controls Bar */}
+          <div className="sticky top-0 z-20 border-b border-slate-800/90 bg-[#0B1024]/95 backdrop-blur-md">
+            <div className="max-w-6xl mx-auto px-4 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-2.5">
+              <div className="flex items-center gap-2.5 min-w-0">
+                <button
+                  type="button"
+                  onClick={() => setView("CURTAIN")}
+                  className="inline-flex items-center gap-1.5 min-h-[38px] px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-100 text-xs font-semibold transition-colors cursor-pointer whitespace-nowrap"
+                >
+                  <ArrowLeft className="w-3.5 h-3.5" />
+                  {copy.vestibule.backToCurtain}
+                </button>
+                <div className="min-w-0 hidden sm:block">
+                  <h2 className="font-display text-sm sm:text-base font-extrabold text-amber-200 truncate">
+                    {copy.vestibule.title}
+                  </h2>
+                  <p className="text-[11px] text-slate-400 truncate">
+                    {copy.vestibule.subtitle}
+                  </p>
+                </div>
+              </div>
+
+              <div className="flex flex-wrap items-center gap-2">
+                {LangSwitch}
+
+                <button
+                  type="button"
+                  onClick={toggleCalmLights}
+                  aria-pressed={questState.calmLights}
+                  className={`min-h-[38px] px-3 py-1.5 rounded-lg text-xs font-semibold border transition-colors cursor-pointer whitespace-nowrap ${
+                    questState.calmLights
+                      ? "bg-indigo-500/30 border-indigo-300/70 text-indigo-100"
+                      : "bg-slate-900 hover:bg-slate-800 border-slate-700 text-slate-200"
+                  }`}
+                >
+                  {questState.calmLights
+                    ? copy.vestibule.calmLightsOn
+                    : copy.vestibule.calmLightsOff}
+                </button>
+
+                <button
+                  type="button"
+                  onClick={toggleDriveInAudio}
+                  aria-pressed={!audioMuted}
+                  className={`inline-flex items-center gap-1.5 min-h-[38px] px-3 py-1.5 rounded-lg text-xs font-semibold border transition-colors cursor-pointer whitespace-nowrap ${
+                    !audioMuted
+                      ? "bg-amber-400 text-slate-950 border-amber-200 font-bold"
+                      : "bg-slate-900 hover:bg-slate-800 border-slate-700 text-slate-200"
+                  }`}
+                >
+                  {audioMuted ? (
+                    <>
+                      <VolumeX className="w-3.5 h-3.5 text-slate-400" />
+                      {copy.vestibule.audioMuted}
+                    </>
+                  ) : (
+                    <>
+                      <Volume2 className="w-3.5 h-3.5 text-slate-950" />
+                      {copy.vestibule.audioPlaying}
+                    </>
+                  )}
+                </button>
+
+                <button
+                  type="button"
+                  onClick={handleLaunchGame}
+                  className="inline-flex items-center gap-1.5 min-h-[38px] px-3.5 py-1.5 rounded-lg bg-amber-400 hover:bg-amber-300 text-slate-950 text-xs font-extrabold transition-colors cursor-pointer whitespace-nowrap"
+                >
+                  <Play className="w-3.5 h-3.5 fill-slate-950 text-slate-950" />
+                  {copy.vestibule.backToEvoCrush}
+                </button>
+              </div>
+            </div>
+          </div>
+
+          {/* Main Vestibule Content */}
+          <div className="max-w-6xl w-full mx-auto px-4 sm:px-6 py-5 sm:py-6 flex flex-col gap-6">
+            {/* 1. Nocturnal Desert Drive-In Screen & 1902 Silent Cinema */}
+            <section className="flex flex-col gap-2">
+              <StarlightDriveInCanvas
+                calmLights={questState.calmLights}
+                boothPowered={questState.ducksSolved}
+                lang={lang}
+              />
+              <div className="flex flex-wrap items-center justify-between gap-2 px-1 text-xs">
+                <span className="text-slate-300">
+                  {copy.vestibule.cinemaCaption}
+                </span>
+                <span
+                  className={`font-semibold ${
+                    questState.ducksSolved
+                      ? "text-emerald-300"
+                      : "text-amber-300/90"
+                  }`}
+                >
+                  {questState.ducksSolved
+                    ? copy.vestibule.boothPowered
+                    : copy.vestibule.boothStandby}
+                </span>
+              </div>
+            </section>
+
+            {/* 2. Concession Counter: Ducks-in-a-Row Barrier Game + Unbroken Press Easter Eggs */}
+            <section className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+              {/* Left 8 cols: Ducks-in-a-Row Tactile Water-Trough Mini-Game */}
+              <div className="lg:col-span-8">
+                <DucksInARowGame
+                  lang={lang}
+                  calmLights={questState.calmLights}
+                  muted={audioMuted}
+                  alreadySolved={questState.ducksSolved}
+                  onSolved={handleDucksSolved}
+                />
+              </div>
+
+              {/* Right 4 cols: Concession Counter Relics (Hey Clanker Winter Acorns + Cold-Iron Anvil Token) */}
+              <div className="lg:col-span-4 rounded-2xl bg-[#111932] border border-slate-700/80 p-4 sm:p-5 flex flex-col gap-3.5">
+                <div>
+                  <h3 className="font-display text-base font-extrabold text-amber-200">
+                    {copy.vestibule.counterTitle}
+                  </h3>
+                  <p className="text-xs text-slate-400 mt-0.5 leading-relaxed">
+                    {copy.vestibule.counterNote}
+                  </p>
+                </div>
+
+                <div className="grid grid-cols-2 lg:grid-cols-1 gap-3">
+                  {/* Easter Egg #1: Hey Clanker Winter Acorns */}
+                  <button
+                    type="button"
+                    onClick={() => openRelic("acorns")}
+                    className={`w-full text-left rounded-xl p-3.5 border transition-colors cursor-pointer flex items-center gap-3 min-h-[76px] ${
+                      activeRelic === "acorns"
+                        ? "bg-amber-950/45 border-amber-400/80"
+                        : "bg-[#0B1021]/90 hover:bg-[#162040] border-slate-700/90"
+                    }`}
+                  >
+                    <div className="shrink-0">
+                      <WinterAcornsJarSvg size={48} />
+                    </div>
+                    <div className="min-w-0">
+                      <p className="text-xs sm:text-sm font-bold text-amber-100 leading-snug">
+                        {copy.vestibule.acornsLabel}
+                      </p>
+                      <p className="text-[11px] text-slate-400 truncate">
+                        Hey Clanker · Enough Is Enough
+                      </p>
+                    </div>
+                  </button>
+
+                  {/* Easter Egg #2: Cold-Iron Unbroken Mark Anvil Token */}
+                  <button
+                    type="button"
+                    onClick={() => openRelic("anvil")}
+                    className={`w-full text-left rounded-xl p-3.5 border transition-colors cursor-pointer flex items-center gap-3 min-h-[76px] ${
+                      activeRelic === "anvil"
+                        ? "bg-amber-950/45 border-amber-400/80"
+                        : "bg-[#0B1021]/90 hover:bg-[#162040] border-slate-700/90"
+                    }`}
+                  >
+                    <div className="shrink-0">
+                      <UnbrokenAnvilTokenSvg size={48} />
+                    </div>
+                    <div className="min-w-0">
+                      <p className="text-xs sm:text-sm font-bold text-slate-100 leading-snug">
+                        {copy.vestibule.anvilLabel}
+                      </p>
+                      <p className="text-[11px] text-amber-300/90 truncate">
+                        {copy.vestibule.anvilStamp}
+                      </p>
+                    </div>
+                  </button>
+                </div>
+
+                {/* Inline Relic Story Inspection Card */}
+                {activeRelic && (
+                  <div className="rounded-xl bg-[#0B1021] border border-amber-400/50 p-3.5 flex flex-col gap-2 animate-pop-in">
+                    <div className="flex items-start justify-between gap-2">
+                      <p className="text-xs font-extrabold text-amber-300">
+                        {activeRelic === "acorns"
+                          ? copy.vestibule.acornsTitle
+                          : copy.vestibule.anvilTitle}
+                      </p>
+                      <button
+                        type="button"
+                        onClick={() => setActiveRelic(null)}
+                        className="text-slate-400 hover:text-white cursor-pointer p-0.5"
+                        aria-label={copy.vestibule.closeNote}
+                      >
+                        <X className="w-3.5 h-3.5" />
+                      </button>
+                    </div>
+                    <p className="text-xs text-slate-200 leading-relaxed">
+                      {activeRelic === "acorns"
+                        ? copy.vestibule.acornsStory
+                        : copy.vestibule.anvilStory}
+                    </p>
+                  </div>
+                )}
+              </div>
+            </section>
+
+            {/* 3. Three Illuminated Drive-In Exit Doors (Heart, Hand, Brain) */}
+            <section className="flex flex-col gap-3.5 pb-6">
+              <div className="flex flex-wrap items-baseline justify-between gap-2">
+                <div>
+                  <h3 className="font-display text-lg sm:text-xl font-extrabold text-white">
+                    {copy.vestibule.doorsHeading}
+                  </h3>
+                  <p className="text-xs text-slate-300 mt-0.5 leading-relaxed max-w-2xl">
+                    {questState.ducksSolved
+                      ? copy.vestibule.doorsSubReady
+                      : copy.vestibule.doorsSubLocked}
+                  </p>
+                </div>
+
+                <a
+                  href={UNBROKEN_SANCTUM_URL}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-1.5 text-xs font-semibold text-amber-300 hover:text-amber-200 whitespace-nowrap"
+                >
+                  {copy.vestibule.sanctumFooterLink}
+                  <ExternalLink className="w-3.5 h-3.5" />
+                </a>
+              </div>
+
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                {DOOR_ORDER.map((doorId) => {
+                  const doorCopy = copy.doors[doorId];
+                  const isVerified = Boolean(questState.unlockedDoors[doorId]);
+                  const isBayLit = questState.ducksSolved || isVerified;
+
+                  const trimStyle =
+                    doorId === "heart"
+                      ? isBayLit
+                        ? "border-rose-500/80 hover:border-rose-400 shadow-[0_0_26px_rgba(244,63,94,0.18)]"
+                        : "border-slate-800"
+                      : doorId === "hand"
+                      ? isBayLit
+                        ? "border-amber-500/80 hover:border-amber-300 shadow-[0_0_26px_rgba(245,158,11,0.18)]"
+                        : "border-slate-800"
+                      : isBayLit
+                      ? "border-teal-400/80 hover:border-cyan-300 shadow-[0_0_26px_rgba(20,184,166,0.18)]"
+                      : "border-slate-800";
+
+                  const trimLabelColor =
+                    doorId === "heart"
+                      ? "text-rose-300"
+                      : doorId === "hand"
+                      ? "text-amber-300"
+                      : "text-teal-300";
+
+                  return (
+                    <button
+                      key={doorId}
+                      type="button"
+                      disabled={!isBayLit}
+                      onClick={() => openAirlock(doorId)}
+                      className={`group text-left rounded-2xl p-5 border-2 transition-all duration-200 flex flex-col gap-3.5 ${
+                        isBayLit
+                          ? `bg-[#121A34] hover:bg-[#172245] cursor-pointer hover:-translate-y-0.5 ${trimStyle} ${
+                              questState.calmLights ? "" : "sq-door-breathe"
+                            }`
+                          : "bg-[#0D1326]/80 border-slate-800 opacity-65 cursor-not-allowed"
+                      }`}
+                    >
+                      <div className="flex items-center justify-between gap-3">
+                        <DriveInEngineIcon
+                          id={doorId}
+                          lit={isBayLit}
+                          verified={isVerified}
+                          size={58}
+                        />
+                        <div className="min-w-0 flex-1">
+                          <p
+                            className={`text-[11px] font-bold tracking-wide ${
+                              isBayLit ? trimLabelColor : "text-slate-500"
+                            }`}
+                          >
+                            {doorCopy.badgeText}
+                          </p>
+                          <p className="font-display text-lg font-extrabold text-white leading-tight mt-0.5">
+                            {doorCopy.name}
+                          </p>
+                          <p className="text-xs text-slate-400 truncate">
+                            {doorCopy.subtitle}
+                          </p>
+                        </div>
+                      </div>
+
+                      <div className="pt-2.5 border-t border-slate-800/90 flex items-center justify-between gap-2 text-xs font-bold">
+                        {isVerified ? (
+                          <span className="inline-flex items-center gap-1.5 text-emerald-300">
+                            <Unlock className="w-3.5 h-3.5" />
+                            {copy.vestibule.doorOpenAction}
+                          </span>
+                        ) : isBayLit ? (
+                          <span className={`inline-flex items-center gap-1.5 ${trimLabelColor}`}>
+                            <Lock className="w-3.5 h-3.5" />
+                            {copy.vestibule.doorLockedAction}
+                          </span>
+                        ) : (
+                          <span className="inline-flex items-center gap-1.5 text-slate-500">
+                            <Lock className="w-3.5 h-3.5" />
+                            {copy.vestibule.doorAwaitingDucks}
+                          </span>
+                        )}
+                      </div>
+                    </button>
+                  );
+                })}
+              </div>
+            </section>
+          </div>
+        </div>
+      )}
+
+      {/* ================================================================= */}
+      {/* BILINGUAL ENGINE AIRLOCK PANEL MODAL (SHA-256 VERIFICATION)       */}
+      {/* ================================================================= */}
+      {activeAirlock && activeDoorCopy && (
+        <div
+          className="fixed inset-0 z-[105] flex items-center justify-center bg-[#040712]/88 backdrop-blur-sm p-4"
+          onClick={closeAirlock}
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="sq-airlock-title"
+        >
+          <div
+            className={`w-full max-w-lg rounded-2xl bg-[#121A34] border-2 p-5 sm:p-6 shadow-2xl animate-pop-in flex flex-col gap-4 ${
+              activeAirlock === "heart"
+                ? "border-rose-500/75"
+                : activeAirlock === "hand"
+                ? "border-amber-500/75"
+                : "border-teal-400/75"
+            }`}
+            onClick={(e) => e.stopPropagation()}
+          >
+            {/* Header */}
+            <div className="flex items-start justify-between gap-3">
+              <div className="flex items-center gap-3.5 min-w-0">
+                <DriveInEngineIcon
+                  id={activeAirlock}
+                  lit={true}
+                  verified={airlockVerifiedNow}
+                  size={54}
+                />
+                <div className="min-w-0">
+                  <p className="text-xs font-semibold text-amber-200/90">
+                    {copy.airlock.kicker}
+                  </p>
+                  <h2
+                    id="sq-airlock-title"
+                    className="font-display text-xl sm:text-2xl font-extrabold text-white leading-tight"
+                  >
+                    {activeDoorCopy.airlockTitle}
+                  </h2>
+                </div>
+              </div>
+
+              <div className="flex items-center gap-2 shrink-0">
+                {LangSwitch}
+                <button
+                  type="button"
+                  onClick={closeAirlock}
+                  className="p-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 cursor-pointer min-h-[38px] min-w-[38px] flex items-center justify-center"
+                  aria-label={copy.airlock.closeBtn}
+                >
+                  <X className="w-4 h-4" />
+                </button>
+              </div>
+            </div>
+
+            {/* Engine Lore */}
+            <p className="text-sm text-slate-200 leading-relaxed bg-[#090E20] border border-slate-800 rounded-xl p-4">
+              {activeDoorCopy.lore}
+            </p>
+
+            {/* Verified Confirmation OR SHA-256 Keystone Shard Input */}
+            {airlockVerifiedNow ? (
+              <div className="rounded-xl bg-emerald-950/55 border border-emerald-400/65 p-4 flex flex-col gap-3">
+                <div className="flex items-center gap-2 text-emerald-300 font-bold text-sm">
+                  <CheckCircle2 className="w-5 h-5 shrink-0" />
+                  <span>{copy.airlock.unlockedHeading}</span>
+                </div>
+                <p className="text-xs text-slate-200 leading-relaxed">
+                  {copy.airlock.unlockedBody}
+                </p>
+                <div className="flex flex-wrap items-center gap-2.5 pt-1">
+                  <a
+                    href={UNBROKEN_SANCTUM_URL}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center justify-center gap-2 min-h-[44px] px-5 py-2.5 rounded-xl bg-emerald-400 hover:bg-emerald-300 text-slate-950 text-sm font-extrabold transition-colors whitespace-nowrap"
+                  >
+                    {copy.airlock.sanctumCta}
+                    <ExternalLink className="w-4 h-4" />
+                  </a>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setAirlockVerifiedNow(false);
+                      setShardInput("");
+                    }}
+                    className="min-h-[44px] px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-semibold cursor-pointer whitespace-nowrap"
+                  >
+                    {copy.airlock.reenterBtn}
+                  </button>
+                </div>
+              </div>
+            ) : (
+              <form
+                onSubmit={(e) => {
+                  void handleVerifyShard(e);
+                }}
+                className="flex flex-col gap-3"
+              >
+                <div>
+                  <label
+                    htmlFor="sq-keystone-shard-input"
+                    className="block text-xs font-semibold text-slate-300 mb-1.5"
+                  >
+                    {copy.airlock.inputLabel}
+                  </label>
+                  <input
+                    ref={inputRef}
+                    id="sq-keystone-shard-input"
+                    type="text"
+                    value={shardInput}
+                    onChange={(e) => {
+                      setShardInput(e.target.value);
+                      if (airlockError) setAirlockError(null);
+                    }}
+                    placeholder={activeDoorCopy.placeholder}
+                    autoComplete="off"
+                    autoCapitalize="none"
+                    spellCheck={false}
+                    className="w-full min-h-[48px] rounded-xl bg-[#090E20] border border-slate-700 focus:border-amber-400 focus:outline-none px-4 py-2.5 text-sm sm:text-base text-white placeholder:text-slate-500 font-medium"
+                  />
+                </div>
+
+                {airlockError && (
+                  <p
+                    className="text-xs font-semibold text-rose-300 bg-rose-950/50 border border-rose-500/50 rounded-lg px-3 py-2"
+                    role="alert"
+                  >
+                    {airlockError}
+                  </p>
+                )}
+
+                <div className="flex flex-wrap items-center justify-between gap-2.5">
+                  <button
+                    type="button"
+                    onClick={() => setShowHint((prev) => !prev)}
+                    aria-expanded={showHint}
+                    className="inline-flex items-center gap-1.5 min-h-[44px] px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-amber-200 text-xs font-semibold cursor-pointer whitespace-nowrap"
+                  >
+                    <HelpCircle className="w-4 h-4 text-amber-300" />
+                    {showHint
+                      ? copy.airlock.hideHint
+                      : copy.airlock.revealHint}
+                  </button>
+
+                  <button
+                    type="submit"
+                    disabled={isChecking}
+                    className="inline-flex items-center justify-center gap-2 min-h-[44px] px-6 py-2.5 rounded-xl bg-amber-400 hover:bg-amber-300 disabled:opacity-60 text-slate-950 text-sm font-extrabold transition-colors cursor-pointer whitespace-nowrap"
+                  >
+                    <Unlock className="w-4 h-4" />
+                    {isChecking
+                      ? copy.airlock.verifyingBtn
+                      : copy.airlock.verifyBtn}
+                  </button>
+                </div>
+
+                {showHint && (
+                  <div className="rounded-xl bg-amber-950/40 border border-amber-500/45 px-3.5 py-2.5 text-xs text-amber-100 leading-relaxed">
+                    <strong className="text-amber-300">
+                      {copy.airlock.hintPrefix}
+                    </strong>{" "}
+                    {activeDoorCopy.hint}
+                  </div>
+                )}
+              </form>
+            )}
+
+            {/* Footer with Safe Sanctum Bridge Link & Close Button */}
+            <div className="pt-2.5 border-t border-slate-800 flex flex-wrap items-center justify-between gap-2.5">
+              <a
+                href={UNBROKEN_SANCTUM_URL}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-1.5 text-xs font-semibold text-amber-300 hover:text-amber-200 whitespace-nowrap"
+              >
+                {copy.airlock.sanctumCta}
+                <ExternalLink className="w-3.5 h-3.5" />
+              </a>
+
+              <button
+                type="button"
+                onClick={closeAirlock}
+                className="min-h-[42px] px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-600 text-slate-100 text-xs font-bold cursor-pointer whitespace-nowrap"
+              >
+                {copy.airlock.closeBtn}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+};

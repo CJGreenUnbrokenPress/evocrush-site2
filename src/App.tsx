@@ -32,6 +32,10 @@ import {
   SeededVideoFrame,
 } from "./components/ScienceLabView";
 import { TitleLaunchScreen } from "./components/TitleLaunchScreen";
+import {
+  StarlightOverlayView,
+  StarlightQuestOverlay,
+} from "./components/starlightQuest/StarlightQuestOverlay";
 import { EVO_CRUSH_FIELD_CLUE } from "./config/evoCrushGateConfig";
 import { CHOICE_BASE_POINTS, VOCAB_ITEMS } from "./data/vocabData";
 import {
@@ -309,14 +313,33 @@ function buildQuestionContent(
   };
 }
 
+function isDirectPlayRoute(): boolean {
+  if (typeof window === "undefined") return false;
+  const hash = window.location.hash.toLowerCase();
+  if (hash === "#play") return true;
+  try {
+    const params = new URLSearchParams(window.location.search);
+    if (params.get("play") === "1") return true;
+  } catch {
+    // Ignore malformed query strings
+  }
+  return false;
+}
+
 export default function App() {
   const initialSaved = loadSavedProgress();
+  const directPlayOnLoad = isDirectPlayRoute();
 
   const [currentUser, setCurrentUser] = useState<User | null>(null);
   const [isAuthReady, setIsAuthReady] = useState<boolean>(false);
   const [isSubmittingScore, setIsSubmittingScore] = useState<boolean>(false);
 
-  const [showTitleScreen, setShowTitleScreen] = useState<boolean>(true);
+  const [showTitleScreen, setShowTitleScreen] = useState<boolean>(false);
+  const [starlightOverlayView, setStarlightOverlayView] =
+    useState<StarlightOverlayView | null>(() =>
+      directPlayOnLoad ? null : "CURTAIN"
+    );
+  const [hasEnteredGame, setHasEnteredGame] = useState<boolean>(directPlayOnLoad);
   const [activeTab, setActiveTab] = useState<NavTab>("PLAY");
   const [mode, setMode] = useState<GameMode>("LEVEL");
   const [stakesMode, setStakesMode] = useState<StakesMode>("AUTO");
@@ -408,6 +431,38 @@ export default function App() {
       setIsAuthReady(true);
     });
     return () => unsub();
+  }, []);
+
+  // 1b. Zero-friction #play / ?play=1 hashchange listener
+  useEffect(() => {
+    const onHashChange = () => {
+      if (isDirectPlayRoute()) {
+        setStarlightOverlayView(null);
+        setShowTitleScreen(false);
+        setHasEnteredGame(true);
+        setActiveTab("PLAY");
+      }
+    };
+    window.addEventListener("hashchange", onHashChange);
+    return () => window.removeEventListener("hashchange", onHashChange);
+  }, []);
+
+  const enterPlayFromQuest = useCallback(() => {
+    setStarlightOverlayView(null);
+    setShowTitleScreen(false);
+    setHasEnteredGame(true);
+    setActiveTab("PLAY");
+    try {
+      if (window.location.hash !== "#play") {
+        window.history.replaceState(
+          null,
+          "",
+          `${window.location.pathname}${window.location.search}#play`
+        );
+      }
+    } catch {
+      // Ignore history API restrictions in sandboxed iframes
+    }
   }, []);
 
   // 2. Real-Time Top 50 Leaderboard Listener (Only when auth is ready & user is verified)
@@ -1103,6 +1158,7 @@ export default function App() {
   const levelPassed = levelEarned >= levelTarget;
 
   const isBoardBlocked =
+    Boolean(starlightOverlayView) ||
     Boolean(activeFlourish) ||
     Boolean(activeEarthquake) ||
     Boolean(activeQuiz) ||
@@ -1441,6 +1497,14 @@ export default function App() {
                   <KeyRound className="w-3.5 h-3.5 text-amber-300" />
                   Field Clue
                 </button>
+
+                <button
+                  type="button"
+                  onClick={() => setStarlightOverlayView("DRIVE_IN")}
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#131B33] hover:bg-indigo-950/80 border border-indigo-400/50 text-indigo-200 hover:text-white text-xs font-semibold transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+                >
+                  🎬 Starlight Drive-In / Doors
+                </button>
               </div>
             </div>
 
@@ -1729,16 +1793,25 @@ export default function App() {
         )}
       </main>
 
-      {/* Quiet Footer with CJ Green and Unbroken Press LLC Copyright */}
+      {/* Quiet Footer with CJ Green and Unbroken Press LLC Copyright + Starlight Drive-In Portal */}
       <footer className="w-full border-t border-slate-800/80 py-4 px-4 sm:px-6 text-center text-xs text-slate-400">
-        <div className="max-w-7xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-2">
+        <div className="max-w-7xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-2.5">
           <span>
             © 2026 CJ Green and Unbroken Press LLC. All rights reserved.
           </span>
-          <span>
-            Mr. Green&apos;s Evo Crush · 8th Grade Evolution &amp; Genetics
-            Vocabulary Lab
-          </span>
+          <div className="flex flex-wrap items-center justify-center gap-3">
+            <span>
+              Mr. Green&apos;s Evo Crush · 8th Grade Evolution &amp; Genetics
+              Vocabulary Lab
+            </span>
+            <button
+              type="button"
+              onClick={() => setStarlightOverlayView("DRIVE_IN")}
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#131B33] hover:bg-indigo-950/80 border border-indigo-400/45 text-amber-200 hover:text-white text-xs font-semibold transition-colors whitespace-nowrap cursor-pointer"
+            >
+              🎬 Starlight Drive-In / Doors
+            </button>
+          </div>
         </div>
       </footer>
 
@@ -2055,6 +2128,18 @@ export default function App() {
             </div>
           </div>
         </div>
+      )}
+
+      {/* Self-Contained Bilingual Starlight Drive-In Threshold & Three Engine Doors Overlay */}
+      {starlightOverlayView && (
+        <StarlightQuestOverlay
+          initialView={starlightOverlayView}
+          hasActiveSession={hasEnteredGame}
+          bestScore={bestScore}
+          masteredCount={masteredCount}
+          onPlayEvoCrush={enterPlayFromQuest}
+          onDismissToCurrentView={() => setStarlightOverlayView(null)}
+        />
       )}
 
       {/* Toast Notification */}
