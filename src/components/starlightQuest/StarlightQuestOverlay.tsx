@@ -30,6 +30,7 @@ import {
   UnbrokenAnvilTokenSvg,
   WinterAcornsJarSvg,
 } from "./EngineDoorIcons";
+import { HandChamberOverlay } from "./HandChamberOverlay";
 import { HeartChamberOverlay } from "./HeartChamberOverlay";
 import { StarlightDriveInCanvas } from "./StarlightDriveInCanvas";
 
@@ -64,6 +65,7 @@ export const StarlightQuestOverlay: React.FC<StarlightQuestOverlayProps> = ({
     null
   );
   const [heartChamberOpen, setHeartChamberOpen] = useState<boolean>(false);
+  const [handChamberOpen, setHandChamberOpen] = useState<boolean>(false);
   const [activeAirlock, setActiveAirlock] = useState<DoorEngineId | null>(null);
   const [shardInput, setShardInput] = useState<string>("");
   const [showHint, setShowHint] = useState<boolean>(false);
@@ -87,9 +89,9 @@ export const StarlightQuestOverlay: React.FC<StarlightQuestOverlayProps> = ({
     saveStarlightQuestState(questState);
   }, [questState]);
 
-  // Cleanly manage Drive-In Web Audio lifecycle so Evo Crush audio/speech and Heart Chamber II audio never clash
+  // Cleanly manage Drive-In Web Audio lifecycle so Evo Crush audio/speech and Chamber II audio never clash
   useEffect(() => {
-    if (view === "DRIVE_IN" && !heartChamberOpen && !audioMuted) {
+    if (view === "DRIVE_IN" && !heartChamberOpen && !handChamberOpen && !audioMuted) {
       starlightAudio.startAmbience();
     } else {
       starlightAudio.stopAmbience();
@@ -97,7 +99,7 @@ export const StarlightQuestOverlay: React.FC<StarlightQuestOverlayProps> = ({
     return () => {
       starlightAudio.stopAmbience();
     };
-  }, [audioMuted, heartChamberOpen, view]);
+  }, [audioMuted, handChamberOpen, heartChamberOpen, view]);
 
   // Escape-key handling for modals & overlay
   useEffect(() => {
@@ -106,6 +108,11 @@ export const StarlightQuestOverlay: React.FC<StarlightQuestOverlayProps> = ({
       if (heartChamberOpen) {
         e.preventDefault();
         setHeartChamberOpen(false);
+        return;
+      }
+      if (handChamberOpen) {
+        e.preventDefault();
+        setHandChamberOpen(false);
         return;
       }
       if (activeAirlock) {
@@ -132,6 +139,7 @@ export const StarlightQuestOverlay: React.FC<StarlightQuestOverlayProps> = ({
   }, [
     activeAirlock,
     activeRelic,
+    handChamberOpen,
     hasActiveSession,
     heartChamberOpen,
     onDismissToCurrentView,
@@ -176,6 +184,11 @@ export const StarlightQuestOverlay: React.FC<StarlightQuestOverlayProps> = ({
       setHeartChamberOpen(true);
       return;
     }
+    if (doorId === "hand") {
+      starlightAudio.stopAmbience();
+      setHandChamberOpen(true);
+      return;
+    }
     starlightAudio.playSplash(audioMuted);
     setActiveAirlock(doorId);
     setShardInput("");
@@ -203,6 +216,24 @@ export const StarlightQuestOverlay: React.FC<StarlightQuestOverlayProps> = ({
       unlockedDoors: {
         ...prev.unlockedDoors,
         heart: true,
+      },
+    }));
+  }, []);
+
+  const handleHandSlideSolved = useCallback(() => {
+    setQuestState((prev) =>
+      prev.handSlideSolved ? prev : { ...prev, handSlideSolved: true }
+    );
+  }, []);
+
+  const handleHandShardMinted = useCallback((shard: string) => {
+    setQuestState((prev) => ({
+      ...prev,
+      handSlideSolved: true,
+      handShard: shard,
+      unlockedDoors: {
+        ...prev.unlockedDoors,
+        hand: true,
       },
     }));
   }, []);
@@ -492,9 +523,29 @@ export const StarlightQuestOverlay: React.FC<StarlightQuestOverlayProps> = ({
       )}
 
       {/* ================================================================= */}
+      {/* HAND CHAMBER II ("THE CONCESSION WORKSHOP & CRAFT SCALE")         */}
+      {/* ================================================================= */}
+      {view === "DRIVE_IN" && handChamberOpen && (
+        <HandChamberOverlay
+          lang={lang}
+          calmLights={questState.calmLights}
+          audioMuted={audioMuted}
+          slideSolved={questState.handSlideSolved}
+          existingHandShard={questState.handShard}
+          onChangeLang={setLang}
+          onToggleCalmLights={toggleCalmLights}
+          onToggleAudioMuted={toggleDriveInAudio}
+          onSlideSolved={handleHandSlideSolved}
+          onShardMinted={handleHandShardMinted}
+          onBackToDriveIn={() => setHandChamberOpen(false)}
+          onPlayEvoCrush={handleLaunchGame}
+        />
+      )}
+
+      {/* ================================================================= */}
       {/* PART B: THE STARLIGHT DRIVE-IN VESTIBULE & THREE ENGINE DOORS     */}
       {/* ================================================================= */}
-      {view === "DRIVE_IN" && !heartChamberOpen && (
+      {view === "DRIVE_IN" && !heartChamberOpen && !handChamberOpen && (
         <div className="min-h-screen w-full flex flex-col bg-[#080C1C]">
           {/* Top Sticky Controls Bar */}
           <div className="sticky top-0 z-20 border-b border-slate-800/90 bg-[#0B1024]/95 backdrop-blur-md">
@@ -795,6 +846,13 @@ export const StarlightQuestOverlay: React.FC<StarlightQuestOverlayProps> = ({
                               ? "COMPLETADA · Entrar a Cámara II"
                               : "CLEARED · Enter Heart Chamber II"}
                           </span>
+                        ) : doorId === "hand" && questState.handShard ? (
+                          <span className="inline-flex items-center gap-1.5 text-emerald-300">
+                            <Unlock className="w-3.5 h-3.5" />
+                            {lang === "es"
+                              ? "COMPLETADA · Entrar a Cámara II"
+                              : "CLEARED · Enter Hand Chamber II"}
+                          </span>
                         ) : isVerified ? (
                           <span className="inline-flex items-center gap-1.5 text-emerald-300">
                             <Unlock className="w-3.5 h-3.5" />
@@ -807,6 +865,10 @@ export const StarlightQuestOverlay: React.FC<StarlightQuestOverlayProps> = ({
                               ? lang === "es"
                                 ? "Entrar a Cámara del Corazón II"
                                 : "Enter Heart Chamber II"
+                              : doorId === "hand"
+                              ? lang === "es"
+                                ? "Entrar a Cámara de la Mano II"
+                                : "Enter Hand Chamber II"
                               : copy.vestibule.doorLockedAction}
                           </span>
                         ) : (

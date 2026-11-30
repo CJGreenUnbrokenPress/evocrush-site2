@@ -22,6 +22,8 @@ export interface StarlightQuestState {
   };
   heartCheckersSolved: boolean;
   heartShard: string | null;
+  handSlideSolved: boolean;
+  handShard: string | null;
 }
 
 function prefersReducedMotionDefault(): boolean {
@@ -64,6 +66,8 @@ export function loadStarlightQuestState(): StarlightQuestState {
     },
     heartCheckersSolved: false,
     heartShard: null,
+    handSlideSolved: false,
+    handShard: null,
   };
 
   try {
@@ -74,6 +78,10 @@ export function loadStarlightQuestState(): StarlightQuestState {
     const savedHeartShard =
       typeof parsed.heartShard === "string" && parsed.heartShard.startsWith("HRT2-")
         ? parsed.heartShard
+        : null;
+    const savedHandShard =
+      typeof parsed.handShard === "string" && parsed.handShard.startsWith("HND2-")
+        ? parsed.handShard
         : null;
     return {
       lang: parsed.lang === "es" ? "es" : "en",
@@ -86,7 +94,9 @@ export function loadStarlightQuestState(): StarlightQuestState {
         heart: Boolean(
           parsed.unlockedDoors?.heart || legacy.heart || savedHeartShard
         ),
-        hand: Boolean(parsed.unlockedDoors?.hand || legacy.hand),
+        hand: Boolean(
+          parsed.unlockedDoors?.hand || legacy.hand || savedHandShard
+        ),
         brain: Boolean(parsed.unlockedDoors?.brain || legacy.brain),
       },
       easterEggsFound: {
@@ -97,6 +107,8 @@ export function loadStarlightQuestState(): StarlightQuestState {
         parsed.heartCheckersSolved || savedHeartShard
       ),
       heartShard: savedHeartShard,
+      handSlideSolved: Boolean(parsed.handSlideSolved || savedHandShard),
+      handShard: savedHandShard,
     };
   } catch {
     return fallback;
