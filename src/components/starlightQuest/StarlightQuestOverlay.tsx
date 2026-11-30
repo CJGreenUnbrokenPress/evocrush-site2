@@ -30,6 +30,7 @@ import {
   UnbrokenAnvilTokenSvg,
   WinterAcornsJarSvg,
 } from "./EngineDoorIcons";
+import { BrainChamberOverlay } from "./BrainChamberOverlay";
 import { HandChamberOverlay } from "./HandChamberOverlay";
 import { HeartChamberOverlay } from "./HeartChamberOverlay";
 import { StarlightDriveInCanvas } from "./StarlightDriveInCanvas";
@@ -66,6 +67,7 @@ export const StarlightQuestOverlay: React.FC<StarlightQuestOverlayProps> = ({
   );
   const [heartChamberOpen, setHeartChamberOpen] = useState<boolean>(false);
   const [handChamberOpen, setHandChamberOpen] = useState<boolean>(false);
+  const [brainChamberOpen, setBrainChamberOpen] = useState<boolean>(false);
   const [activeAirlock, setActiveAirlock] = useState<DoorEngineId | null>(null);
   const [shardInput, setShardInput] = useState<string>("");
   const [showHint, setShowHint] = useState<boolean>(false);
@@ -91,7 +93,13 @@ export const StarlightQuestOverlay: React.FC<StarlightQuestOverlayProps> = ({
 
   // Cleanly manage Drive-In Web Audio lifecycle so Evo Crush audio/speech and Chamber II audio never clash
   useEffect(() => {
-    if (view === "DRIVE_IN" && !heartChamberOpen && !handChamberOpen && !audioMuted) {
+    if (
+      view === "DRIVE_IN" &&
+      !heartChamberOpen &&
+      !handChamberOpen &&
+      !brainChamberOpen &&
+      !audioMuted
+    ) {
       starlightAudio.startAmbience();
     } else {
       starlightAudio.stopAmbience();
@@ -99,7 +107,7 @@ export const StarlightQuestOverlay: React.FC<StarlightQuestOverlayProps> = ({
     return () => {
       starlightAudio.stopAmbience();
     };
-  }, [audioMuted, handChamberOpen, heartChamberOpen, view]);
+  }, [audioMuted, brainChamberOpen, handChamberOpen, heartChamberOpen, view]);
 
   // Escape-key handling for modals & overlay
   useEffect(() => {
@@ -113,6 +121,11 @@ export const StarlightQuestOverlay: React.FC<StarlightQuestOverlayProps> = ({
       if (handChamberOpen) {
         e.preventDefault();
         setHandChamberOpen(false);
+        return;
+      }
+      if (brainChamberOpen) {
+        e.preventDefault();
+        setBrainChamberOpen(false);
         return;
       }
       if (activeAirlock) {
@@ -139,6 +152,7 @@ export const StarlightQuestOverlay: React.FC<StarlightQuestOverlayProps> = ({
   }, [
     activeAirlock,
     activeRelic,
+    brainChamberOpen,
     handChamberOpen,
     hasActiveSession,
     heartChamberOpen,
@@ -189,6 +203,11 @@ export const StarlightQuestOverlay: React.FC<StarlightQuestOverlayProps> = ({
       setHandChamberOpen(true);
       return;
     }
+    if (doorId === "brain") {
+      starlightAudio.stopAmbience();
+      setBrainChamberOpen(true);
+      return;
+    }
     starlightAudio.playSplash(audioMuted);
     setActiveAirlock(doorId);
     setShardInput("");
@@ -234,6 +253,24 @@ export const StarlightQuestOverlay: React.FC<StarlightQuestOverlayProps> = ({
       unlockedDoors: {
         ...prev.unlockedDoors,
         hand: true,
+      },
+    }));
+  }, []);
+
+  const handleBrainTowerSolved = useCallback(() => {
+    setQuestState((prev) =>
+      prev.brainTowerSolved ? prev : { ...prev, brainTowerSolved: true }
+    );
+  }, []);
+
+  const handleBrainShardMinted = useCallback((shard: string) => {
+    setQuestState((prev) => ({
+      ...prev,
+      brainTowerSolved: true,
+      brainShard: shard,
+      unlockedDoors: {
+        ...prev.unlockedDoors,
+        brain: true,
       },
     }));
   }, []);
@@ -543,9 +580,32 @@ export const StarlightQuestOverlay: React.FC<StarlightQuestOverlayProps> = ({
       )}
 
       {/* ================================================================= */}
+      {/* BRAIN CHAMBER II ("THE ROOFTOP RADIO BOOTH & SELECTION SPLICER")  */}
+      {/* ================================================================= */}
+      {view === "DRIVE_IN" && brainChamberOpen && (
+        <BrainChamberOverlay
+          lang={lang}
+          calmLights={questState.calmLights}
+          audioMuted={audioMuted}
+          towerSolved={questState.brainTowerSolved}
+          existingBrainShard={questState.brainShard}
+          onChangeLang={setLang}
+          onToggleCalmLights={toggleCalmLights}
+          onToggleAudioMuted={toggleDriveInAudio}
+          onTowerSolved={handleBrainTowerSolved}
+          onShardMinted={handleBrainShardMinted}
+          onBackToDriveIn={() => setBrainChamberOpen(false)}
+          onPlayEvoCrush={handleLaunchGame}
+        />
+      )}
+
+      {/* ================================================================= */}
       {/* PART B: THE STARLIGHT DRIVE-IN VESTIBULE & THREE ENGINE DOORS     */}
       {/* ================================================================= */}
-      {view === "DRIVE_IN" && !heartChamberOpen && !handChamberOpen && (
+      {view === "DRIVE_IN" &&
+        !heartChamberOpen &&
+        !handChamberOpen &&
+        !brainChamberOpen && (
         <div className="min-h-screen w-full flex flex-col bg-[#080C1C]">
           {/* Top Sticky Controls Bar */}
           <div className="sticky top-0 z-20 border-b border-slate-800/90 bg-[#0B1024]/95 backdrop-blur-md">
@@ -853,6 +913,13 @@ export const StarlightQuestOverlay: React.FC<StarlightQuestOverlayProps> = ({
                               ? "COMPLETADA · Entrar a Cámara II"
                               : "CLEARED · Enter Hand Chamber II"}
                           </span>
+                        ) : doorId === "brain" && questState.brainShard ? (
+                          <span className="inline-flex items-center gap-1.5 text-emerald-300">
+                            <Unlock className="w-3.5 h-3.5" />
+                            {lang === "es"
+                              ? "COMPLETADA · Entrar a Cámara II"
+                              : "CLEARED · Enter Brain Chamber II"}
+                          </span>
                         ) : isVerified ? (
                           <span className="inline-flex items-center gap-1.5 text-emerald-300">
                             <Unlock className="w-3.5 h-3.5" />
@@ -869,6 +936,10 @@ export const StarlightQuestOverlay: React.FC<StarlightQuestOverlayProps> = ({
                               ? lang === "es"
                                 ? "Entrar a Cámara de la Mano II"
                                 : "Enter Hand Chamber II"
+                              : doorId === "brain"
+                              ? lang === "es"
+                                ? "Entrar a Cámara del Cerebro II"
+                                : "Enter Brain Chamber II"
                               : copy.vestibule.doorLockedAction}
                           </span>
                         ) : (

@@ -24,6 +24,8 @@ export interface StarlightQuestState {
   heartShard: string | null;
   handSlideSolved: boolean;
   handShard: string | null;
+  brainTowerSolved: boolean;
+  brainShard: string | null;
 }
 
 function prefersReducedMotionDefault(): boolean {
@@ -68,6 +70,8 @@ export function loadStarlightQuestState(): StarlightQuestState {
     heartShard: null,
     handSlideSolved: false,
     handShard: null,
+    brainTowerSolved: false,
+    brainShard: null,
   };
 
   try {
@@ -83,6 +87,10 @@ export function loadStarlightQuestState(): StarlightQuestState {
       typeof parsed.handShard === "string" && parsed.handShard.startsWith("HND2-")
         ? parsed.handShard
         : null;
+    const savedBrainShard =
+      typeof parsed.brainShard === "string" && parsed.brainShard.startsWith("BRN2-")
+        ? parsed.brainShard
+        : null;
     return {
       lang: parsed.lang === "es" ? "es" : "en",
       ducksSolved: Boolean(parsed.ducksSolved),
@@ -97,7 +105,9 @@ export function loadStarlightQuestState(): StarlightQuestState {
         hand: Boolean(
           parsed.unlockedDoors?.hand || legacy.hand || savedHandShard
         ),
-        brain: Boolean(parsed.unlockedDoors?.brain || legacy.brain),
+        brain: Boolean(
+          parsed.unlockedDoors?.brain || legacy.brain || savedBrainShard
+        ),
       },
       easterEggsFound: {
         acorns: Boolean(parsed.easterEggsFound?.acorns),
@@ -109,6 +119,8 @@ export function loadStarlightQuestState(): StarlightQuestState {
       heartShard: savedHeartShard,
       handSlideSolved: Boolean(parsed.handSlideSolved || savedHandShard),
       handShard: savedHandShard,
+      brainTowerSolved: Boolean(parsed.brainTowerSolved || savedBrainShard),
+      brainShard: savedBrainShard,
     };
   } catch {
     return fallback;
