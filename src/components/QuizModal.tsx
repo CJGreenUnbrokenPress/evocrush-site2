@@ -5,6 +5,7 @@ import { CHOICE_BASE_POINTS } from "../data/vocabData";
 import { ActiveQuiz } from "../types/game";
 import { speakText, stopSpeech } from "../utils/soundEngine";
 import { CandyIcon } from "./CandyIcon";
+import { LabCrystalStar } from "./LabCrystalStars";
 
 interface QuizModalProps {
   quiz: ActiveQuiz | null;
@@ -275,7 +276,7 @@ export const QuizModal: React.FC<QuizModalProps> = ({
                 }`}
               >
                 <span className="w-7 h-7 rounded-lg bg-[#091124] border border-slate-600/90 text-amber-300 font-mono text-xs font-extrabold inline-flex items-center justify-center shrink-0 mt-0.5">
-                  {quiz.isJackpot ? "★" : idx + 1}
+                  {quiz.isJackpot ? <LabCrystalStar filled={true} size={16} /> : idx + 1}
                 </span>
                 <span className="flex-1 pt-0.5">{ch.label}</span>
               </button>

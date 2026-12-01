@@ -331,15 +331,29 @@ export const SanctumEngineDoorway: React.FC<SanctumEngineDoorwayProps> = ({
   const height = Math.round(width * 1.28);
 
   return (
-    <svg
-      width={width}
-      height={height}
-      viewBox="0 0 220 282"
-      fill="none"
-      xmlns="http://www.w3.org/2000/svg"
-      className={`shrink-0 select-none ${className}`.trim()}
+    <div
+      className={`relative inline-flex items-center justify-center shrink-0 select-none ${className}`.trim()}
+      style={{ width, height }}
       aria-hidden="true"
     >
+      {isActive && (
+        <span
+          className={`pointer-events-none absolute -inset-2 rounded-full blur-xl ${
+            calmLights ? "opacity-60" : "sanctum-aura-breathe"
+          }`}
+          style={{
+            background: `radial-gradient(circle at 50% 52%, ${palette.glow}66 0%, ${palette.core}38 44%, transparent 72%)`,
+          }}
+        />
+      )}
+      <svg
+        width={width}
+        height={height}
+        viewBox="0 0 220 282"
+        fill="none"
+        xmlns="http://www.w3.org/2000/svg"
+        className="relative z-10 block"
+      >
       <defs>
         <linearGradient id={`${uid}_stone`} x1="18" y1="10" x2="202" y2="275" gradientUnits="userSpaceOnUse">
           <stop offset="0%" stopColor="#2A3042" />
@@ -760,7 +774,8 @@ export const SanctumEngineDoorway: React.FC<SanctumEngineDoorwayProps> = ({
           )}
         </g>
       </g>
-    </svg>
+      </svg>
+    </div>
   );
 };
 

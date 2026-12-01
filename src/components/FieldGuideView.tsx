@@ -5,6 +5,7 @@ import { VOCAB_ITEMS } from "../data/vocabData";
 import { TermStats } from "../types/game";
 import { speakText } from "../utils/soundEngine";
 import { CandyIcon } from "./CandyIcon";
+import { LabCrystalStars } from "./LabCrystalStars";
 import { TrickyPairsView } from "./TrickyPairsView";
 
 interface FieldGuideViewProps {
@@ -191,21 +192,23 @@ export const FieldGuideView: React.FC<FieldGuideViewProps> = ({
                       <h2 className="text-lg font-bold text-white leading-tight">
                         {item.id + 1}. {item.word}
                       </h2>
-                      <p className="text-xs text-amber-200/90 mt-0.5">
+                      <div className="flex flex-wrap items-center gap-x-1.5 gap-y-1 text-xs text-amber-200/90 mt-0.5">
                         <span>{item.phonics}</span>
-                        <span className="mx-1.5 opacity-60" aria-hidden="true">
+                        <span className="opacity-60" aria-hidden="true">
                           ·
                         </span>
                         <span>{item.syllables} syl</span>
-                        <span className="mx-1.5 opacity-60" aria-hidden="true">
+                        <span className="opacity-60" aria-hidden="true">
                           ·
                         </span>
-                        <span className="font-mono tabular-nums">
-                          {st?.mastered
-                            ? "Mastered (3/3★)"
-                            : `Stars: ${stars}/3★`}
-                        </span>
-                      </p>
+                        <LabCrystalStars
+                          filled={stars}
+                          mastered={Boolean(st?.mastered)}
+                          size="sm"
+                          showMasteredLabel={true}
+                          showCountSuffix={true}
+                        />
+                      </div>
                     </div>
                   </div>
 

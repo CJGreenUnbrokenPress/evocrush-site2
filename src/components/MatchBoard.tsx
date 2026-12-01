@@ -1727,77 +1727,101 @@ export const MatchBoard: React.FC<MatchBoardProps> = ({
     <div className="w-full flex flex-col items-center gap-3.5">
       <div
         ref={stageRef}
-        className="w-full max-w-[540px] aspect-square relative rounded-3xl bg-gradient-to-b from-[#131F3D] via-[#0C142B] to-[#080E20] border-2 border-cyan-400/30 p-2.5 shadow-[0_24px_60px_-14px_rgba(0,0,0,0.8),0_0_40px_rgba(14,165,233,0.14),inset_0_1px_0_rgba(255,255,255,0.14)] touch-none"
+        className="evo-board-bezel w-full max-w-[540px] aspect-square relative rounded-[28px] p-3 touch-none"
       >
-        <canvas
-          ref={canvasRef}
-          className="w-full h-full block rounded-2xl cursor-pointer touch-none"
-          onPointerLeave={() => {
-            bStateRef.current.hovered = null;
-          }}
-          onPointerDown={(e) => {
-            const st = bStateRef.current;
-            if (st.phase !== "IDLE" || isBlockedRef.current) return;
-            st.kbActive = false;
-            ensureAudio();
-            const hit = eventToCell(e.clientX, e.clientY);
-            if (!hit) return;
-            st.hovered = { r: hit.r, c: hit.c };
-            pointerDownCellRef.current = { r: hit.r, c: hit.c };
-            pointerStartXYRef.current = {
-              x: hit.x,
-              y: hit.y,
-              threshold: hit.cellSize * 0.28,
-            };
-            dragConsumedRef.current = false;
-          }}
-          onPointerMove={(e) => {
-            const st = bStateRef.current;
-            const hit = eventToCell(e.clientX, e.clientY);
-            if (hit && st.phase === "IDLE" && !isBlockedRef.current) {
-              st.hovered = { r: hit.r, c: hit.c };
-              updateInspectedTile(hit.r, hit.c);
-            } else {
-              st.hovered = null;
-            }
-            if (
-              !pointerDownCellRef.current ||
-              !pointerStartXYRef.current ||
-              dragConsumedRef.current ||
-              st.phase !== "IDLE" ||
-              isBlockedRef.current
-            ) {
-              return;
-            }
-            const canvas = canvasRef.current;
-            if (!canvas) return;
-            const rect = canvas.getBoundingClientRect();
-            const size = logicalSizeRef.current;
-            const x = ((e.clientX - rect.left) / rect.width) * size;
-            const y = ((e.clientY - rect.top) / rect.height) * size;
-            const dx = x - pointerStartXYRef.current.x;
-            const dy = y - pointerStartXYRef.current.y;
-            if (Math.hypot(dx, dy) >= pointerStartXYRef.current.threshold) {
-              dragConsumedRef.current = true;
-              let tr = pointerDownCellRef.current.r;
-              let tc = pointerDownCellRef.current.c;
-              if (Math.abs(dx) > Math.abs(dy)) {
-                tc += dx > 0 ? 1 : -1;
-              } else {
-                tr += dy > 0 ? 1 : -1;
-              }
-              if (tr >= 0 && tr < GRID_SIZE && tc >= 0 && tc < GRID_SIZE) {
-                attemptSwap(
-                  pointerDownCellRef.current.r,
-                  pointerDownCellRef.current.c,
-                  tr,
-                  tc
-                );
-              }
-              pointerDownCellRef.current = null;
-            }
-          }}
+        {/* Subtle Corner Bioluminescent Genetics Lab Calibration Brackets & Micro-LEDs */}
+        <span
+          className="pointer-events-none absolute top-2 left-2 w-3.5 h-3.5 rounded-tl-lg border-t-2 border-l-2 border-cyan-300/75"
+          aria-hidden="true"
         />
+        <span
+          className="pointer-events-none absolute top-2 right-2 w-3.5 h-3.5 rounded-tr-lg border-t-2 border-r-2 border-emerald-300/75"
+          aria-hidden="true"
+        />
+        <span
+          className="pointer-events-none absolute bottom-2 left-2 w-3.5 h-3.5 rounded-bl-lg border-b-2 border-l-2 border-emerald-300/75"
+          aria-hidden="true"
+        />
+        <span
+          className="pointer-events-none absolute bottom-2 right-2 w-3.5 h-3.5 rounded-br-lg border-b-2 border-r-2 border-cyan-300/75"
+          aria-hidden="true"
+        />
+        <span
+          className="evo-bezel-led pointer-events-none absolute top-1.5 left-1/2 -translate-x-1/2 w-12 h-1 rounded-full bg-gradient-to-r from-cyan-400 via-emerald-300 to-cyan-400 shadow-[0_0_10px_rgba(34,211,238,0.8)]"
+          aria-hidden="true"
+        />
+
+        <div className="evo-board-well w-full h-full rounded-[20px] overflow-hidden p-0.5">
+          <canvas
+            ref={canvasRef}
+            className="w-full h-full block rounded-[18px] cursor-pointer touch-none"
+            onPointerLeave={() => {
+              bStateRef.current.hovered = null;
+            }}
+            onPointerDown={(e) => {
+              const st = bStateRef.current;
+              if (st.phase !== "IDLE" || isBlockedRef.current) return;
+              st.kbActive = false;
+              ensureAudio();
+              const hit = eventToCell(e.clientX, e.clientY);
+              if (!hit) return;
+              st.hovered = { r: hit.r, c: hit.c };
+              pointerDownCellRef.current = { r: hit.r, c: hit.c };
+              pointerStartXYRef.current = {
+                x: hit.x,
+                y: hit.y,
+                threshold: hit.cellSize * 0.28,
+              };
+              dragConsumedRef.current = false;
+            }}
+            onPointerMove={(e) => {
+              const st = bStateRef.current;
+              const hit = eventToCell(e.clientX, e.clientY);
+              if (hit && st.phase === "IDLE" && !isBlockedRef.current) {
+                st.hovered = { r: hit.r, c: hit.c };
+                updateInspectedTile(hit.r, hit.c);
+              } else {
+                st.hovered = null;
+              }
+              if (
+                !pointerDownCellRef.current ||
+                !pointerStartXYRef.current ||
+                dragConsumedRef.current ||
+                st.phase !== "IDLE" ||
+                isBlockedRef.current
+              ) {
+                return;
+              }
+              const canvas = canvasRef.current;
+              if (!canvas) return;
+              const rect = canvas.getBoundingClientRect();
+              const size = logicalSizeRef.current;
+              const x = ((e.clientX - rect.left) / rect.width) * size;
+              const y = ((e.clientY - rect.top) / rect.height) * size;
+              const dx = x - pointerStartXYRef.current.x;
+              const dy = y - pointerStartXYRef.current.y;
+              if (Math.hypot(dx, dy) >= pointerStartXYRef.current.threshold) {
+                dragConsumedRef.current = true;
+                let tr = pointerDownCellRef.current.r;
+                let tc = pointerDownCellRef.current.c;
+                if (Math.abs(dx) > Math.abs(dy)) {
+                  tc += dx > 0 ? 1 : -1;
+                } else {
+                  tr += dy > 0 ? 1 : -1;
+                }
+                if (tr >= 0 && tr < GRID_SIZE && tc >= 0 && tc < GRID_SIZE) {
+                  attemptSwap(
+                    pointerDownCellRef.current.r,
+                    pointerDownCellRef.current.c,
+                    tr,
+                    tc
+                  );
+                }
+                pointerDownCellRef.current = null;
+              }
+            }}
+          />
+        </div>
       </div>
 
       <div className="w-full max-w-[540px] flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 px-1">
@@ -1834,15 +1858,14 @@ export const MatchBoard: React.FC<MatchBoardProps> = ({
           )}
         </div>
 
-        <div className="flex items-center gap-2 shrink-0">
+        <div className="flex items-center gap-2.5 shrink-0">
           <button
             type="button"
             onClick={onToggleStudyAssist}
-            className={`evo-btn-tactile inline-flex items-center justify-center gap-1.5 min-h-[42px] px-3.5 py-2 rounded-xl border text-xs font-bold whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-2 focus-visible:outline-amber-400 ${
-              studyAssist
-                ? "bg-emerald-500/20 border-emerald-400/75 text-emerald-200 shadow-[0_0_16px_rgba(16,185,129,0.22)]"
-                : "bg-[#121C36] border-slate-700/90 hover:border-slate-500 text-slate-200"
-            }`}
+            aria-pressed={studyAssist}
+            className={`evo-game-btn ${
+              studyAssist ? "evo-game-btn-emerald" : "text-slate-100"
+            } inline-flex items-center justify-center gap-1.5 min-h-[42px] px-4 py-2 rounded-xl text-xs font-extrabold whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-2 focus-visible:outline-amber-400`}
             title="Show first-letter & syllable hints when hovering over tiles"
           >
             <HelpCircle className="w-3.5 h-3.5" />
@@ -1852,7 +1875,7 @@ export const MatchBoard: React.FC<MatchBoardProps> = ({
           <button
             type="button"
             onClick={handleHint}
-            className="evo-btn-tactile inline-flex items-center justify-center gap-1.5 min-h-[42px] px-3.5 py-2 rounded-xl bg-[#121C36] hover:bg-[#19274A] border border-slate-700/90 hover:border-amber-400/60 text-slate-100 text-xs font-bold whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-2 focus-visible:outline-amber-400"
+            className="evo-game-btn evo-game-btn-amber inline-flex items-center justify-center gap-1.5 min-h-[42px] px-4 py-2 rounded-xl text-amber-100 text-xs font-extrabold whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-2 focus-visible:outline-amber-400"
           >
             <Lightbulb className="w-3.5 h-3.5 text-amber-300" />
             Hint
@@ -1861,7 +1884,7 @@ export const MatchBoard: React.FC<MatchBoardProps> = ({
           <button
             type="button"
             onClick={handleShuffle}
-            className="evo-btn-tactile inline-flex items-center justify-center gap-1.5 min-h-[42px] px-3.5 py-2 rounded-xl bg-[#121C36] hover:bg-[#19274A] border border-slate-700/90 hover:border-cyan-400/60 text-slate-100 text-xs font-bold whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-2 focus-visible:outline-amber-400"
+            className="evo-game-btn evo-game-btn-cyan inline-flex items-center justify-center gap-1.5 min-h-[42px] px-4 py-2 rounded-xl text-cyan-100 text-xs font-extrabold whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-2 focus-visible:outline-amber-400"
           >
             <Shuffle className="w-3.5 h-3.5 text-cyan-300" />
             Shuffle

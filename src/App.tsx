@@ -32,13 +32,21 @@ import {
   ScienceLabView,
   SeededVideoFrame,
 } from "./components/ScienceLabView";
+import { LabCrystalStar, LabCrystalStars } from "./components/LabCrystalStars";
 import { TitleLaunchScreen } from "./components/TitleLaunchScreen";
-import { SanctumEngineIcon } from "./components/SanctumEnginePrimitives";
+import {
+  SANCTUM_ENGINE_PALETTE,
+  SanctumEngineDoorway,
+  SanctumEngineIcon,
+} from "./components/SanctumEnginePrimitives";
 import {
   StarlightOverlayView,
   StarlightQuestOverlay,
 } from "./components/starlightQuest/StarlightQuestOverlay";
-import { EVO_CRUSH_FIELD_CLUE } from "./config/evoCrushGateConfig";
+import {
+  DOOR_ENGINES,
+  EVO_CRUSH_FIELD_CLUE,
+} from "./config/evoCrushGateConfig";
 import { CHOICE_BASE_POINTS, VOCAB_ITEMS } from "./data/vocabData";
 import {
   auth,
@@ -1257,7 +1265,7 @@ export default function App() {
           </a>
 
           <nav
-            className="hidden md:flex items-center gap-6 text-sm font-semibold"
+            className="hidden md:flex items-center gap-1.5 evo-nav-dock"
             aria-label="Primary Navigation"
           >
             {(
@@ -1268,23 +1276,27 @@ export default function App() {
                 { id: "GUIDE", label: "Field Guide" },
                 { id: "TICKET", label: "Exit Ticket" },
               ] as const
-            ).map((tab) => (
-              <button
-                key={tab.id}
-                type="button"
-                onClick={() => {
-                  setShowTitleScreen(false);
-                  setActiveTab(tab.id);
-                }}
-                className={`py-1.5 transition-colors whitespace-nowrap shrink-0 cursor-pointer border-b-2 ${
-                  !showTitleScreen && activeTab === tab.id
-                    ? "text-amber-300 border-amber-400 font-extrabold"
-                    : "text-slate-300 border-transparent hover:text-white hover:border-slate-500"
-                }`}
-              >
-                {tab.label}
-              </button>
-            ))}
+            ).map((tab) => {
+              const isActive = !showTitleScreen && activeTab === tab.id;
+              return (
+                <button
+                  key={tab.id}
+                  type="button"
+                  onClick={() => {
+                    setShowTitleScreen(false);
+                    setActiveTab(tab.id);
+                  }}
+                  aria-current={isActive ? "page" : undefined}
+                  className={`evo-nav-tab px-3.5 py-2 text-xs lg:text-sm whitespace-nowrap shrink-0 cursor-pointer ${
+                    isActive
+                      ? "evo-nav-tab-active"
+                      : "text-slate-200 hover:text-white hover:bg-slate-800/70"
+                  }`}
+                >
+                  {tab.label}
+                </button>
+              );
+            })}
           </nav>
 
           <div className="flex items-center shrink-0">
@@ -1294,7 +1306,7 @@ export default function App() {
                 startNewGame(mode);
                 showToast("Started a fresh game!");
               }}
-              className="evo-btn-amber min-h-[40px] px-4 py-2 rounded-xl text-slate-950 text-xs sm:text-sm font-extrabold whitespace-nowrap shrink-0 cursor-pointer"
+              className="evo-game-btn evo-game-btn-amber min-h-[40px] px-4 py-2 rounded-xl text-slate-950 text-xs sm:text-sm font-black whitespace-nowrap shrink-0 cursor-pointer"
             >
               New Game
             </button>
@@ -1303,7 +1315,7 @@ export default function App() {
       </header>
 
       {/* Mobile Navigation Bar */}
-      <div className="md:hidden border-b border-slate-800 bg-[#0E152B] px-3 py-2 flex items-center justify-around gap-1 overflow-x-auto">
+      <div className="md:hidden border-b border-slate-800/90 bg-[#0B1124]/95 px-2.5 py-2 flex items-center justify-around gap-1.5 overflow-x-auto">
         {(
           [
             { id: "PLAY", label: "Play" },
@@ -1312,23 +1324,27 @@ export default function App() {
             { id: "GUIDE", label: "Guide" },
             { id: "TICKET", label: "Ticket" },
           ] as const
-        ).map((tab) => (
-          <button
-            key={tab.id}
-            type="button"
-            onClick={() => {
-              setShowTitleScreen(false);
-              setActiveTab(tab.id);
-            }}
-            className={`px-3 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap shrink-0 cursor-pointer ${
-              !showTitleScreen && activeTab === tab.id
-                ? "bg-amber-400 text-slate-950"
-                : "text-slate-300 hover:text-white"
-            }`}
-          >
-            {tab.label}
-          </button>
-        ))}
+        ).map((tab) => {
+          const isActive = !showTitleScreen && activeTab === tab.id;
+          return (
+            <button
+              key={tab.id}
+              type="button"
+              onClick={() => {
+                setShowTitleScreen(false);
+                setActiveTab(tab.id);
+              }}
+              aria-current={isActive ? "page" : undefined}
+              className={`evo-nav-tab px-3 py-1.5 text-xs whitespace-nowrap shrink-0 cursor-pointer ${
+                isActive
+                  ? "evo-nav-tab-active"
+                  : "text-slate-300 bg-slate-900/70 border border-slate-700/60 hover:text-white"
+              }`}
+            >
+              {tab.label}
+            </button>
+          );
+        })}
       </div>
 
       {/* Optional Quota Notice */}
@@ -1691,8 +1707,10 @@ export default function App() {
                       <h2 className="font-display text-base sm:text-lg font-extrabold text-white">
                         8th Grade Evolution Vocabulary
                       </h2>
-                      <p className="text-xs text-slate-400 mt-0.5">
-                        Click any icon for a quick study card · 3★ = Mastered
+                      <p className="text-xs text-slate-400 mt-0.5 inline-flex items-center gap-1 flex-wrap">
+                        <span>Click any icon for a quick study card · 3</span>
+                        <LabCrystalStar filled={true} mastered={true} size={13} />
+                        <span>= Mastered</span>
                       </p>
                     </div>
                     <span className="text-xs font-extrabold font-mono tabular-nums text-emerald-300 whitespace-nowrap">
@@ -1704,33 +1722,31 @@ export default function App() {
                     {VOCAB_ITEMS.map((item) => {
                       const st = termStats[item.id];
                       const stars = Math.min(3, st?.streak || 0);
+                      const isMastered = Boolean(st?.mastered);
                       return (
                         <button
                           key={item.id}
                           type="button"
                           onClick={() => setQuickInspectId(item.id)}
-                          className={`evo-btn-tactile flex items-center gap-2.5 min-h-[50px] p-2.5 rounded-2xl border text-left cursor-pointer focus-visible:outline-2 focus-visible:outline-amber-400 ${
-                            st?.mastered
-                              ? "bg-emerald-950/45 border-emerald-400/55 hover:border-emerald-300 shadow-[0_0_16px_rgba(16,185,129,0.16)]"
-                              : "bg-[#091124]/85 border-slate-700/75 hover:border-cyan-400/55 hover:bg-[#101C39]"
+                          className={`evo-game-btn flex items-center gap-2.5 min-h-[54px] p-2.5 rounded-2xl border text-left cursor-pointer focus-visible:outline-2 focus-visible:outline-amber-400 ${
+                            isMastered
+                              ? "bg-gradient-to-br from-emerald-950/75 via-emerald-900/35 to-[#091822] border-emerald-400/70 hover:border-emerald-300 shadow-[0_6px_18px_rgba(16,185,129,0.22),inset_0_1px_0_rgba(167,243,208,0.25)]"
+                              : "bg-gradient-to-b from-[#111C39] to-[#091124] border-slate-700/80 hover:border-cyan-400/65 hover:from-[#152447] shadow-[0_4px_12px_rgba(2,6,23,0.45),inset_0_1px_0_rgba(255,255,255,0.08)]"
                           }`}
                         >
                           <CandyIcon vocabId={item.id} size={32} />
                           <div className="min-w-0 flex-1">
-                            <p className="text-xs font-bold text-white truncate">
+                            <p className="text-xs font-extrabold text-white truncate">
                               {item.word}
                             </p>
-                            <p
-                              className={`text-[11px] font-mono tabular-nums ${
-                                st?.mastered
-                                  ? "text-emerald-300 font-bold"
-                                  : "text-amber-300/80"
-                              }`}
-                            >
-                              {st?.mastered
-                                ? "★★★ Mastered"
-                                : `${"★".repeat(stars)}${"☆".repeat(3 - stars)}`}
-                            </p>
+                            <div className="mt-1">
+                              <LabCrystalStars
+                                filled={stars}
+                                mastered={isMastered}
+                                size="sm"
+                                showMasteredLabel={true}
+                              />
+                            </div>
                           </div>
                         </button>
                       );
@@ -1749,22 +1765,37 @@ export default function App() {
                   </div>
 
                   <div className="grid grid-cols-3 gap-2.5 text-center">
-                    <div className="rounded-2xl bg-[#091124]/90 border border-slate-700/80 p-2.5">
-                      <p className="text-[11px] text-slate-400">3 in a Row</p>
-                      <p className="text-sm font-extrabold font-mono text-white mt-0.5">
+                    <div className="evo-multiplier-card rounded-2xl border border-slate-600/75 p-2.5">
+                      <p className="text-[10px] font-bold uppercase tracking-wider text-slate-300">
+                        3 in a Row
+                      </p>
+                      <p className="text-sm font-black font-mono text-white mt-0.5">
                         1× Base
                       </p>
-                    </div>
-                    <div className="rounded-2xl bg-[#091124]/90 border border-amber-400/50 p-2.5 shadow-[0_0_16px_rgba(245,158,11,0.12)]">
-                      <p className="text-[11px] text-amber-200">4 in a Row</p>
-                      <p className="text-sm font-extrabold font-mono text-amber-300 mt-0.5">
-                        2× + FX!
+                      <p className="text-[10px] text-slate-400 mt-0.5">
+                        Vocab Quiz
                       </p>
                     </div>
-                    <div className="rounded-2xl bg-[#091124]/90 border border-cyan-400/50 p-2.5 shadow-[0_0_16px_rgba(34,211,238,0.12)]">
-                      <p className="text-[11px] text-cyan-200">5+ Combo</p>
-                      <p className="text-sm font-extrabold font-mono text-cyan-300 mt-0.5">
+                    <div className="evo-multiplier-card rounded-2xl border border-amber-400/70 p-2.5 shadow-[0_0_20px_rgba(245,158,11,0.2)]">
+                      <p className="text-[10px] font-bold uppercase tracking-wider text-amber-200">
+                        4 in a Row
+                      </p>
+                      <p className="text-sm font-black font-mono text-amber-300 mt-0.5">
+                        2× + FX!
+                      </p>
+                      <p className="text-[10px] text-amber-200/80 mt-0.5">
+                        Row Blaster
+                      </p>
+                    </div>
+                    <div className="evo-multiplier-card rounded-2xl border border-cyan-400/70 p-2.5 shadow-[0_0_20px_rgba(34,211,238,0.2)]">
+                      <p className="text-[10px] font-bold uppercase tracking-wider text-cyan-200">
+                        5+ Combo
+                      </p>
+                      <p className="text-sm font-black font-mono text-cyan-300 mt-0.5">
                         3×–4× + FX!
+                      </p>
+                      <p className="text-[10px] text-cyan-200/80 mt-0.5">
+                        3×3 Lab Bomb
                       </p>
                     </div>
                   </div>
@@ -1795,6 +1826,86 @@ export default function App() {
                 </div>
               </aside>
             </div>
+
+            {/* Prominently Surfaced Three-Engine Sanctum Doorways Showcase */}
+            <section
+              aria-labelledby="play-sanctum-portals-heading"
+              className="rounded-3xl bg-[#0B0D13]/95 border border-[#2A3042] p-5 sm:p-6 shadow-[0_20px_48px_rgba(0,0,0,0.6),inset_0_1px_0_rgba(255,255,255,0.05)]"
+            >
+              <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-2.5 mb-5">
+                <div>
+                  <p className="text-[11px] font-extrabold uppercase tracking-[0.2em] text-amber-300">
+                    Unbroken Press 4-Site Puzzle Network
+                  </p>
+                  <h2
+                    id="play-sanctum-portals-heading"
+                    className="font-display text-lg sm:text-xl font-black text-white mt-0.5"
+                  >
+                    The Three-Engine Sanctum Doorways
+                  </h2>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setStarlightOverlayView("DRIVE_IN")}
+                  className="evo-game-btn evo-game-btn-amber self-start sm:self-auto px-4 py-2 rounded-xl text-xs font-black text-slate-950 whitespace-nowrap cursor-pointer"
+                >
+                  Open Starlight Drive-In →
+                </button>
+              </div>
+
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                {DOOR_ENGINES.map((door) => {
+                  const palette = SANCTUM_ENGINE_PALETTE[door.id];
+                  return (
+                    <button
+                      key={door.id}
+                      type="button"
+                      onClick={() => setStarlightOverlayView("DRIVE_IN")}
+                      className="evo-game-btn group relative flex flex-col items-center text-center rounded-2xl bg-gradient-to-b from-[#161925] to-[#0B0D13] border p-4 cursor-pointer overflow-hidden"
+                      style={{
+                        borderColor: `${palette.core}77`,
+                        boxShadow: `0 12px 28px rgba(0, 0, 0, 0.55), 0 0 24px ${palette.core}2e`,
+                      }}
+                    >
+                      <div
+                        className="pointer-events-none absolute inset-x-0 top-0 h-[2px]"
+                        style={{
+                          background: `linear-gradient(90deg, transparent, ${palette.glow}, transparent)`,
+                        }}
+                        aria-hidden="true"
+                      />
+                      <span
+                        className="text-[10px] font-mono font-extrabold uppercase tracking-[0.18em] mb-2"
+                        style={{ color: palette.glow }}
+                      >
+                        Engine {door.roman} · {door.subLabel.split("•")[1]?.trim() || door.title}
+                      </span>
+
+                      <div className="my-1 transition-transform duration-200 group-hover:scale-[1.04]">
+                        <SanctumEngineDoorway
+                          id={door.id}
+                          lit={true}
+                          width={94}
+                        />
+                      </div>
+
+                      <h3 className="font-display text-base font-black text-white tracking-tight mt-2">
+                        {door.title}
+                      </h3>
+                      <p className="text-xs text-slate-300 mt-0.5">
+                        {door.domain}
+                      </p>
+                      <span
+                        className="mt-3 inline-flex items-center gap-1.5 text-[11px] font-extrabold uppercase tracking-wider"
+                        style={{ color: palette.glow }}
+                      >
+                        Enter Sanctum Portal →
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
+            </section>
           </div>
         )}
 
@@ -2091,15 +2202,21 @@ export default function App() {
             >
               {levelPassed ? "Evolution Masterwork!" : "So Close! Try Again?"}
             </h2>
-            <p className="text-2xl font-mono text-amber-300 my-2.5">
-              {levelPassed
-                ? levelEarned / levelTarget >= 2.1
-                  ? "★ ★ ★"
-                  : levelEarned / levelTarget >= 1.45
-                  ? "★ ★ ☆"
-                  : "★ ☆ ☆"
-                : "☆ ☆ ☆"}
-            </p>
+            <div className="flex items-center justify-center my-3.5">
+              <LabCrystalStars
+                filled={
+                  levelPassed
+                    ? levelEarned / levelTarget >= 2.1
+                      ? 3
+                      : levelEarned / levelTarget >= 1.45
+                      ? 2
+                      : 1
+                    : 0
+                }
+                mastered={levelPassed && levelEarned / levelTarget >= 2.1}
+                size="lg"
+              />
+            </div>
             <p className="text-sm text-slate-300 leading-relaxed mb-4">
               {levelPassed
                 ? `You earned ${levelEarned.toLocaleString()} pts this level (Goal: ${levelTarget.toLocaleString()}) and have mastered ${masteredCount} of 10 Evolution terms.`

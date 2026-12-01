@@ -309,7 +309,7 @@ export const TitleLaunchScreen: React.FC<TitleLaunchScreenProps> = ({
           </div>
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-3.5">
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
           {DOOR_ENGINES.map((door) => {
             const isUnlocked = Boolean(unlockedDoors[door.id]);
             const palette = SANCTUM_ENGINE_PALETTE[door.id];
@@ -319,59 +319,64 @@ export const TitleLaunchScreen: React.FC<TitleLaunchScreenProps> = ({
                 key={door.id}
                 type="button"
                 onClick={() => openDoorModal(door)}
-                className={`sanctum-door-card sanctum-door-lit sanctum-door-${door.id} group relative w-full text-left rounded-2xl border-2 p-3.5 min-h-[126px] flex items-center gap-3.5 cursor-pointer focus-visible:outline-2 focus-visible:outline-amber-400`}
+                className={`sanctum-door-card sanctum-door-lit sanctum-door-${door.id} group relative w-full text-center rounded-2xl border-2 p-4 sm:p-5 flex flex-col items-center gap-3 cursor-pointer focus-visible:outline-2 focus-visible:outline-amber-400`}
                 style={
                   isUnlocked
                     ? {
                         borderColor: "#34D399",
-                        boxShadow: `inset 0 1px 0 rgba(255,255,255,0.16), 0 0 26px rgba(52, 211, 153, 0.22), 0 14px 32px -12px ${palette.core}66`,
+                        boxShadow: `inset 0 1px 0 rgba(255,255,255,0.16), 0 0 28px rgba(52, 211, 153, 0.24), 0 16px 36px -12px ${palette.core}66`,
                       }
                     : undefined
                 }
               >
-                <div className="shrink-0 transition-transform duration-150 group-hover:scale-105">
+                {/* Tall Arched Obsidian Sanctum Doorway with Breathing Radial Aura */}
+                <div className="pt-1 transition-transform duration-200 group-hover:scale-[1.04]">
                   <SanctumEngineDoorway
                     id={door.id}
                     lit={true}
                     unlocked={isUnlocked}
-                    width={72}
+                    width={114}
                   />
                 </div>
 
-                <div className="min-w-0 flex-1 flex flex-col gap-1">
-                  <div className="flex items-center justify-between gap-2">
-                    <span
-                      className="text-[11px] font-bold tracking-wide truncate"
-                      style={{ color: palette.glow }}
-                    >
-                      {door.subLabel}
-                      {door.id === EVO_CRUSH_GATE_CONFIG.primaryEngine && (
-                        <span className="text-emerald-300 font-semibold">
-                          {" "}
-                          · Evo Crush
-                        </span>
-                      )}
-                    </span>
-                    {isUnlocked ? (
-                      <span className="inline-flex items-center gap-1 text-[11px] font-bold text-emerald-300 shrink-0">
-                        <Unlock className="w-3.5 h-3.5" />
-                        Open
+                <div className="w-full flex flex-col items-center gap-0.5">
+                  <span
+                    className="text-[11px] font-bold tracking-wider uppercase"
+                    style={{ color: palette.glow }}
+                  >
+                    {door.subLabel}
+                    {door.id === EVO_CRUSH_GATE_CONFIG.primaryEngine && (
+                      <span className="text-emerald-300 font-semibold">
+                        {" "}
+                        · Evo Crush
                       </span>
-                    ) : (
-                      <Lock
-                        className="w-3.5 h-3.5 text-slate-400 group-hover:text-white shrink-0 transition-colors"
-                        aria-hidden="true"
-                      />
                     )}
-                  </div>
+                  </span>
 
-                  <p className="font-display text-base sm:text-lg font-extrabold text-white leading-tight truncate">
+                  <p className="font-display text-base sm:text-lg font-extrabold text-white leading-tight">
                     Door {door.roman} — {door.title}
                   </p>
 
-                  <p className="text-xs text-slate-300 leading-snug truncate">
+                  <p className="text-xs text-slate-300 leading-snug">
                     {door.domain}
                   </p>
+                </div>
+
+                <div className="w-full pt-2.5 border-t border-slate-800/90 flex items-center justify-center gap-1.5 text-xs font-bold">
+                  {isUnlocked ? (
+                    <span className="inline-flex items-center gap-1 text-emerald-300">
+                      <Unlock className="w-3.5 h-3.5" />
+                      Sanctum Gate Open
+                    </span>
+                  ) : (
+                    <span
+                      className="inline-flex items-center gap-1.5"
+                      style={{ color: palette.glow }}
+                    >
+                      <Lock className="w-3.5 h-3.5" aria-hidden="true" />
+                      Inspect Doorway →
+                    </span>
+                  )}
                 </div>
               </button>
             );

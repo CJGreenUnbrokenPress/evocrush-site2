@@ -4,6 +4,7 @@ import { Check, Copy, Printer, RotateCcw } from "lucide-react";
 import { VOCAB_ITEMS } from "../data/vocabData";
 import { TermStats } from "../types/game";
 import { CandyIcon } from "./CandyIcon";
+import { LabCrystalStars } from "./LabCrystalStars";
 
 interface ExitTicketViewProps {
   bestScore: number;
@@ -211,15 +212,13 @@ export const ExitTicketView: React.FC<ExitTicketViewProps> = ({
                   <span className="text-slate-300 hidden sm:inline">
                     {st.correct}/{st.attempts} correct
                   </span>
-                  <span
-                    className={`font-semibold ${
-                      st.mastered ? "text-emerald-300" : "text-amber-300"
-                    }`}
-                  >
-                    {st.mastered
-                      ? "★★★ Mastered"
-                      : `${"★".repeat(stars)}${"☆".repeat(3 - stars)} (${stars}/3)`}
-                  </span>
+                  <LabCrystalStars
+                    filled={stars}
+                    mastered={Boolean(st.mastered)}
+                    size="sm"
+                    showMasteredLabel={true}
+                    showCountSuffix={true}
+                  />
                 </div>
               </div>
             );
