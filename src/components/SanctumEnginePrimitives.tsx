@@ -44,6 +44,12 @@ export const SANCTUM_ENGINE_PALETTE: Record<
   },
 };
 
+export const SANCTUM_ENGINE_CLASS: Record<SanctumEngineId, string> = {
+  heart: "engine-heart",
+  hand: "engine-hands",
+  brain: "engine-brain",
+};
+
 /* ========================================================================= */
 /* 1. CANONICAL THREE-ENGINE SANCTUM ICONS (EXACT 4-SITE SVG STANDARD)       */
 /* ========================================================================= */
@@ -58,13 +64,14 @@ interface SanctumEngineIconProps {
 
 export const SanctumEngineIcon: React.FC<SanctumEngineIconProps> = ({
   id,
-  size = 24,
+  size,
   lit = true,
   unlocked = false,
   className = "",
 }) => {
   const palette = SANCTUM_ENGINE_PALETTE[id];
   const colorStyle: React.CSSProperties = {
+    ...(size !== undefined ? { width: size, height: size } : {}),
     color: lit || unlocked ? palette.glow : "#64748B",
     filter:
       unlocked
@@ -187,7 +194,6 @@ export const SanctumEngineIcon: React.FC<SanctumEngineIconProps> = ({
         strokeDasharray="3 4"
         opacity="0.6"
       />
-      <circle cx="32" cy="23.5" r="23.5" stroke="currentColor" strokeWidth="0" opacity="0" />
       <circle
         cx="32"
         cy="32"
@@ -224,6 +230,124 @@ export const SanctumEngineIcon: React.FC<SanctumEngineIconProps> = ({
       <polygon
         points="32,28.8 34.6,32 32,35.2 29.4,32"
         fill={lit || unlocked ? "#67E8F9" : "#94A3B8"}
+      />
+    </svg>
+  );
+};
+
+/* ========================================================================= */
+/* 1B. CANONICAL NETWORKED DECOY / DETOUR ROUTE ICONS (ROUTE A & ROUTE B)    */
+/* ========================================================================= */
+
+export type SanctumDecoyVariant = "rift" | "shaft";
+
+interface SanctumDecoyIconProps {
+  variant: SanctumDecoyVariant;
+  size?: number;
+  className?: string;
+}
+
+export const SanctumDecoyIcon: React.FC<SanctumDecoyIconProps> = ({
+  variant,
+  size,
+  className = "",
+}) => {
+  const sizeStyle: React.CSSProperties | undefined =
+    size !== undefined ? { width: size, height: size } : undefined;
+
+  if (variant === "rift") {
+    return (
+      <svg
+        width={size}
+        height={size}
+        style={sizeStyle}
+        className={`sanctum-decoy-icon ${className}`.trim()}
+        viewBox="0 0 64 64"
+        fill="none"
+        aria-hidden="true"
+      >
+        <polygon
+          points="32,5 59,32 32,59 5,32"
+          fill="currentColor"
+          fillOpacity="0.1"
+          stroke="currentColor"
+          strokeWidth="2"
+          strokeLinejoin="round"
+        />
+        <polygon
+          points="32,11 53,32 32,53 11,32"
+          stroke="currentColor"
+          strokeWidth="1"
+          strokeDasharray="3 3"
+          opacity="0.55"
+        />
+        <path
+          d="M32 46V33M32 33L22 24M32 33L42 24"
+          stroke="currentColor"
+          strokeWidth="2.2"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        />
+        <polyline
+          points="22,29 22,24 27,24"
+          stroke="#DDD6FE"
+          strokeWidth="2"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        />
+        <polyline
+          points="37,24 42,24 42,29"
+          stroke="#DDD6FE"
+          strokeWidth="2"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        />
+        <circle cx="32" cy="16" r="1.6" fill="currentColor" />
+        <circle cx="32" cy="48" r="1.6" fill="currentColor" />
+      </svg>
+    );
+  }
+
+  return (
+    <svg
+      width={size}
+      height={size}
+      style={sizeStyle}
+      className={`sanctum-decoy-icon ${className}`.trim()}
+      viewBox="0 0 64 64"
+      fill="none"
+      aria-hidden="true"
+    >
+      <polygon
+        points="21,7 43,7 57,21 57,43 43,57 21,57 7,43 7,21"
+        fill="currentColor"
+        fillOpacity="0.1"
+        stroke="currentColor"
+        strokeWidth="2"
+        strokeLinejoin="round"
+      />
+      <polygon
+        points="23,12 41,12 52,23 52,41 41,52 23,52 12,41 12,23"
+        stroke="currentColor"
+        strokeWidth="1"
+        opacity="0.45"
+      />
+      <path
+        d="M24 18V46M32 16V48M40 18V46M19 26H45M19 38H45"
+        stroke="currentColor"
+        strokeWidth="2"
+        strokeLinecap="round"
+        opacity="0.85"
+      />
+      <rect
+        x="28.5"
+        y="28.5"
+        width="7"
+        height="7"
+        rx="1"
+        fill="#0B0D13"
+        stroke="#ECFCCB"
+        strokeWidth="1.8"
       />
     </svg>
   );

@@ -27,7 +27,7 @@ import {
 import { heartChamberAudio } from "../../utils/heartChamberAudio";
 import { DriveInEngineIcon } from "./EngineDoorIcons";
 import {
-  SanctumEngineDoorway,
+  SanctumDecoyIcon,
   SanctumEngineIcon,
 } from "../SanctumEnginePrimitives";
 import {
@@ -35,7 +35,6 @@ import {
   DetourAlleyCanvas,
   Duck3DGlassesSvg,
   EchoLabBatSvg,
-  FracturedGearEyeSvg,
   ProjectionPortholeCanvas,
   RubberHoseMonitorCanvas,
 } from "./HeartChamberMedia";
@@ -634,122 +633,112 @@ export const HeartChamberOverlay: React.FC<HeartChamberOverlayProps> = ({
                 </p>
               </div>
 
-              <div className="grid grid-cols-1 md:grid-cols-3 gap-3.5">
-                {/* Door 1: True Harmonic Crimson Booth Door */}
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-4 items-end">
+                {/* Door 1: True Harmonic Crimson Booth Door (Main Engine I — HEART) */}
                 <button
                   type="button"
                   disabled={!checkersSolved || isMinting}
                   onClick={() => {
                     void handleEnterExitDoor("HARMONIC");
                   }}
-                  className={`text-left rounded-2xl p-4 border-2 transition-all flex flex-col justify-between gap-3 ${
+                  className={`sanctum-engine-door engine-heart w-full text-center gap-3 ${
                     !checkersSolved
-                      ? "bg-[#0B0814] border-slate-800 opacity-55 cursor-not-allowed"
-                      : isHarmonicAligned
-                      ? `bg-rose-950/55 hover:bg-rose-950/75 border-rose-400 cursor-pointer ${
-                          calmLights ? "" : "hc-crimson-breathe"
-                        }`
-                      : "bg-[#120C1E] hover:bg-[#1b122b] border-rose-900/70 hover:border-rose-500/70 cursor-pointer"
+                      ? "opacity-55 cursor-not-allowed grayscale-[45%]"
+                      : "cursor-pointer"
                   }`}
+                  style={
+                    !checkersSolved || calmLights || !isHarmonicAligned
+                      ? { animation: "none" }
+                      : undefined
+                  }
                 >
-                  <div className="flex items-center gap-3">
-                    <SanctumEngineDoorway
+                  <div className="relative z-10 flex items-center justify-center">
+                    <SanctumEngineIcon
                       id="heart"
                       lit={isHarmonicAligned}
                       unlocked={Boolean(mintedShard)}
-                      calmLights={calmLights}
-                      width={52}
                     />
-                    <div className="min-w-0">
-                      <p
-                        className={`text-[11px] font-bold ${
-                          isHarmonicAligned
-                            ? "text-emerald-300"
-                            : "text-rose-300/80"
-                        }`}
-                      >
-                        {isHarmonicAligned
-                          ? copy.loom.harmonicReadyBadge
-                          : copy.loom.harmonicDormantBadge}
-                      </p>
-                      <p className="font-display text-sm sm:text-base font-extrabold text-white leading-tight mt-0.5">
-                        {copy.loom.doorHarmonicName}
-                      </p>
-                    </div>
                   </div>
-                  <p className="text-xs text-slate-300 leading-relaxed">
-                    {copy.loom.doorHarmonicDesc}
-                  </p>
-                  <span className="text-xs font-bold text-rose-200">
+                  <div className="relative z-10 min-w-0">
+                    <p
+                      className={`text-[11px] font-bold uppercase tracking-wider ${
+                        isHarmonicAligned
+                          ? "text-emerald-300"
+                          : "text-rose-300/85"
+                      }`}
+                    >
+                      {isHarmonicAligned
+                        ? copy.loom.harmonicReadyBadge
+                        : copy.loom.harmonicDormantBadge}
+                    </p>
+                    <p className="font-display text-sm sm:text-base font-extrabold text-white leading-tight mt-0.5">
+                      {copy.loom.doorHarmonicName}
+                    </p>
+                    <p className="text-xs text-slate-300 leading-relaxed mt-1">
+                      {copy.loom.doorHarmonicDesc}
+                    </p>
+                  </div>
+                  <span className="relative z-10 text-xs font-extrabold text-rose-200 mt-1">
                     {copy.loom.enterDoorBtn} →
                   </span>
                 </button>
 
-                {/* Door 2: False Amber Reel-Shutter Door */}
+                {/* Door 2: False Amber Reel-Shutter Door (Decoy Route A — Rift) */}
                 <button
                   type="button"
                   disabled={!checkersSolved || isMinting}
                   onClick={() => {
                     void handleEnterExitDoor("AMBER");
                   }}
-                  className={`text-left rounded-2xl p-4 border-2 transition-all flex flex-col justify-between gap-3 ${
+                  className={`sanctum-decoy-door sanctum-decoy-rift w-full text-center gap-2.5 ${
                     !checkersSolved
-                      ? "bg-[#0B0814] border-slate-800 opacity-55 cursor-not-allowed"
-                      : "bg-[#120F1B] hover:bg-[#1c1729] border-amber-700/60 hover:border-amber-500/80 cursor-pointer"
+                      ? "opacity-45 cursor-not-allowed"
+                      : "cursor-pointer"
                   }`}
                 >
-                  <div className="flex items-center gap-3">
-                    <DriveInEngineIcon
-                      id="hand"
-                      lit={false}
-                      verified={false}
-                      size={50}
-                    />
-                    <div className="min-w-0">
-                      <p className="text-[11px] font-bold text-amber-400/85">
-                        {lang === "es" ? "Compuerta Lateral" : "Side Shutter"}
-                      </p>
-                      <p className="font-display text-sm sm:text-base font-extrabold text-white leading-tight mt-0.5">
-                        {copy.loom.doorAmberName}
-                      </p>
-                    </div>
+                  <SanctumDecoyIcon variant="rift" />
+                  <div className="relative z-10 min-w-0">
+                    <p className="text-[11px] font-bold uppercase tracking-wider text-violet-300/90">
+                      {lang === "es" ? "Compuerta Lateral" : "Side Shutter"}
+                    </p>
+                    <p className="font-display text-sm sm:text-base font-extrabold text-white leading-tight mt-0.5">
+                      {copy.loom.doorAmberName}
+                    </p>
+                    <p className="text-xs text-slate-300 leading-relaxed mt-1">
+                      {copy.loom.doorAmberDesc}
+                    </p>
                   </div>
-                  <p className="text-xs text-slate-300 leading-relaxed">
-                    {copy.loom.doorAmberDesc}
-                  </p>
-                  <span className="text-xs font-bold text-amber-200/90">
+                  <span className="relative z-10 text-xs font-bold text-violet-200 mt-1">
                     {copy.loom.enterDoorBtn} →
                   </span>
                 </button>
 
-                {/* Door 3: False Cold Static Service Door */}
+                {/* Door 3: False Cold Static Service Door (Decoy Route B — Shaft) */}
                 <button
                   type="button"
                   disabled={!checkersSolved || isMinting}
                   onClick={() => {
                     void handleEnterExitDoor("STATIC");
                   }}
-                  className={`text-left rounded-2xl p-4 border-2 transition-all flex flex-col justify-between gap-3 ${
+                  className={`sanctum-decoy-door sanctum-decoy-shaft w-full text-center gap-2.5 ${
                     !checkersSolved
-                      ? "bg-[#0B0814] border-slate-800 opacity-55 cursor-not-allowed"
-                      : "bg-[#0E1320] hover:bg-[#161e33] border-slate-700 hover:border-slate-500 cursor-pointer"
+                      ? "opacity-45 cursor-not-allowed"
+                      : "cursor-pointer"
                   }`}
                 >
-                  <div className="flex items-center gap-3">
-                    <FracturedGearEyeSvg size={50} />
-                    <div className="min-w-0">
-                      <p className="text-[11px] font-bold text-slate-400">
-                        {lang === "es" ? "Salida Estática" : "Static Exit"}
-                      </p>
-                      <p className="font-display text-sm sm:text-base font-extrabold text-white leading-tight mt-0.5">
-                        {copy.loom.doorStaticName}
-                      </p>
-                    </div>
+                  <SanctumDecoyIcon variant="shaft" />
+                  <div className="relative z-10 min-w-0">
+                    <p className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
+                      {lang === "es" ? "Salida Estática" : "Static Exit"}
+                    </p>
+                    <p className="font-display text-sm sm:text-base font-extrabold text-white leading-tight mt-0.5">
+                      {copy.loom.doorStaticName}
+                    </p>
+                    <p className="text-xs text-slate-300 leading-relaxed mt-1">
+                      {copy.loom.doorStaticDesc}
+                    </p>
                   </div>
-                  <p className="text-xs text-slate-300 leading-relaxed">
-                    {copy.loom.doorStaticDesc}
-                  </p>
-                  <span className="text-xs font-bold text-slate-300">
+                  <span className="relative z-10 text-xs font-bold text-slate-300 mt-1">
                     {copy.loom.enterDoorBtn} →
                   </span>
                 </button>
@@ -820,55 +809,52 @@ export const HeartChamberOverlay: React.FC<HeartChamberOverlayProps> = ({
               {copy.detour.chooseRule}
             </p>
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-              {/* Door 1: Warm Harmonic Crimson Door (Pulse-Heart & Ember) -> Returns to Symbiosis Loom */}
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-5 items-end">
+              {/* Door 1: Warm Harmonic Crimson Door (Main Engine I — HEART) -> Returns to Symbiosis Loom */}
               <button
                 type="button"
                 onClick={handleReturnFromDetour}
-                className={`text-left rounded-2xl p-5 bg-rose-950/45 hover:bg-rose-950/65 border-2 border-rose-400/80 transition-all cursor-pointer flex flex-col gap-3.5 ${
-                  calmLights ? "" : "hc-crimson-breathe"
-                }`}
+                className="sanctum-engine-door engine-heart w-full text-center gap-3 cursor-pointer"
+                style={calmLights ? { animation: "none" } : undefined}
               >
-                <div className="flex items-center gap-3.5">
-                  <SanctumEngineDoorway
-                    id="heart"
-                    lit={true}
-                    unlocked={false}
-                    calmLights={calmLights}
-                    width={58}
-                  />
-                  <div>
-                    <p className="font-display text-lg font-extrabold text-white leading-tight">
-                      {copy.detour.warmDoorTitle}
-                    </p>
-                    <p className="text-xs text-rose-200/90 mt-0.5 leading-snug">
-                      {copy.detour.warmDoorSub}
-                    </p>
-                  </div>
+                <div className="relative z-10 flex items-center justify-center">
+                  <SanctumEngineIcon id="heart" lit={true} unlocked={false} />
                 </div>
-                <span className="text-xs font-extrabold text-amber-300">
+                <div className="relative z-10">
+                  <p className="font-display text-lg font-extrabold text-white leading-tight">
+                    {copy.detour.warmDoorTitle}
+                  </p>
+                  <p className="text-xs text-rose-200/90 mt-1 leading-snug">
+                    {copy.detour.warmDoorSub}
+                  </p>
+                </div>
+                <span className="relative z-10 text-xs font-extrabold text-amber-300 mt-1">
                   {copy.detour.warmDoorCta} →
                 </span>
               </button>
 
-              {/* Door 2: Cold Static Slate Door (Fractured Gear-Eye Hybrid) -> Loops to Abandoned Speaker-Post Lot */}
+              {/* Door 2: Cold Static Detour Door (Route A Rift in Alley / Route B Shaft in Lot) */}
               <button
                 type="button"
                 onClick={handleEnterColdStaticDoor}
-                className="text-left rounded-2xl p-5 bg-[#0F172A] hover:bg-[#162038] border-2 border-slate-600/80 hover:border-slate-400 transition-all cursor-pointer flex flex-col gap-3.5"
+                className={`sanctum-decoy-door ${
+                  stage === "DETOUR_ALLEY"
+                    ? "sanctum-decoy-rift"
+                    : "sanctum-decoy-shaft"
+                } w-full text-center gap-3 cursor-pointer`}
               >
-                <div className="flex items-center gap-3.5">
-                  <FracturedGearEyeSvg size={56} />
-                  <div>
-                    <p className="font-display text-lg font-extrabold text-slate-100 leading-tight">
-                      {copy.detour.coldDoorTitle}
-                    </p>
-                    <p className="text-xs text-slate-400 mt-0.5 leading-snug">
-                      {copy.detour.coldDoorSub}
-                    </p>
-                  </div>
+                <SanctumDecoyIcon
+                  variant={stage === "DETOUR_ALLEY" ? "rift" : "shaft"}
+                />
+                <div className="relative z-10">
+                  <p className="font-display text-lg font-extrabold text-slate-100 leading-tight">
+                    {copy.detour.coldDoorTitle}
+                  </p>
+                  <p className="text-xs text-slate-400 mt-1 leading-snug">
+                    {copy.detour.coldDoorSub}
+                  </p>
                 </div>
-                <span className="text-xs font-bold text-slate-300">
+                <span className="relative z-10 text-xs font-bold text-slate-300 mt-1">
                   {copy.detour.coldDoorCta} →
                 </span>
               </button>

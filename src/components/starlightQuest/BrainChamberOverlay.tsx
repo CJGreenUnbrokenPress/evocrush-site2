@@ -29,16 +29,14 @@ import {
 import { brainChamberAudio } from "../../utils/brainChamberAudio";
 import {
   ClankerWhiteboardSvg,
-  FracturedHybridCrestSvg,
   OscilloscopeCrtCanvas,
   RadioHeadphoneDuckSvg,
   RooftopRadioWindowCanvas,
-  SynapseCrownCrestSvg,
   TransmitterBlindsDetourCanvas,
 } from "./BrainChamberMedia";
 import { BrassLabRingTower } from "./BrassLabRingTower";
 import {
-  SanctumEngineDoorway,
+  SanctumDecoyIcon,
   SanctumEngineIcon,
   SanctumEngineMedallion,
 } from "../SanctumEnginePrimitives";
@@ -768,79 +766,78 @@ export const BrainChamberOverlay: React.FC<BrainChamberOverlayProps> = ({
                 </p>
               </div>
 
-              <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-                {/* Flanking False Door Left: Amber Carrier-Wave Vault */}
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-4 items-end">
+                {/* Flanking False Door Left: Amber Carrier-Wave Vault (Decoy Route A — Rift) */}
                 <button
                   type="button"
                   disabled={!towerSolved || isMinting}
                   onClick={() => {
                     void handleChooseExitDoor("carrier");
                   }}
-                  className={`text-left rounded-2xl p-4 border-2 transition-all flex flex-col gap-3 ${
+                  className={`sanctum-decoy-door sanctum-decoy-rift w-full text-center gap-2.5 ${
                     towerSolved
-                      ? "bg-[#11192E] hover:bg-[#192340] border-amber-600/50 hover:border-amber-400/80 cursor-pointer"
-                      : "bg-[#0A1020] border-slate-800 opacity-55 cursor-not-allowed"
+                      ? "cursor-pointer"
+                      : "opacity-45 cursor-not-allowed"
                   }`}
                 >
-                  <div className="flex items-center gap-3">
-                    <FracturedHybridCrestSvg size={42} />
-                    <div className="min-w-0">
-                      <p className="font-display text-sm sm:text-base font-extrabold text-amber-200 leading-snug">
-                        {copy.matrix.doorCarrierName}
-                      </p>
-                      <p className="text-[11px] text-slate-400 mt-0.5 leading-snug">
-                        {copy.matrix.doorCarrierDesc}
-                      </p>
-                    </div>
+                  <SanctumDecoyIcon variant="rift" />
+                  <div className="relative z-10 min-w-0">
+                    <p className="font-display text-sm sm:text-base font-extrabold text-violet-200 leading-snug">
+                      {copy.matrix.doorCarrierName}
+                    </p>
+                    <p className="text-[11px] text-slate-300 mt-1 leading-snug">
+                      {copy.matrix.doorCarrierDesc}
+                    </p>
                   </div>
-                  <span className="mt-auto pt-2 border-t border-slate-800 text-xs font-bold text-amber-300/90">
+                  <span className="relative z-10 mt-1 pt-2 border-t border-slate-800/80 w-full text-xs font-bold text-violet-200">
                     {copy.matrix.enterDoorBtn} →
                   </span>
                 </button>
 
-                {/* Central True Exit: Electric-Cobalt Synapse-Crown Door */}
+                {/* Central True Exit: Electric-Cobalt Synapse-Crown Door (Main Engine III — BRAIN) */}
                 <button
                   type="button"
                   disabled={!towerSolved || isMinting}
                   onClick={() => {
                     void handleChooseExitDoor("cobalt");
                   }}
-                  className={`text-left rounded-2xl p-4 border-2 transition-all flex flex-col gap-3 ${
+                  className={`sanctum-engine-door engine-brain w-full text-center gap-3 ${
                     !towerSolved
-                      ? "bg-[#0A1020] border-slate-800 opacity-55 cursor-not-allowed"
-                      : isMatrixAttuned
-                      ? "bg-gradient-to-b from-cyan-950/90 to-[#0C1D3A] border-cyan-300 shadow-[0_0_28px_rgba(34,211,238,0.35)] hover:-translate-y-0.5 cursor-pointer"
-                      : "bg-[#0E1832] hover:bg-[#132246] border-cyan-600/60 hover:border-cyan-400 cursor-pointer"
+                      ? "opacity-55 cursor-not-allowed grayscale-[45%]"
+                      : "cursor-pointer"
                   }`}
+                  style={
+                    !towerSolved || calmLights || !isMatrixAttuned
+                      ? { animation: "none" }
+                      : undefined
+                  }
                 >
-                  <div className="flex items-center gap-3">
-                    <SanctumEngineDoorway
+                  <div className="relative z-10 flex items-center justify-center">
+                    <SanctumEngineIcon
                       id="brain"
                       lit={isMatrixAttuned}
                       unlocked={Boolean(mintedShard)}
-                      calmLights={calmLights}
-                      width={52}
                     />
-                    <div className="min-w-0">
-                      <p
-                        className={`text-[10px] font-mono font-extrabold uppercase tracking-wider ${
-                          isMatrixAttuned ? "text-emerald-300" : "text-cyan-300"
-                        }`}
-                      >
-                        {isMatrixAttuned
-                          ? copy.matrix.cobaltReadyBadge
-                          : copy.matrix.cobaltDormantBadge}
-                      </p>
-                      <p className="font-display text-sm sm:text-base font-extrabold text-white leading-snug mt-0.5">
-                        {copy.matrix.doorCobaltName}
-                      </p>
-                      <p className="text-[11px] text-slate-300 mt-0.5 leading-snug">
-                        {copy.matrix.doorCobaltDesc}
-                      </p>
-                    </div>
+                  </div>
+                  <div className="relative z-10 min-w-0">
+                    <p
+                      className={`text-[10px] font-mono font-extrabold uppercase tracking-wider ${
+                        isMatrixAttuned ? "text-emerald-300" : "text-cyan-300"
+                      }`}
+                    >
+                      {isMatrixAttuned
+                        ? copy.matrix.cobaltReadyBadge
+                        : copy.matrix.cobaltDormantBadge}
+                    </p>
+                    <p className="font-display text-sm sm:text-base font-extrabold text-white leading-snug mt-0.5">
+                      {copy.matrix.doorCobaltName}
+                    </p>
+                    <p className="text-[11px] text-slate-300 mt-1 leading-snug">
+                      {copy.matrix.doorCobaltDesc}
+                    </p>
                   </div>
                   <span
-                    className={`mt-auto pt-2 border-t border-cyan-900/70 text-xs font-extrabold ${
+                    className={`relative z-10 mt-1 pt-2 border-t border-cyan-900/70 w-full text-xs font-extrabold ${
                       isMatrixAttuned ? "text-cyan-200" : "text-cyan-300/90"
                     }`}
                   >
@@ -848,31 +845,29 @@ export const BrainChamberOverlay: React.FC<BrainChamberOverlayProps> = ({
                   </span>
                 </button>
 
-                {/* Flanking False Door Right: Static Interference Bulkhead */}
+                {/* Flanking False Door Right: Static Interference Bulkhead (Decoy Route B — Shaft) */}
                 <button
                   type="button"
                   disabled={!towerSolved || isMinting}
                   onClick={() => {
                     void handleChooseExitDoor("static");
                   }}
-                  className={`text-left rounded-2xl p-4 border-2 transition-all flex flex-col gap-3 ${
+                  className={`sanctum-decoy-door sanctum-decoy-shaft w-full text-center gap-2.5 ${
                     towerSolved
-                      ? "bg-[#111828] hover:bg-[#182135] border-slate-600/70 hover:border-slate-400 cursor-pointer"
-                      : "bg-[#0A1020] border-slate-800 opacity-55 cursor-not-allowed"
+                      ? "cursor-pointer"
+                      : "opacity-45 cursor-not-allowed"
                   }`}
                 >
-                  <div className="flex items-center gap-3">
-                    <FracturedHybridCrestSvg size={42} />
-                    <div className="min-w-0">
-                      <p className="font-display text-sm sm:text-base font-extrabold text-slate-200 leading-snug">
-                        {copy.matrix.doorStaticName}
-                      </p>
-                      <p className="text-[11px] text-slate-400 mt-0.5 leading-snug">
-                        {copy.matrix.doorStaticDesc}
-                      </p>
-                    </div>
+                  <SanctumDecoyIcon variant="shaft" />
+                  <div className="relative z-10 min-w-0">
+                    <p className="font-display text-sm sm:text-base font-extrabold text-slate-200 leading-snug">
+                      {copy.matrix.doorStaticName}
+                    </p>
+                    <p className="text-[11px] text-slate-400 mt-1 leading-snug">
+                      {copy.matrix.doorStaticDesc}
+                    </p>
                   </div>
-                  <span className="mt-auto pt-2 border-t border-slate-800 text-xs font-bold text-slate-300">
+                  <span className="relative z-10 mt-1 pt-2 border-t border-slate-800/80 w-full text-xs font-bold text-slate-300">
                     {copy.matrix.enterDoorBtn} →
                   </span>
                 </button>
@@ -936,53 +931,52 @@ export const BrainChamberOverlay: React.FC<BrainChamberOverlayProps> = ({
                 {copy.detour.chooseRule}
               </p>
 
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                {/* Door 1: Warm Harmonic Electric-Cobalt Door (Synapse-Crown & Compass-Eye Crest) */}
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-5 items-end">
+                {/* Door 1: Warm Harmonic Electric-Cobalt Door (Main Engine III — BRAIN) */}
                 <button
                   type="button"
                   onClick={handleWarmDetourReturn}
-                  className="text-left rounded-2xl p-5 border-2 border-cyan-400/80 hover:border-cyan-200 bg-gradient-to-b from-cyan-950/80 to-[#0C1D3A] hover:-translate-y-0.5 transition-all cursor-pointer shadow-[0_0_26px_rgba(34,211,238,0.24)] flex flex-col gap-3"
+                  className="sanctum-engine-door engine-brain w-full text-center gap-3 cursor-pointer"
+                  style={calmLights ? { animation: "none" } : undefined}
                 >
-                  <div className="flex items-center gap-3.5">
-                    <SanctumEngineDoorway
-                      id="brain"
-                      lit={true}
-                      unlocked={false}
-                      calmLights={calmLights}
-                      width={58}
-                    />
-                    <div className="min-w-0">
-                      <p className="font-display text-base sm:text-lg font-extrabold text-cyan-100 leading-snug">
-                        {copy.detour.warmDoorTitle}
-                      </p>
-                      <p className="text-xs text-slate-200/90 mt-1 leading-relaxed">
-                        {copy.detour.warmDoorSub}
-                      </p>
-                    </div>
+                  <div className="relative z-10 flex items-center justify-center">
+                    <SanctumEngineIcon id="brain" lit={true} unlocked={false} />
                   </div>
-                  <span className="mt-auto pt-2.5 border-t border-cyan-800/70 text-xs font-extrabold text-cyan-300">
+                  <div className="relative z-10 min-w-0">
+                    <p className="font-display text-base sm:text-lg font-extrabold text-cyan-100 leading-snug">
+                      {copy.detour.warmDoorTitle}
+                    </p>
+                    <p className="text-xs text-slate-200/90 mt-1 leading-relaxed">
+                      {copy.detour.warmDoorSub}
+                    </p>
+                  </div>
+                  <span className="relative z-10 mt-1 pt-2.5 border-t border-cyan-800/70 w-full text-xs font-extrabold text-cyan-300">
                     {copy.detour.warmDoorCta} →
                   </span>
                 </button>
 
-                {/* Door 2: Cold Discordant Slate Door (Fractured Hybrid Crest) */}
+                {/* Door 2: Cold Discordant Detour Door (Route A Rift in Shack / Route B Shaft at Fence) */}
                 <button
                   type="button"
                   onClick={handleColdDetourLoop}
-                  className="text-left rounded-2xl p-5 border-2 border-slate-600/80 hover:border-slate-400 bg-[#101829] hover:bg-[#162035] transition-all cursor-pointer flex flex-col gap-3"
+                  className={`sanctum-decoy-door ${
+                    stage === "DETOUR_SHACK"
+                      ? "sanctum-decoy-rift"
+                      : "sanctum-decoy-shaft"
+                  } w-full text-center gap-3 cursor-pointer`}
                 >
-                  <div className="flex items-center gap-3.5">
-                    <FracturedHybridCrestSvg size={50} />
-                    <div className="min-w-0">
-                      <p className="font-display text-base sm:text-lg font-extrabold text-slate-200 leading-snug">
-                        {copy.detour.coldDoorTitle}
-                      </p>
-                      <p className="text-xs text-slate-400 mt-1 leading-relaxed">
-                        {copy.detour.coldDoorSub}
-                      </p>
-                    </div>
+                  <SanctumDecoyIcon
+                    variant={stage === "DETOUR_SHACK" ? "rift" : "shaft"}
+                  />
+                  <div className="relative z-10 min-w-0">
+                    <p className="font-display text-base sm:text-lg font-extrabold text-slate-200 leading-snug">
+                      {copy.detour.coldDoorTitle}
+                    </p>
+                    <p className="text-xs text-slate-400 mt-1 leading-relaxed">
+                      {copy.detour.coldDoorSub}
+                    </p>
                   </div>
-                  <span className="mt-auto pt-2.5 border-t border-slate-800 text-xs font-bold text-slate-400">
+                  <span className="relative z-10 mt-1 pt-2.5 border-t border-slate-800/80 w-full text-xs font-bold text-slate-400">
                     {copy.detour.coldDoorCta} →
                   </span>
                 </button>

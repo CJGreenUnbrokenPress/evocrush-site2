@@ -4,6 +4,7 @@ import {
   Box,
   ChevronDown,
   ChevronUp,
+  Flame,
   KeyRound,
   Trophy,
   Volume2,
@@ -35,8 +36,8 @@ import {
 import { LabCrystalStar, LabCrystalStars } from "./components/LabCrystalStars";
 import { TitleLaunchScreen } from "./components/TitleLaunchScreen";
 import {
+  SANCTUM_ENGINE_CLASS,
   SANCTUM_ENGINE_PALETTE,
-  SanctumEngineDoorway,
   SanctumEngineIcon,
 } from "./components/SanctumEnginePrimitives";
 import {
@@ -1646,8 +1647,14 @@ export default function App() {
                     <p className="text-[11px] font-semibold uppercase tracking-wider text-slate-400">
                       Streak
                     </p>
-                    <p className="text-lg sm:text-xl font-extrabold font-mono tabular-nums text-emerald-300 mt-0.5">
-                      {streak >= 2 ? `🔥 ${streak}` : streak}
+                    <p className="text-lg sm:text-xl font-extrabold font-mono tabular-nums text-emerald-300 mt-0.5 inline-flex items-center justify-center gap-1">
+                      {streak >= 2 && (
+                        <Flame
+                          className="w-4 h-4 text-amber-400 fill-amber-400/30 shrink-0"
+                          aria-hidden="true"
+                        />
+                      )}
+                      {streak}
                     </p>
                   </div>
 
@@ -1853,7 +1860,7 @@ export default function App() {
                 </button>
               </div>
 
-              <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-5 items-stretch">
                 {DOOR_ENGINES.map((door) => {
                   const palette = SANCTUM_ENGINE_PALETTE[door.id];
                   return (
@@ -1861,42 +1868,28 @@ export default function App() {
                       key={door.id}
                       type="button"
                       onClick={() => setStarlightOverlayView("DRIVE_IN")}
-                      className="evo-game-btn group relative flex flex-col items-center text-center rounded-2xl bg-gradient-to-b from-[#161925] to-[#0B0D13] border p-4 cursor-pointer overflow-hidden"
-                      style={{
-                        borderColor: `${palette.core}77`,
-                        boxShadow: `0 12px 28px rgba(0, 0, 0, 0.55), 0 0 24px ${palette.core}2e`,
-                      }}
+                      className={`sanctum-engine-door ${SANCTUM_ENGINE_CLASS[door.id]} group w-full text-center gap-2.5`}
                     >
-                      <div
-                        className="pointer-events-none absolute inset-x-0 top-0 h-[2px]"
-                        style={{
-                          background: `linear-gradient(90deg, transparent, ${palette.glow}, transparent)`,
-                        }}
-                        aria-hidden="true"
-                      />
                       <span
-                        className="text-[10px] font-mono font-extrabold uppercase tracking-[0.18em] mb-2"
+                        className="relative z-10 text-[10px] font-mono font-extrabold uppercase tracking-[0.18em]"
                         style={{ color: palette.glow }}
                       >
-                        Engine {door.roman} · {door.subLabel.split("•")[1]?.trim() || door.title}
+                        Engine {door.roman} ·{" "}
+                        {door.subLabel.split("•")[1]?.trim() || door.title}
                       </span>
 
-                      <div className="my-1 transition-transform duration-200 group-hover:scale-[1.04]">
-                        <SanctumEngineDoorway
-                          id={door.id}
-                          lit={true}
-                          width={94}
-                        />
+                      <div className="relative z-10 my-1">
+                        <SanctumEngineIcon id={door.id} lit={true} />
                       </div>
 
-                      <h3 className="font-display text-base font-black text-white tracking-tight mt-2">
+                      <h3 className="relative z-10 font-display text-base font-black text-white tracking-tight">
                         {door.title}
                       </h3>
-                      <p className="text-xs text-slate-300 mt-0.5">
+                      <p className="relative z-10 text-xs text-slate-300">
                         {door.domain}
                       </p>
                       <span
-                        className="mt-3 inline-flex items-center gap-1.5 text-[11px] font-extrabold uppercase tracking-wider"
+                        className="relative z-10 mt-1.5 inline-flex items-center gap-1.5 text-[11px] font-extrabold uppercase tracking-wider"
                         style={{ color: palette.glow }}
                       >
                         Enter Sanctum Portal →

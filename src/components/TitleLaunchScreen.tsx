@@ -19,8 +19,9 @@ import {
 import { ensureAudio, sfxCheer, sfxInvalid, sfxSelect } from "../utils/soundEngine";
 import { CandyIcon } from "./CandyIcon";
 import {
+  SANCTUM_ENGINE_CLASS,
   SANCTUM_ENGINE_PALETTE,
-  SanctumEngineDoorway,
+  SanctumEngineIcon,
   SanctumEngineMedallion,
   SanctumHudShardStrip,
 } from "./SanctumEnginePrimitives";
@@ -309,7 +310,7 @@ export const TitleLaunchScreen: React.FC<TitleLaunchScreenProps> = ({
           </div>
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-5 items-stretch">
           {DOOR_ENGINES.map((door) => {
             const isUnlocked = Boolean(unlockedDoors[door.id]);
             const palette = SANCTUM_ENGINE_PALETTE[door.id];
@@ -319,27 +320,24 @@ export const TitleLaunchScreen: React.FC<TitleLaunchScreenProps> = ({
                 key={door.id}
                 type="button"
                 onClick={() => openDoorModal(door)}
-                className={`sanctum-door-card sanctum-door-lit sanctum-door-${door.id} group relative w-full text-center rounded-2xl border-2 p-4 sm:p-5 flex flex-col items-center gap-3 cursor-pointer focus-visible:outline-2 focus-visible:outline-amber-400`}
+                className={`sanctum-engine-door ${SANCTUM_ENGINE_CLASS[door.id]} group w-full text-center gap-3 focus-visible:outline-2 focus-visible:outline-amber-400`}
                 style={
                   isUnlocked
                     ? {
                         borderColor: "#34D399",
-                        boxShadow: `inset 0 1px 0 rgba(255,255,255,0.16), 0 0 28px rgba(52, 211, 153, 0.24), 0 16px 36px -12px ${palette.core}66`,
                       }
                     : undefined
                 }
               >
-                {/* Tall Arched Obsidian Sanctum Doorway with Breathing Radial Aura */}
-                <div className="pt-1 transition-transform duration-200 group-hover:scale-[1.04]">
-                  <SanctumEngineDoorway
+                <div className="relative z-10 flex items-center justify-center pt-1">
+                  <SanctumEngineIcon
                     id={door.id}
                     lit={true}
                     unlocked={isUnlocked}
-                    width={114}
                   />
                 </div>
 
-                <div className="w-full flex flex-col items-center gap-0.5">
+                <div className="relative z-10 w-full flex flex-col items-center gap-0.5">
                   <span
                     className="text-[11px] font-bold tracking-wider uppercase"
                     style={{ color: palette.glow }}
@@ -362,7 +360,7 @@ export const TitleLaunchScreen: React.FC<TitleLaunchScreenProps> = ({
                   </p>
                 </div>
 
-                <div className="w-full pt-2.5 border-t border-slate-800/90 flex items-center justify-center gap-1.5 text-xs font-bold">
+                <div className="relative z-10 w-full pt-2.5 border-t border-slate-800/80 flex items-center justify-center gap-1.5 text-xs font-bold">
                   {isUnlocked ? (
                     <span className="inline-flex items-center gap-1 text-emerald-300">
                       <Unlock className="w-3.5 h-3.5" />
