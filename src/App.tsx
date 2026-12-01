@@ -33,6 +33,7 @@ import {
   SeededVideoFrame,
 } from "./components/ScienceLabView";
 import { TitleLaunchScreen } from "./components/TitleLaunchScreen";
+import { SanctumEngineIcon } from "./components/SanctumEnginePrimitives";
 import {
   StarlightOverlayView,
   StarlightQuestOverlay,
@@ -1537,9 +1538,14 @@ export default function App() {
                 <button
                   type="button"
                   onClick={() => setStarlightOverlayView("DRIVE_IN")}
-                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#131B33] hover:bg-indigo-950/80 border border-indigo-400/50 text-indigo-200 hover:text-white text-xs font-semibold transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#0B0D13] hover:bg-[#161925] border border-[#2A3042] hover:border-amber-400/70 text-slate-100 hover:text-white text-xs font-semibold transition-colors whitespace-nowrap shrink-0 cursor-pointer"
                 >
-                  🎬 Starlight Drive-In / Doors
+                  <span className="inline-flex items-center gap-0.5" aria-hidden="true">
+                    <SanctumEngineIcon id="heart" size={14} lit={true} />
+                    <SanctumEngineIcon id="hand" size={14} lit={true} />
+                    <SanctumEngineIcon id="brain" size={14} lit={true} />
+                  </span>
+                  Starlight Drive-In / Doors
                 </button>
               </div>
             </div>
@@ -1858,9 +1864,14 @@ export default function App() {
             <button
               type="button"
               onClick={() => setStarlightOverlayView("DRIVE_IN")}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#131B33] hover:bg-indigo-950/80 border border-indigo-400/45 text-amber-200 hover:text-white text-xs font-semibold transition-colors whitespace-nowrap cursor-pointer"
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#0B0D13] hover:bg-[#161925] border border-[#2A3042] hover:border-amber-400/70 text-amber-200 hover:text-white text-xs font-semibold transition-colors whitespace-nowrap cursor-pointer"
             >
-              🎬 Starlight Drive-In / Doors
+              <span className="inline-flex items-center gap-0.5" aria-hidden="true">
+                <SanctumEngineIcon id="heart" size={14} lit={true} />
+                <SanctumEngineIcon id="hand" size={14} lit={true} />
+                <SanctumEngineIcon id="brain" size={14} lit={true} />
+              </span>
+              Starlight Drive-In / Doors
             </button>
           </div>
         </div>

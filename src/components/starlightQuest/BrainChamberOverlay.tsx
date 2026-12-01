@@ -37,6 +37,11 @@ import {
   TransmitterBlindsDetourCanvas,
 } from "./BrainChamberMedia";
 import { BrassLabRingTower } from "./BrassLabRingTower";
+import {
+  SanctumEngineDoorway,
+  SanctumEngineIcon,
+  SanctumEngineMedallion,
+} from "../SanctumEnginePrimitives";
 
 interface BrainChamberOverlayProps {
   lang: QuestLang;
@@ -291,13 +296,16 @@ export const BrainChamberOverlay: React.FC<BrainChamberOverlayProps> = ({
               <ArrowLeft className="w-3.5 h-3.5" />
               {copy.header.backToDriveIn}
             </button>
-            <div className="min-w-0 hidden sm:block">
-              <h2 className="font-display text-sm sm:text-base font-extrabold text-cyan-300 truncate">
-                🧠 {copy.header.chamberTitle}
-              </h2>
-              <p className="text-[11px] text-slate-400 truncate">
-                {copy.header.chamberSubtitle}
-              </p>
+            <div className="min-w-0 hidden sm:flex items-center gap-2.5">
+              <SanctumEngineIcon id="brain" size={26} lit={true} unlocked={Boolean(mintedShard)} />
+              <div className="min-w-0">
+                <h2 className="font-display text-sm sm:text-base font-extrabold text-cyan-300 truncate">
+                  {copy.header.chamberTitle}
+                </h2>
+                <p className="text-[11px] text-slate-400 truncate">
+                  {copy.header.chamberSubtitle}
+                </p>
+              </div>
             </div>
           </div>
 
@@ -308,9 +316,9 @@ export const BrainChamberOverlay: React.FC<BrainChamberOverlayProps> = ({
               <button
                 type="button"
                 onClick={() => setStage("RELIQUARY")}
-                className="inline-flex items-center gap-1.5 min-h-[38px] px-3 py-1.5 rounded-lg bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-400/70 text-emerald-200 text-xs font-bold transition-colors cursor-pointer whitespace-nowrap"
+                className="inline-flex items-center gap-1.5 min-h-[38px] px-3 py-1.5 rounded-lg bg-[#082F49]/90 hover:bg-[#082F49] border border-[#22D3EE]/80 text-[#CFFAFE] text-xs font-bold transition-colors cursor-pointer whitespace-nowrap shadow-[0_0_16px_rgba(2,132,199,0.38)]"
               >
-                <Sparkles className="w-3.5 h-3.5" />
+                <SanctumEngineIcon id="brain" size={16} lit={true} unlocked={true} />
                 {copy.header.viewReliquary}
               </button>
             )}
@@ -806,7 +814,13 @@ export const BrainChamberOverlay: React.FC<BrainChamberOverlayProps> = ({
                   }`}
                 >
                   <div className="flex items-center gap-3">
-                    <SynapseCrownCrestSvg size={46} />
+                    <SanctumEngineDoorway
+                      id="brain"
+                      lit={isMatrixAttuned}
+                      unlocked={Boolean(mintedShard)}
+                      calmLights={calmLights}
+                      width={52}
+                    />
                     <div className="min-w-0">
                       <p
                         className={`text-[10px] font-mono font-extrabold uppercase tracking-wider ${
@@ -930,7 +944,13 @@ export const BrainChamberOverlay: React.FC<BrainChamberOverlayProps> = ({
                   className="text-left rounded-2xl p-5 border-2 border-cyan-400/80 hover:border-cyan-200 bg-gradient-to-b from-cyan-950/80 to-[#0C1D3A] hover:-translate-y-0.5 transition-all cursor-pointer shadow-[0_0_26px_rgba(34,211,238,0.24)] flex flex-col gap-3"
                 >
                   <div className="flex items-center gap-3.5">
-                    <SynapseCrownCrestSvg size={50} />
+                    <SanctumEngineDoorway
+                      id="brain"
+                      lit={true}
+                      unlocked={false}
+                      calmLights={calmLights}
+                      width={58}
+                    />
                     <div className="min-w-0">
                       <p className="font-display text-base sm:text-lg font-extrabold text-cyan-100 leading-snug">
                         {copy.detour.warmDoorTitle}
@@ -977,12 +997,26 @@ export const BrainChamberOverlay: React.FC<BrainChamberOverlayProps> = ({
       {/* ================================================================= */}
       {stage === "RELIQUARY" && (
         <div className="max-w-4xl w-full mx-auto px-4 sm:px-6 py-8 flex flex-col gap-5">
-          <div className="rounded-3xl bg-gradient-to-b from-[#0E2242] via-[#0B1730] to-[#081022] border-2 border-cyan-400/75 p-6 sm:p-8 shadow-[0_0_50px_rgba(34,211,238,0.22)] flex flex-col gap-6">
+          <div
+            className="rounded-3xl border-2 p-6 sm:p-8 flex flex-col gap-6"
+            style={{
+              background:
+                "linear-gradient(180deg, var(--engine-brain-deep, #082F49) 0%, var(--sanctum-stone-mid, #161925) 45%, var(--sanctum-obsidian-bg, #0B0D13) 100%)",
+              borderColor: "var(--engine-brain-glow, #22D3EE)",
+              boxShadow:
+                "0 24px 60px rgba(0,0,0,0.72), 0 0 48px rgba(2,132,199,0.32)",
+            }}
+          >
             {/* Header */}
             <div className="flex flex-wrap items-center gap-4">
-              <SynapseCrownCrestSvg size={64} />
+              <SanctumEngineMedallion
+                id="brain"
+                lit={true}
+                unlocked={true}
+                size={76}
+              />
               <div className="min-w-0 flex-1">
-                <p className="text-xs font-bold uppercase tracking-wider text-cyan-300">
+                <p className="text-xs font-bold uppercase tracking-wider text-[#22D3EE]">
                   {copy.reliquary.kicker}
                 </p>
                 <h2 className="font-display text-2xl sm:text-3xl font-extrabold text-white mt-0.5">
@@ -995,12 +1029,18 @@ export const BrainChamberOverlay: React.FC<BrainChamberOverlayProps> = ({
             </div>
 
             {/* Verified SHA-256 Brain Shard II Token Box */}
-            <div className="rounded-2xl bg-[#050B18] border border-cyan-400/60 p-5 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+            <div
+              className="rounded-2xl border p-5 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4"
+              style={{
+                backgroundColor: "var(--sanctum-obsidian-bg, #0B0D13)",
+                borderColor: "rgba(34, 211, 238, 0.58)",
+              }}
+            >
               <div className="min-w-0">
-                <p className="text-[11px] font-bold uppercase tracking-wider text-cyan-300">
+                <p className="text-[11px] font-bold uppercase tracking-wider text-[#CFFAFE]">
                   {copy.reliquary.shardLabel}
                 </p>
-                <p className="font-mono text-2xl sm:text-3xl font-extrabold tracking-wider text-white mt-1 select-all">
+                <p className="font-mono text-2xl sm:text-3xl font-extrabold tracking-wider text-[#22D3EE] mt-1 select-all">
                   {mintedShard || "BRN2-0000-00000000"}
                 </p>
                 <p className="inline-flex items-center gap-1.5 text-xs font-bold text-emerald-300 mt-2">

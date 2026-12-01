@@ -30,6 +30,12 @@ import {
   UnbrokenAnvilTokenSvg,
   WinterAcornsJarSvg,
 } from "./EngineDoorIcons";
+import {
+  SANCTUM_ENGINE_PALETTE,
+  SanctumEngineDoorway,
+  SanctumHudShardStrip,
+  SanctumShardBadge,
+} from "../SanctumEnginePrimitives";
 import { BrainChamberOverlay } from "./BrainChamberOverlay";
 import { HandChamberOverlay } from "./HandChamberOverlay";
 import { HeartChamberOverlay } from "./HeartChamberOverlay";
@@ -482,31 +488,27 @@ export const StarlightQuestOverlay: React.FC<StarlightQuestOverlayProps> = ({
                   {curtainCopy.portalDesc}
                 </p>
 
-                {/* Three Engine Status Sockets: [ ❤ Heart ] [ 🛠 Hand ] [ 🧠 Brain ] */}
-                <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 pt-0.5 text-xs font-mono">
+                {/* Three Engine Status Sockets: Canonical Sanctum Badges */}
+                <div className="flex flex-wrap items-center gap-2 pt-1">
                   {DOOR_ORDER.map((id) => {
-                    const isLit = Boolean(questState.unlockedDoors[id]);
-                    const iconEmoji =
-                      id === "heart" ? "❤" : id === "hand" ? "🛠" : "🧠";
+                    const hasChamberShard =
+                      (id === "heart" && Boolean(questState.heartShard)) ||
+                      (id === "hand" && Boolean(questState.handShard)) ||
+                      (id === "brain" && Boolean(questState.brainShard));
+                    const isLit = Boolean(questState.unlockedDoors[id] || hasChamberShard);
                     const label = curtainDoorsCopy[id].accentLabel;
                     return (
-                      <span
+                      <SanctumShardBadge
                         key={id}
-                        className={`inline-flex items-center gap-1.5 ${
+                        id={id}
+                        label={label}
+                        statusText={
                           isLit
-                            ? "text-emerald-300 font-bold"
-                            : "text-slate-300 font-medium"
-                        }`}
-                      >
-                        <span>
-                          [ {iconEmoji} {label} ]
-                        </span>
-                        <span className="text-[11px] font-sans opacity-80">
-                          {isLit
                             ? curtainCopy.socketOpen
-                            : curtainCopy.socketSealed}
-                        </span>
-                      </span>
+                            : curtainCopy.socketSealed
+                        }
+                        unlocked={isLit}
+                      />
                     );
                   })}
                 </div>
@@ -630,6 +632,19 @@ export const StarlightQuestOverlay: React.FC<StarlightQuestOverlayProps> = ({
               </div>
 
               <div className="flex flex-wrap items-center gap-2">
+                <SanctumHudShardStrip
+                  heartUnlocked={Boolean(
+                    questState.unlockedDoors.heart || questState.heartShard
+                  )}
+                  handUnlocked={Boolean(
+                    questState.unlockedDoors.hand || questState.handShard
+                  )}
+                  brainUnlocked={Boolean(
+                    questState.unlockedDoors.brain || questState.brainShard
+                  )}
+                  iconSize={16}
+                />
+
                 {LangSwitch}
 
                 <button
@@ -838,27 +853,13 @@ export const StarlightQuestOverlay: React.FC<StarlightQuestOverlayProps> = ({
                 {DOOR_ORDER.map((doorId) => {
                   const doorCopy = copy.doors[doorId];
                   const isVerified = Boolean(questState.unlockedDoors[doorId]);
-                  const isBayLit = questState.ducksSolved || isVerified;
-
-                  const trimStyle =
-                    doorId === "heart"
-                      ? isBayLit
-                        ? "border-rose-500/80 hover:border-rose-400 shadow-[0_0_26px_rgba(244,63,94,0.18)]"
-                        : "border-slate-800"
-                      : doorId === "hand"
-                      ? isBayLit
-                        ? "border-amber-500/80 hover:border-amber-300 shadow-[0_0_26px_rgba(245,158,11,0.18)]"
-                        : "border-slate-800"
-                      : isBayLit
-                      ? "border-teal-400/80 hover:border-cyan-300 shadow-[0_0_26px_rgba(20,184,166,0.18)]"
-                      : "border-slate-800";
-
-                  const trimLabelColor =
-                    doorId === "heart"
-                      ? "text-rose-300"
-                      : doorId === "hand"
-                      ? "text-amber-300"
-                      : "text-teal-300";
+                  const hasChamberShard =
+                    (doorId === "heart" && Boolean(questState.heartShard)) ||
+                    (doorId === "hand" && Boolean(questState.handShard)) ||
+                    (doorId === "brain" && Boolean(questState.brainShard));
+                  const isDoorUnlocked = isVerified || hasChamberShard;
+                  const isBayLit = questState.ducksSolved || isDoorUnlocked;
+                  const palette = SANCTUM_ENGINE_PALETTE[doorId];
 
                   return (
                     <button
@@ -866,39 +867,49 @@ export const StarlightQuestOverlay: React.FC<StarlightQuestOverlayProps> = ({
                       type="button"
                       disabled={!isBayLit}
                       onClick={() => openAirlock(doorId)}
-                      className={`group text-left rounded-2xl p-5 border-2 transition-all duration-200 flex flex-col gap-3.5 ${
-                        isBayLit
-                          ? `bg-[#121A34] hover:bg-[#172245] cursor-pointer hover:-translate-y-0.5 ${trimStyle} ${
-                              questState.calmLights ? "" : "sq-door-breathe"
-                            }`
-                          : "bg-[#0D1326]/80 border-slate-800 opacity-65 cursor-not-allowed"
-                      }`}
+                      className={`sanctum-door-card sanctum-door-${doorId} ${
+                        isBayLit ? "sanctum-door-lit cursor-pointer" : "opacity-65 cursor-not-allowed"
+                      } ${
+                        isBayLit && !questState.calmLights ? "sq-door-breathe" : ""
+                      } group text-left rounded-2xl p-4 sm:p-5 border-2 flex flex-col items-center gap-3.5`}
+                      style={
+                        isDoorUnlocked
+                          ? {
+                              borderColor: "#34D399",
+                              boxShadow: `inset 0 1px 0 rgba(255,255,255,0.16), 0 0 28px rgba(52, 211, 153, 0.22), 0 16px 36px -12px ${palette.core}66`,
+                            }
+                          : undefined
+                      }
                     >
-                      <div className="flex items-center justify-between gap-3">
-                        <DriveInEngineIcon
+                      {/* Official Obsidian Sanctum Arched Doorway Portal */}
+                      <div className="w-full flex items-center justify-center pt-1 transition-transform duration-200 group-hover:scale-[1.03]">
+                        <SanctumEngineDoorway
                           id={doorId}
                           lit={isBayLit}
-                          verified={isVerified}
-                          size={58}
+                          unlocked={isDoorUnlocked}
+                          calmLights={questState.calmLights}
+                          width={126}
                         />
-                        <div className="min-w-0 flex-1">
-                          <p
-                            className={`text-[11px] font-bold tracking-wide ${
-                              isBayLit ? trimLabelColor : "text-slate-500"
-                            }`}
-                          >
-                            {doorCopy.badgeText}
-                          </p>
-                          <p className="font-display text-lg font-extrabold text-white leading-tight mt-0.5">
-                            {doorCopy.name}
-                          </p>
-                          <p className="text-xs text-slate-400 truncate">
-                            {doorCopy.subtitle}
-                          </p>
-                        </div>
                       </div>
 
-                      <div className="pt-2.5 border-t border-slate-800/90 flex items-center justify-between gap-2 text-xs font-bold">
+                      <div className="w-full text-center flex flex-col gap-0.5">
+                        <p
+                          className="text-[11px] font-bold tracking-wider uppercase"
+                          style={{
+                            color: isBayLit ? palette.glow : "#64748B",
+                          }}
+                        >
+                          {doorCopy.badgeText}
+                        </p>
+                        <p className="font-display text-lg font-extrabold text-white leading-tight">
+                          {doorCopy.name}
+                        </p>
+                        <p className="text-xs text-slate-400 truncate">
+                          {doorCopy.subtitle}
+                        </p>
+                      </div>
+
+                      <div className="w-full pt-2.5 border-t border-slate-800/90 flex items-center justify-center gap-2 text-xs font-bold">
                         {doorId === "heart" && questState.heartShard ? (
                           <span className="inline-flex items-center gap-1.5 text-emerald-300">
                             <Unlock className="w-3.5 h-3.5" />
@@ -926,7 +937,10 @@ export const StarlightQuestOverlay: React.FC<StarlightQuestOverlayProps> = ({
                             {copy.vestibule.doorOpenAction}
                           </span>
                         ) : isBayLit ? (
-                          <span className={`inline-flex items-center gap-1.5 ${trimLabelColor}`}>
+                          <span
+                            className="inline-flex items-center gap-1.5"
+                            style={{ color: palette.glow }}
+                          >
                             <Lock className="w-3.5 h-3.5" />
                             {doorId === "heart"
                               ? lang === "es"
@@ -970,13 +984,15 @@ export const StarlightQuestOverlay: React.FC<StarlightQuestOverlayProps> = ({
           aria-labelledby="sq-airlock-title"
         >
           <div
-            className={`w-full max-w-lg rounded-2xl bg-[#121A34] border-2 p-5 sm:p-6 shadow-2xl animate-pop-in flex flex-col gap-4 ${
-              activeAirlock === "heart"
-                ? "border-rose-500/75"
-                : activeAirlock === "hand"
-                ? "border-amber-500/75"
-                : "border-teal-400/75"
-            }`}
+            className="w-full max-w-lg rounded-2xl border-2 p-5 sm:p-6 shadow-2xl animate-pop-in flex flex-col gap-4"
+            style={{
+              background:
+                "linear-gradient(180deg, var(--sanctum-stone-mid, #161925) 0%, var(--sanctum-obsidian-bg, #0B0D13) 100%)",
+              borderColor: airlockVerifiedNow
+                ? "#34D399"
+                : SANCTUM_ENGINE_PALETTE[activeAirlock].core,
+              boxShadow: `0 24px 60px rgba(0,0,0,0.78), 0 0 38px ${SANCTUM_ENGINE_PALETTE[activeAirlock].core}38`,
+            }}
             onClick={(e) => e.stopPropagation()}
           >
             {/* Header */}
@@ -986,10 +1002,15 @@ export const StarlightQuestOverlay: React.FC<StarlightQuestOverlayProps> = ({
                   id={activeAirlock}
                   lit={true}
                   verified={airlockVerifiedNow}
-                  size={54}
+                  size={56}
                 />
                 <div className="min-w-0">
-                  <p className="text-xs font-semibold text-amber-200/90">
+                  <p
+                    className="text-xs font-bold tracking-wide"
+                    style={{
+                      color: SANCTUM_ENGINE_PALETTE[activeAirlock].glow,
+                    }}
+                  >
                     {copy.airlock.kicker}
                   </p>
                   <h2

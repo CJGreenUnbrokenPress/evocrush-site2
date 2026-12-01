@@ -30,6 +30,10 @@ import { handChamberAudio } from "../../utils/handChamberAudio";
 import { BrassSlidePuzzle } from "./BrassSlidePuzzle";
 import { DriveInEngineIcon } from "./EngineDoorIcons";
 import {
+  SanctumEngineDoorway,
+  SanctumEngineIcon,
+} from "../SanctumEnginePrimitives";
+import {
   CargoCraneCrtCanvas,
   ChefHatDuckSvg,
   ClankerChalkboardSvg,
@@ -304,13 +308,16 @@ export const HandChamberOverlay: React.FC<HandChamberOverlayProps> = ({
               {copy.header.backToDriveIn}
             </button>
 
-            <div className="min-w-0 hidden sm:block">
-              <h2 className="font-display text-sm sm:text-base font-extrabold text-amber-200 truncate">
-                {copy.header.chamberTitle}
-              </h2>
-              <p className="text-[11px] text-slate-400 truncate">
-                {copy.header.chamberSubtitle}
-              </p>
+            <div className="min-w-0 hidden sm:flex items-center gap-2.5">
+              <SanctumEngineIcon id="hand" size={26} lit={true} unlocked={Boolean(mintedShard)} />
+              <div className="min-w-0">
+                <h2 className="font-display text-sm sm:text-base font-extrabold text-amber-200 truncate">
+                  {copy.header.chamberTitle}
+                </h2>
+                <p className="text-[11px] text-slate-400 truncate">
+                  {copy.header.chamberSubtitle}
+                </p>
+              </div>
             </div>
           </div>
 
@@ -321,9 +328,9 @@ export const HandChamberOverlay: React.FC<HandChamberOverlayProps> = ({
               <button
                 type="button"
                 onClick={() => setStage("RELIQUARY")}
-                className="inline-flex items-center gap-1.5 min-h-[38px] px-3 py-1.5 rounded-lg bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-400/60 text-emerald-200 text-xs font-bold cursor-pointer whitespace-nowrap"
+                className="inline-flex items-center gap-1.5 min-h-[38px] px-3 py-1.5 rounded-lg bg-[#451A03]/85 hover:bg-[#451A03] border border-[#FBBF24]/80 text-[#FEF3C7] text-xs font-bold cursor-pointer whitespace-nowrap shadow-[0_0_16px_rgba(217,119,6,0.35)]"
               >
-                <Sparkles className="w-3.5 h-3.5" />
+                <SanctumEngineIcon id="hand" size={16} lit={true} unlocked={true} />
                 {copy.header.viewReliquary}
               </button>
             )}
@@ -876,11 +883,12 @@ export const HandChamberOverlay: React.FC<HandChamberOverlayProps> = ({
                   }`}
                 >
                   <div className="flex items-center gap-3">
-                    <DriveInEngineIcon
+                    <SanctumEngineDoorway
                       id="hand"
                       lit={isLivingEquilibrium}
-                      verified={Boolean(mintedShard)}
-                      size={50}
+                      unlocked={Boolean(mintedShard)}
+                      calmLights={calmLights}
+                      width={52}
                     />
                     <div className="min-w-0">
                       <p
@@ -1015,11 +1023,12 @@ export const HandChamberOverlay: React.FC<HandChamberOverlayProps> = ({
                 }`}
               >
                 <div className="flex items-center gap-3.5">
-                  <DriveInEngineIcon
+                  <SanctumEngineDoorway
                     id="hand"
                     lit={true}
-                    verified={false}
-                    size={56}
+                    unlocked={false}
+                    calmLights={calmLights}
+                    width={58}
                   />
                   <div>
                     <p className="font-display text-lg font-extrabold text-white leading-tight">
@@ -1066,12 +1075,21 @@ export const HandChamberOverlay: React.FC<HandChamberOverlayProps> = ({
       {/* ================================================================= */}
       {stage === "RELIQUARY" && (
         <div className="max-w-3xl w-full mx-auto px-4 sm:px-6 py-7 sm:py-10 flex flex-col gap-5 animate-pop-in">
-          <div className="rounded-3xl bg-gradient-to-b from-[#24190c] via-[#18120b] to-[#100c08] border-2 border-amber-400/75 p-6 sm:p-8 shadow-[0_24px_60px_rgba(0,0,0,0.6)] flex flex-col items-center text-center gap-4">
+          <div
+            className="rounded-3xl border-2 p-6 sm:p-8 flex flex-col items-center text-center gap-4"
+            style={{
+              background:
+                "linear-gradient(180deg, var(--engine-hands-deep, #451A03) 0%, var(--sanctum-stone-mid, #161925) 45%, var(--sanctum-obsidian-bg, #0B0D13) 100%)",
+              borderColor: "var(--engine-hands-glow, #FBBF24)",
+              boxShadow:
+                "0 24px 60px rgba(0,0,0,0.72), 0 0 44px rgba(217,119,6,0.28)",
+            }}
+          >
             <DriveInEngineIcon
               id="hand"
               lit={true}
               verified={true}
-              size={72}
+              size={76}
             />
 
             <div>
@@ -1087,11 +1105,17 @@ export const HandChamberOverlay: React.FC<HandChamberOverlayProps> = ({
             </div>
 
             {/* Minted SHA-256 Hand Shard II Readout + Copy Button */}
-            <div className="w-full max-w-md rounded-2xl bg-[#0b0805] border border-amber-400/60 p-4 flex flex-col items-center gap-3">
-              <span className="text-[11px] font-semibold text-amber-200/90">
+            <div
+              className="w-full max-w-md rounded-2xl border p-4 flex flex-col items-center gap-3"
+              style={{
+                backgroundColor: "var(--sanctum-obsidian-bg, #0B0D13)",
+                borderColor: "rgba(251, 191, 36, 0.55)",
+              }}
+            >
+              <span className="text-[11px] font-semibold text-[#FEF3C7]">
                 {copy.reliquary.shardLabel}
               </span>
-              <code className="font-mono tabular-nums text-xl sm:text-2xl font-extrabold tracking-wider text-amber-300 select-all">
+              <code className="font-mono tabular-nums text-xl sm:text-2xl font-extrabold tracking-wider text-[#FBBF24] select-all">
                 {mintedShard || "HND2-0000-00000000"}
               </code>
               <button

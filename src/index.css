@@ -272,3 +272,159 @@
     transform: none !important;
   }
 }
+
+/* ========================================================================= */
+/* UNBROKEN PRESS 4-SITE THREE-ENGINE SANCTUM DESIGN TOKENS & PORTAL SYSTEM  */
+/* ========================================================================= */
+
+:root {
+  /* Obsidian Sanctum Stone & Frame */
+  --sanctum-obsidian-bg: #0B0D13;
+  --sanctum-stone-mid: #161925;
+  --sanctum-stone-bevel: #2A3042;
+
+  /* Engine I: HEART (Crimson Pulse & Ember) */
+  --engine-heart-core: #E11D48;
+  --engine-heart-glow: #FB7185;
+  --engine-heart-deep: #4C0519;
+
+  /* Engine II: HANDS (Forged Amber-Brass & Gold) */
+  --engine-hands-core: #D97706;
+  --engine-hands-glow: #FBBF24;
+  --engine-hands-deep: #451A03;
+
+  /* Engine III: BRAIN (Electric Cobalt-Teal & Cyan) */
+  --engine-brain-core: #0284C7;
+  --engine-brain-glow: #22D3EE;
+  --engine-brain-deep: #082F49;
+}
+
+.sanctum-icon {
+  display: inline-block;
+  flex-shrink: 0;
+  transition: filter 180ms ease, transform 180ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.sanctum-icon-heart {
+  color: var(--engine-heart-glow);
+}
+
+.sanctum-icon-hands {
+  color: var(--engine-hands-glow);
+}
+
+.sanctum-icon-brain {
+  color: var(--engine-brain-glow);
+}
+
+/* Unified Obsidian Sanctum Doorway Card */
+.sanctum-door-card {
+  background: linear-gradient(
+    180deg,
+    var(--sanctum-stone-mid) 0%,
+    var(--sanctum-obsidian-bg) 100%
+  );
+  border-color: var(--sanctum-stone-bevel);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.08),
+    0 16px 36px -14px rgba(0, 0, 0, 0.8);
+  transition:
+    transform 160ms cubic-bezier(0.22, 1, 0.36, 1),
+    border-color 180ms ease,
+    box-shadow 180ms ease,
+    filter 180ms ease;
+}
+
+.sanctum-door-card:not(:disabled):hover {
+  transform: translateY(-2.5px);
+}
+
+.sanctum-door-card:not(:disabled):active {
+  transform: translateY(0.5px) scale(0.99);
+}
+
+.sanctum-door-heart {
+  --door-core: var(--engine-heart-core);
+  --door-glow: var(--engine-heart-glow);
+  --door-deep: var(--engine-heart-deep);
+}
+
+.sanctum-door-hand {
+  --door-core: var(--engine-hands-core);
+  --door-glow: var(--engine-hands-glow);
+  --door-deep: var(--engine-hands-deep);
+}
+
+.sanctum-door-brain {
+  --door-core: var(--engine-brain-core);
+  --door-glow: var(--engine-brain-glow);
+  --door-deep: var(--engine-brain-deep);
+}
+
+.sanctum-door-lit.sanctum-door-heart {
+  border-color: rgba(225, 29, 72, 0.72);
+  box-shadow:
+    inset 0 1px 0 rgba(251, 113, 133, 0.24),
+    0 14px 34px -10px rgba(225, 29, 72, 0.32);
+}
+
+.sanctum-door-lit.sanctum-door-heart:not(:disabled):hover {
+  border-color: var(--engine-heart-glow);
+  box-shadow:
+    inset 0 1px 0 rgba(251, 113, 133, 0.38),
+    0 18px 42px -10px rgba(225, 29, 72, 0.48);
+}
+
+.sanctum-door-lit.sanctum-door-hand {
+  border-color: rgba(217, 119, 6, 0.75);
+  box-shadow:
+    inset 0 1px 0 rgba(251, 191, 36, 0.24),
+    0 14px 34px -10px rgba(217, 119, 6, 0.32);
+}
+
+.sanctum-door-lit.sanctum-door-hand:not(:disabled):hover {
+  border-color: var(--engine-hands-glow);
+  box-shadow:
+    inset 0 1px 0 rgba(251, 191, 36, 0.4),
+    0 18px 42px -10px rgba(217, 119, 6, 0.48);
+}
+
+.sanctum-door-lit.sanctum-door-brain {
+  border-color: rgba(2, 132, 199, 0.75);
+  box-shadow:
+    inset 0 1px 0 rgba(34, 211, 238, 0.24),
+    0 14px 34px -10px rgba(2, 132, 199, 0.34);
+}
+
+.sanctum-door-lit.sanctum-door-brain:not(:disabled):hover {
+  border-color: var(--engine-brain-glow);
+  box-shadow:
+    inset 0 1px 0 rgba(34, 211, 238, 0.42),
+    0 18px 42px -10px rgba(34, 211, 238, 0.48);
+}
+
+@keyframes sanctum-vein-pulse {
+  0%,
+  100% {
+    opacity: 0.76;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+
+.sanctum-vein-glow {
+  animation: sanctum-vein-pulse 2.6s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sanctum-vein-glow {
+    animation: none !important;
+  }
+
+  .sanctum-door-card:not(:disabled):hover,
+  .sanctum-door-card:not(:disabled):active {
+    transform: none !important;
+  }
+}
+

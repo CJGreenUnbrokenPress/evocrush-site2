@@ -1,6 +1,7 @@
 /* Copyright (c) 2026 Unbroken Press LLC. All Rights Reserved. */
 import React, { useEffect, useRef } from "react";
 import { QuestLang } from "../../config/starlightQuestConfig";
+import { SanctumEngineMedallion } from "../SanctumEnginePrimitives";
 
 /* ========================================================================= */
 /* 1. ROOFTOP RADIO BOOTH WINDOW & 0.65 Hz COBALT VACUUM-TUBE CANVAS        */
@@ -875,45 +876,7 @@ export const RadioHeadphoneDuckSvg: React.FC<{ size?: number }> = ({
 
 export const SynapseCrownCrestSvg: React.FC<{ size?: number }> = ({
   size = 44,
-}) => (
-  <svg
-    width={size}
-    height={size}
-    viewBox="0 0 64 64"
-    fill="none"
-    aria-hidden="true"
-  >
-    <circle
-      cx="32"
-      cy="32"
-      r="27"
-      fill="#082F49"
-      stroke="#38BDF8"
-      strokeWidth="2.5"
-    />
-    {/* Synapse Crown arcs */}
-    <path
-      d="M16 26L23 16L32 23L41 16L48 26"
-      stroke="#67E8F9"
-      strokeWidth="2.8"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-    />
-    {/* Compass-Eye center */}
-    <path
-      d="M14 38C20 31 44 31 50 38C44 45 20 45 14 38Z"
-      fill="#0369A1"
-      stroke="#7DD3FC"
-      strokeWidth="2.2"
-    />
-    <circle cx="32" cy="38" r="5" fill="#22D3EE" />
-    <circle cx="32" cy="38" r="2" fill="#082F49" />
-    {/* Synapse nodes */}
-    <circle cx="23" cy="16" r="2.6" fill="#A5F3FC" />
-    <circle cx="32" cy="23" r="2.6" fill="#A5F3FC" />
-    <circle cx="41" cy="16" r="2.6" fill="#A5F3FC" />
-  </svg>
-);
+}) => <SanctumEngineMedallion id="brain" lit={true} size={size} />;
 
 export const FracturedHybridCrestSvg: React.FC<{ size?: number }> = ({
   size = 44,
