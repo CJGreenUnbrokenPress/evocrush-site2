@@ -388,10 +388,10 @@ export const StarlightQuestOverlay: React.FC<StarlightQuestOverlayProps> = ({
       {/* PART A: ENGLISH-ONLY THRESHOLD CURTAIN (ROOT ENTRY)               */}
       {/* ================================================================= */}
       {view === "CURTAIN" && (
-        <div className="min-h-screen w-full flex flex-col items-center justify-between px-4 py-5 sm:px-6 sm:py-7 bg-[radial-gradient(ellipse_at_top,_rgba(30,41,82,0.55)_0%,_rgba(6,9,22,0.98)_70%)]">
+        <div className="min-h-screen w-full flex flex-col items-center justify-between px-4 py-5 sm:px-6 sm:py-7 evo-lab-atmosphere">
           {/* Top Utility Strip */}
           <div className="w-full max-w-4xl flex items-center justify-between gap-3">
-            <span className="text-xs font-semibold text-amber-200/85 truncate">
+            <span className="text-xs font-bold text-amber-200/90 truncate">
               {curtainCopy.eyebrow}
             </span>
             {hasActiveSession && (
@@ -402,7 +402,7 @@ export const StarlightQuestOverlay: React.FC<StarlightQuestOverlayProps> = ({
                     starlightAudio.stopAmbience();
                     onDismissToCurrentView();
                   }}
-                  className="inline-flex items-center gap-1.5 min-h-[36px] px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-600 text-slate-100 text-xs font-semibold cursor-pointer whitespace-nowrap"
+                  className="evo-btn-tactile inline-flex items-center gap-1.5 min-h-[40px] px-3.5 py-1.5 rounded-xl bg-slate-800/90 hover:bg-slate-700 border border-slate-600 text-slate-100 text-xs font-bold cursor-pointer whitespace-nowrap"
                 >
                   <X className="w-3.5 h-3.5" />
                   {curtainCopy.returnToGame}
@@ -414,29 +414,29 @@ export const StarlightQuestOverlay: React.FC<StarlightQuestOverlayProps> = ({
           {/* Center Layout: 75% Visual Weight Primary PLAY NOW + Compact Secondary Quest Portal */}
           <div className="w-full max-w-4xl my-auto py-5 flex flex-col gap-5">
             {/* PRIMARY ACTION (~75% VISUAL WEIGHT): ZERO-FRICTION CLASSROOM LAUNCH */}
-            <div className="w-full rounded-3xl bg-gradient-to-b from-[#162344] via-[#111B36] to-[#0D1529] border-2 border-amber-400/55 px-6 py-7 sm:px-10 sm:py-9 text-center shadow-[0_24px_65px_rgba(0,0,0,0.55)] flex flex-col items-center gap-4">
+            <div className="w-full evo-panel rounded-3xl border-2 border-amber-400/55 px-6 py-7 sm:px-10 sm:py-9 text-center shadow-[0_28px_75px_rgba(0,0,0,0.65),0_0_55px_rgba(245,158,11,0.14)] flex flex-col items-center gap-4">
               <div
-                className="flex items-center justify-center gap-3 sm:gap-5"
+                className="flex items-center justify-center gap-3 sm:gap-5 animate-float-gentle"
                 aria-hidden="true"
               >
-                <CandyIcon vocabId={0} size={48} />
-                <CandyIcon vocabId={2} size={56} />
-                <CandyIcon vocabId={6} size={48} />
-                <CandyIcon vocabId={9} size={48} />
+                <CandyIcon vocabId={0} size={50} />
+                <CandyIcon vocabId={2} size={58} />
+                <CandyIcon vocabId={6} size={50} />
+                <CandyIcon vocabId={9} size={50} />
               </div>
 
               <div className="max-w-2xl">
                 <h1
-                  className="font-display text-3xl sm:text-5xl font-extrabold tracking-tight text-white leading-[1.06]"
+                  className="font-display text-3xl sm:text-5xl font-black tracking-tight text-white leading-[1.05] drop-shadow-sm"
                   style={{ textWrap: "balance" }}
                 >
                   {curtainCopy.title}
                 </h1>
-                <p className="mt-2 text-sm sm:text-base text-slate-200/90 leading-relaxed">
+                <p className="mt-2.5 text-sm sm:text-base text-slate-200/90 leading-relaxed">
                   {curtainCopy.subtitle}
                 </p>
                 {(masteredCount > 0 || bestScore > 0) && (
-                  <p className="mt-2 text-xs font-mono tabular-nums text-amber-200/90">
+                  <p className="mt-2 text-xs font-mono font-bold tabular-nums text-amber-200/95">
                     {masteredCount > 0 && (
                       <span className="text-emerald-300">
                         {curtainCopy.statsMastered(masteredCount)}
@@ -456,12 +456,12 @@ export const StarlightQuestOverlay: React.FC<StarlightQuestOverlayProps> = ({
                 )}
               </div>
 
-              {/* GIANT GLOWING PLAY NOW BUTTON */}
-              <div className="w-full max-w-2xl pt-1 flex flex-col items-center gap-2.5">
+              {/* GIANT GLOWING 3D-BEVELED PLAY NOW BUTTON */}
+              <div className="w-full max-w-2xl pt-1.5 flex flex-col items-center gap-3">
                 <button
                   type="button"
                   onClick={handleLaunchGame}
-                  className="w-full min-h-[68px] sm:min-h-[76px] px-6 sm:px-10 py-4 rounded-2xl bg-gradient-to-b from-amber-300 via-amber-400 to-amber-500 hover:from-amber-200 hover:via-amber-300 hover:to-amber-400 active:scale-[0.985] text-slate-950 font-display text-lg sm:text-2xl font-extrabold tracking-wide shadow-[0_10px_38px_rgba(245,158,11,0.45)] border-2 border-amber-100/90 transition-all duration-150 cursor-pointer flex items-center justify-center gap-3 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-300"
+                  className="evo-btn-amber evo-cta-sheen w-full min-h-[70px] sm:min-h-[78px] px-6 sm:px-10 py-4 rounded-2xl text-slate-950 font-display text-lg sm:text-2xl font-black tracking-wide cursor-pointer flex items-center justify-center gap-3 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-300"
                 >
                   <Play className="w-6 h-6 sm:w-7 sm:h-7 fill-slate-950 text-slate-950 shrink-0" />
                   <span>{curtainCopy.playPrimary}</span>
@@ -473,7 +473,7 @@ export const StarlightQuestOverlay: React.FC<StarlightQuestOverlayProps> = ({
             </div>
 
             {/* SECONDARY QUEST PORTAL (~25% WEIGHT): STARLIGHT LAB DRIVE-IN */}
-            <div className="w-full rounded-2xl bg-[#10172D]/95 border border-indigo-400/35 px-5 py-4 sm:px-6 sm:py-5 flex flex-col lg:flex-row items-start lg:items-center justify-between gap-4">
+            <div className="w-full evo-panel rounded-2xl border border-indigo-400/40 px-5 py-4 sm:px-6 sm:py-5 flex flex-col lg:flex-row items-start lg:items-center justify-between gap-4">
               <div className="flex flex-col gap-2 min-w-0 flex-1">
                 <h2 className="font-display text-sm sm:text-base font-extrabold tracking-wide text-amber-200 leading-snug">
                   {curtainCopy.portalTitle}
@@ -516,7 +516,7 @@ export const StarlightQuestOverlay: React.FC<StarlightQuestOverlayProps> = ({
                 <button
                   type="button"
                   onClick={() => setView("DRIVE_IN")}
-                  className="flex-1 lg:flex-initial min-h-[46px] px-5 py-2.5 rounded-xl bg-indigo-500/25 hover:bg-indigo-500/35 border border-indigo-300/60 text-indigo-100 text-xs sm:text-sm font-bold transition-colors cursor-pointer whitespace-nowrap"
+                  className="evo-btn-tactile flex-1 lg:flex-initial min-h-[46px] px-5 py-2.5 rounded-xl bg-indigo-500/25 hover:bg-indigo-500/40 border border-indigo-300/65 text-indigo-100 text-xs sm:text-sm font-extrabold cursor-pointer whitespace-nowrap shadow-[0_0_20px_rgba(99,102,241,0.18)]"
                 >
                   {curtainCopy.portalCta}
                 </button>
@@ -524,7 +524,7 @@ export const StarlightQuestOverlay: React.FC<StarlightQuestOverlayProps> = ({
                   href={UNBROKEN_SANCTUM_URL}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="inline-flex items-center justify-center gap-1.5 min-h-[46px] px-4 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-700 text-amber-200 text-xs font-semibold transition-colors whitespace-nowrap"
+                  className="evo-btn-tactile inline-flex items-center justify-center gap-1.5 min-h-[46px] px-4 py-2.5 rounded-xl bg-slate-900/90 hover:bg-slate-800 border border-slate-700 text-amber-200 text-xs font-bold whitespace-nowrap"
                 >
                   {curtainCopy.sanctumLink}
                   <ExternalLink className="w-3.5 h-3.5" />

@@ -12,6 +12,7 @@ import {
 } from "lucide-react";
 import { onAuthStateChanged, User } from "firebase/auth";
 import { deleteDoc, doc, onSnapshot } from "firebase/firestore";
+import { AmbientLabBackdrop } from "./components/AmbientLabBackdrop";
 import { CandyIcon } from "./components/CandyIcon";
 import { CheerEvent, CheerOverlay } from "./components/CheerOverlay";
 import { EarthquakeOverlay } from "./components/EarthquakeOverlay";
@@ -354,6 +355,8 @@ export default function App() {
 
   const [level, setLevel] = useState<number>(1);
   const [score, setScore] = useState<number>(0);
+  const [displayScore, setDisplayScore] = useState<number>(0);
+  const [scorePopKey, setScorePopKey] = useState<number>(0);
   const [levelStartScore, setLevelStartScore] = useState<number>(0);
   const [levelTarget, setLevelTarget] = useState<number>(2000);
   const [movesLeft, setMovesLeft] = useState<number>(15);
@@ -423,6 +426,37 @@ export default function App() {
       setToastMsg(null);
     }, 2600);
   }, []);
+
+  // Smooth commercial arcade score count-up animation
+  const displayScoreRef = useRef<number>(0);
+  useEffect(() => {
+    const from = displayScoreRef.current;
+    const to = score;
+    if (from === to) return;
+    if (to > from) {
+      setScorePopKey((k) => k + 1);
+    }
+    if (to < from || Math.abs(to - from) < 4) {
+      displayScoreRef.current = to;
+      setDisplayScore(to);
+      return;
+    }
+    const start = performance.now();
+    const duration = 360;
+    let rafId = 0;
+    const step = (now: number) => {
+      const t = Math.min(1, (now - start) / duration);
+      const eased = 1 - Math.pow(1 - t, 3);
+      const curr = Math.round(from + (to - from) * eased);
+      displayScoreRef.current = curr;
+      setDisplayScore(curr);
+      if (t < 1) {
+        rafId = requestAnimationFrame(step);
+      }
+    };
+    rafId = requestAnimationFrame(step);
+    return () => cancelAnimationFrame(rafId);
+  }, [score]);
 
   // 1. Firebase Auth Listener
   useEffect(() => {
@@ -1174,7 +1208,7 @@ export default function App() {
 
   return (
     <div
-      className="min-h-screen flex flex-col bg-[#0B1021] text-slate-100"
+      className="min-h-screen flex flex-col evo-lab-atmosphere text-slate-100 relative"
       style={
         isShrinkExpandActive
           ? {
@@ -1188,6 +1222,8 @@ export default function App() {
           : undefined
       }
     >
+      <AmbientLabBackdrop />
+
       <style>{`
         @keyframes app-shrink-expand {
           0% { transform: scale(1) rotate(0deg); }
@@ -1206,7 +1242,7 @@ export default function App() {
       `}</style>
 
       {/* STRICT 3-ZONE TOP BAR CONTRACT */}
-      <header className="w-full border-b border-slate-800/90 bg-[#0E152B]/95 backdrop-blur-md sticky top-0 z-30">
+      <header className="w-full border-b border-cyan-500/20 bg-[#0A1124]/88 backdrop-blur-lg sticky top-0 z-30 shadow-[0_6px_28px_rgba(0,0,0,0.4)]">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 py-3.5 flex items-center justify-between gap-8">
           <a
             href="#home"
@@ -1214,13 +1250,13 @@ export default function App() {
               e.preventDefault();
               setShowTitleScreen(true);
             }}
-            className="font-display text-lg sm:text-xl font-extrabold tracking-tight text-white hover:text-amber-200 transition-colors whitespace-nowrap shrink-0"
+            className="font-display text-lg sm:text-xl font-black tracking-tight text-white hover:text-amber-300 transition-colors whitespace-nowrap shrink-0"
           >
             Mr. Green&apos;s Evo Crush
           </a>
 
           <nav
-            className="hidden md:flex items-center gap-6 text-sm font-medium"
+            className="hidden md:flex items-center gap-6 text-sm font-semibold"
             aria-label="Primary Navigation"
           >
             {(
@@ -1239,10 +1275,10 @@ export default function App() {
                   setShowTitleScreen(false);
                   setActiveTab(tab.id);
                 }}
-                className={`py-1 transition-colors whitespace-nowrap shrink-0 cursor-pointer border-b-2 ${
+                className={`py-1.5 transition-colors whitespace-nowrap shrink-0 cursor-pointer border-b-2 ${
                   !showTitleScreen && activeTab === tab.id
-                    ? "text-amber-300 border-amber-400 font-semibold"
-                    : "text-slate-300 border-transparent hover:text-white hover:border-slate-600"
+                    ? "text-amber-300 border-amber-400 font-extrabold"
+                    : "text-slate-300 border-transparent hover:text-white hover:border-slate-500"
                 }`}
               >
                 {tab.label}
@@ -1257,7 +1293,7 @@ export default function App() {
                 startNewGame(mode);
                 showToast("Started a fresh game!");
               }}
-              className="px-4 py-2 rounded-lg bg-amber-400 hover:bg-amber-300 text-slate-950 text-xs sm:text-sm font-bold transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+              className="evo-btn-amber min-h-[40px] px-4 py-2 rounded-xl text-slate-950 text-xs sm:text-sm font-extrabold whitespace-nowrap shrink-0 cursor-pointer"
             >
               New Game
             </button>
@@ -1302,7 +1338,7 @@ export default function App() {
       )}
 
       {/* Main Content Container */}
-      <main className="flex-1 w-full max-w-7xl mx-auto px-4 sm:px-6 py-4 sm:py-5">
+      <main className="relative z-10 flex-1 w-full max-w-7xl mx-auto px-4 sm:px-6 py-4 sm:py-5">
         {showTitleScreen ? (
           <TitleLaunchScreen
             bestScore={bestScore}
@@ -1551,52 +1587,67 @@ export default function App() {
                 aria-label="Match-3 Arena"
               >
                 <div className="w-full max-w-[540px] grid grid-cols-4 gap-2.5">
-                  <div className="rounded-xl bg-[#131B33] border border-slate-800 px-3 py-2.5 text-center">
-                    <p className="text-[11px] font-medium text-slate-400">
+                  <div className="evo-hud-cell rounded-2xl px-3 py-2.5 text-center">
+                    <p className="text-[11px] font-semibold uppercase tracking-wider text-slate-400">
                       Score
                     </p>
-                    <p className="text-lg sm:text-xl font-bold font-mono tabular-nums text-amber-300 mt-0.5">
-                      {score.toLocaleString()}
+                    <p
+                      key={scorePopKey}
+                      className={`text-lg sm:text-xl font-extrabold font-mono tabular-nums text-amber-300 mt-0.5 ${
+                        scorePopKey > 0 ? "animate-score-pop" : ""
+                      }`}
+                    >
+                      {displayScore.toLocaleString()}
                     </p>
                   </div>
 
-                  <div className="rounded-xl bg-[#131B33] border border-slate-800 px-3 py-2.5 text-center">
-                    <p className="text-[11px] font-medium text-slate-400">
+                  <div className="evo-hud-cell rounded-2xl px-3 py-2.5 text-center">
+                    <p className="text-[11px] font-semibold uppercase tracking-wider text-slate-400">
                       {mode === "LEVEL" ? `Lvl ${level} Moves` : "Free Play"}
                     </p>
-                    <p className="text-lg sm:text-xl font-bold font-mono tabular-nums text-cyan-300 mt-0.5">
+                    <p
+                      className={`text-lg sm:text-xl font-extrabold font-mono tabular-nums mt-0.5 ${
+                        mode === "LEVEL" && movesLeft <= 3
+                          ? "text-rose-300"
+                          : "text-cyan-300"
+                      }`}
+                    >
                       {mode === "LEVEL" ? movesLeft : "∞"}
                     </p>
                   </div>
 
-                  <div className="rounded-xl bg-[#131B33] border border-slate-800 px-3 py-2.5 text-center">
-                    <p className="text-[11px] font-medium text-slate-400">
+                  <div
+                    className={`evo-hud-cell rounded-2xl px-3 py-2.5 text-center ${
+                      streak >= 2 ? "evo-streak-hot" : ""
+                    }`}
+                  >
+                    <p className="text-[11px] font-semibold uppercase tracking-wider text-slate-400">
                       Streak
                     </p>
-                    <p className="text-lg sm:text-xl font-bold font-mono tabular-nums text-emerald-300 mt-0.5">
-                      {streak}
+                    <p className="text-lg sm:text-xl font-extrabold font-mono tabular-nums text-emerald-300 mt-0.5">
+                      {streak >= 2 ? `🔥 ${streak}` : streak}
                     </p>
                   </div>
 
-                  <div className="rounded-xl bg-[#131B33] border border-slate-800 px-3 py-2.5 text-center">
-                    <p className="text-[11px] font-medium text-slate-400">
-                      Best Score
+                  <div className="evo-hud-cell rounded-2xl px-3 py-2.5 text-center">
+                    <p className="text-[11px] font-semibold uppercase tracking-wider text-slate-400">
+                      Best
                     </p>
-                    <p className="text-lg sm:text-xl font-bold font-mono tabular-nums text-white mt-0.5">
+                    <p className="text-lg sm:text-xl font-extrabold font-mono tabular-nums text-white mt-0.5">
                       {bestScore.toLocaleString()}
                     </p>
                   </div>
                 </div>
 
                 {mode === "LEVEL" && (
-                  <div className="w-full max-w-[540px] rounded-xl bg-[#131B33] border border-slate-800 px-3.5 py-2.5 flex items-center gap-3">
-                    <span className="text-xs font-semibold font-mono tabular-nums text-slate-200 whitespace-nowrap">
-                      Level {level}: {levelEarned.toLocaleString()} /{" "}
+                  <div className="w-full max-w-[540px] evo-hud-cell rounded-2xl px-3.5 py-2.5 flex items-center gap-3">
+                    <span className="text-xs font-bold font-mono tabular-nums text-slate-200 whitespace-nowrap">
+                      Lvl {level}: {levelEarned.toLocaleString()} /{" "}
                       {levelTarget.toLocaleString()}
                     </span>
-                    <div className="flex-1 h-2.5 rounded-full bg-slate-800 overflow-hidden">
+                    <div className="flex-1 h-3 rounded-full bg-slate-900/90 border border-slate-700/80 overflow-hidden p-0.5">
                       <div
-                        className="h-full rounded-full bg-gradient-to-r from-cyan-400 via-emerald-400 to-amber-400 transition-all duration-300"
+                        className="h-full rounded-full bg-gradient-to-r from-cyan-400 via-emerald-400 to-amber-400 transition-all duration-300 shadow-[0_0_12px_rgba(52,211,153,0.55)]"
                         style={{ width: `${levelProgressPct}%` }}
                       />
                     </div>
@@ -1604,7 +1655,7 @@ export default function App() {
                       <button
                         type="button"
                         onClick={advanceToNextLevel}
-                        className="px-2.5 py-1 rounded-lg bg-emerald-500 hover:bg-emerald-400 text-slate-950 text-xs font-bold whitespace-nowrap shrink-0 cursor-pointer"
+                        className="evo-btn-tactile px-3 py-1.5 rounded-xl bg-emerald-400 hover:bg-emerald-300 text-slate-950 text-xs font-extrabold whitespace-nowrap shrink-0 cursor-pointer shadow-[0_0_16px_rgba(52,211,153,0.45)]"
                       >
                         Next Level →
                       </button>
@@ -1628,22 +1679,22 @@ export default function App() {
 
               {/* Right Column: Interactive Vocab Mastery + Multipliers & Rare Events */}
               <aside className="lg:col-span-5 flex flex-col gap-4">
-                <div className="rounded-2xl bg-[#131B33] border border-slate-800 p-5">
-                  <div className="flex items-baseline justify-between gap-2 mb-3">
+                <div className="evo-panel rounded-3xl p-5">
+                  <div className="flex items-baseline justify-between gap-2 mb-3.5">
                     <div>
-                      <h2 className="text-base font-bold text-white">
+                      <h2 className="font-display text-base sm:text-lg font-extrabold text-white">
                         8th Grade Evolution Vocabulary
                       </h2>
                       <p className="text-xs text-slate-400 mt-0.5">
                         Click any icon for a quick study card · 3★ = Mastered
                       </p>
                     </div>
-                    <span className="text-xs font-bold font-mono tabular-nums text-emerald-300 whitespace-nowrap">
+                    <span className="text-xs font-extrabold font-mono tabular-nums text-emerald-300 whitespace-nowrap">
                       {masteredCount} / 10 Mastered
                     </span>
                   </div>
 
-                  <div className="grid grid-cols-2 gap-2">
+                  <div className="grid grid-cols-2 gap-2.5">
                     {VOCAB_ITEMS.map((item) => {
                       const st = termStats[item.id];
                       const stars = Math.min(3, st?.streak || 0);
@@ -1652,22 +1703,22 @@ export default function App() {
                           key={item.id}
                           type="button"
                           onClick={() => setQuickInspectId(item.id)}
-                          className={`flex items-center gap-2.5 p-2 rounded-xl border text-left transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-amber-400 ${
+                          className={`evo-btn-tactile flex items-center gap-2.5 min-h-[50px] p-2.5 rounded-2xl border text-left cursor-pointer focus-visible:outline-2 focus-visible:outline-amber-400 ${
                             st?.mastered
-                              ? "bg-emerald-950/35 border-emerald-500/50 hover:border-emerald-400"
-                              : "bg-[#0B1021]/80 border-slate-800 hover:border-slate-600"
+                              ? "bg-emerald-950/45 border-emerald-400/55 hover:border-emerald-300 shadow-[0_0_16px_rgba(16,185,129,0.16)]"
+                              : "bg-[#091124]/85 border-slate-700/75 hover:border-cyan-400/55 hover:bg-[#101C39]"
                           }`}
                         >
-                          <CandyIcon vocabId={item.id} size={30} />
+                          <CandyIcon vocabId={item.id} size={32} />
                           <div className="min-w-0 flex-1">
-                            <p className="text-xs font-semibold text-white truncate">
+                            <p className="text-xs font-bold text-white truncate">
                               {item.word}
                             </p>
                             <p
                               className={`text-[11px] font-mono tabular-nums ${
                                 st?.mastered
-                                  ? "text-emerald-300 font-semibold"
-                                  : "text-slate-400"
+                                  ? "text-emerald-300 font-bold"
+                                  : "text-amber-300/80"
                               }`}
                             >
                               {st?.mastered
@@ -1681,32 +1732,32 @@ export default function App() {
                   </div>
                 </div>
 
-                <div className="rounded-2xl bg-[#131B33] border border-slate-800 p-5 flex flex-col gap-3.5">
+                <div className="evo-panel rounded-3xl p-5 flex flex-col gap-3.5">
                   <div className="flex items-baseline justify-between gap-2">
-                    <h2 className="text-base font-bold text-white">
+                    <h2 className="font-display text-base sm:text-lg font-extrabold text-white">
                       Multipliers &amp; Combo Rewards
                     </h2>
-                    <span className="text-xs text-amber-300 font-mono tabular-nums">
+                    <span className="text-xs text-amber-300 font-mono font-bold tabular-nums">
                       3-in-Row = 1× · 4+ = 2×–4×
                     </span>
                   </div>
 
-                  <div className="grid grid-cols-3 gap-2 text-center">
-                    <div className="rounded-xl bg-[#0B1021]/85 border border-slate-800 p-2.5">
+                  <div className="grid grid-cols-3 gap-2.5 text-center">
+                    <div className="rounded-2xl bg-[#091124]/90 border border-slate-700/80 p-2.5">
                       <p className="text-[11px] text-slate-400">3 in a Row</p>
-                      <p className="text-sm font-bold font-mono text-white mt-0.5">
+                      <p className="text-sm font-extrabold font-mono text-white mt-0.5">
                         1× Base
                       </p>
                     </div>
-                    <div className="rounded-xl bg-[#0B1021]/85 border border-amber-500/40 p-2.5">
+                    <div className="rounded-2xl bg-[#091124]/90 border border-amber-400/50 p-2.5 shadow-[0_0_16px_rgba(245,158,11,0.12)]">
                       <p className="text-[11px] text-amber-200">4 in a Row</p>
-                      <p className="text-sm font-bold font-mono text-amber-300 mt-0.5">
+                      <p className="text-sm font-extrabold font-mono text-amber-300 mt-0.5">
                         2× + FX!
                       </p>
                     </div>
-                    <div className="rounded-xl bg-[#0B1021]/85 border border-cyan-500/40 p-2.5">
+                    <div className="rounded-2xl bg-[#091124]/90 border border-cyan-400/50 p-2.5 shadow-[0_0_16px_rgba(34,211,238,0.12)]">
                       <p className="text-[11px] text-cyan-200">5+ Combo</p>
-                      <p className="text-sm font-bold font-mono text-cyan-300 mt-0.5">
+                      <p className="text-sm font-extrabold font-mono text-cyan-300 mt-0.5">
                         3×–4× + FX!
                       </p>
                     </div>
@@ -1724,7 +1775,7 @@ export default function App() {
                         className="py-2 flex items-center justify-between gap-2 text-slate-300"
                       >
                         <span>{row.label}</span>
-                        <span className="font-mono tabular-nums font-bold text-amber-300 whitespace-nowrap">
+                        <span className="font-mono tabular-nums font-extrabold text-amber-300 whitespace-nowrap">
                           {row.pts}
                         </span>
                       </div>

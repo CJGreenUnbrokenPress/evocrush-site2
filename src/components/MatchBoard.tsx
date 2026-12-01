@@ -33,6 +33,19 @@ interface Particle {
   radius: number;
   color: string;
   alpha: number;
+  shape: "orb" | "diamond" | "spark";
+  rot: number;
+  vRot: number;
+}
+
+interface Shockwave {
+  x: number;
+  y: number;
+  radius: number;
+  maxRadius: number;
+  color: string;
+  alpha: number;
+  lineWidth: number;
 }
 
 interface FloatingText {
@@ -42,6 +55,7 @@ interface FloatingText {
   color: string;
   alpha: number;
   vy: number;
+  scale: number;
 }
 
 export interface MatchTriggerPayload {
@@ -84,7 +98,9 @@ interface InternalBoardState {
   grid: number[][];
   specials: SpecialTileType[][];
   fallOffsets: number[][];
+  bounceProgress: number[][];
   selected: CellCoord | null;
+  hovered: CellCoord | null;
   kbCursor: CellCoord;
   kbActive: boolean;
   swapAnim: {
@@ -108,7 +124,9 @@ interface InternalBoardState {
   pendingSpecialTriggered: boolean;
   cascadeStep: number;
   particles: Particle[];
+  shockwaves: Shockwave[];
   floatingTexts: FloatingText[];
+  boardRecoil: number;
   idleSeconds: number;
   hintPair: [CellCoord, CellCoord] | null;
   lastFrameTime: number;
@@ -181,7 +199,11 @@ export const MatchBoard: React.FC<MatchBoardProps> = ({
     fallOffsets: Array.from({ length: GRID_SIZE }, () =>
       new Array(GRID_SIZE).fill(0)
     ),
+    bounceProgress: Array.from({ length: GRID_SIZE }, () =>
+      new Array(GRID_SIZE).fill(1)
+    ),
     selected: null,
+    hovered: null,
     kbCursor: { r: 3, c: 3 },
     kbActive: false,
     swapAnim: null,
@@ -193,7 +215,9 @@ export const MatchBoard: React.FC<MatchBoardProps> = ({
     pendingSpecialTriggered: false,
     cascadeStep: 1,
     particles: [],
+    shockwaves: [],
     floatingTexts: [],
+    boardRecoil: 0,
     idleSeconds: 0,
     hintPair: null,
     lastFrameTime: performance.now(),
@@ -396,6 +420,9 @@ export const MatchBoard: React.FC<MatchBoardProps> = ({
     st.grid = grid;
     st.specials = specials;
     st.fallOffsets = offsets;
+    st.bounceProgress = Array.from({ length: GRID_SIZE }, () =>
+      new Array(GRID_SIZE).fill(1)
+    );
     st.selected = null;
     st.hintPair = null;
     st.idleSeconds = 0;
@@ -403,6 +430,7 @@ export const MatchBoard: React.FC<MatchBoardProps> = ({
     st.matchedCells = [];
     st.pendingSpecialSpawn = null;
     st.pendingSpecialTriggered = false;
+    st.boardRecoil = 0;
     st.phase = "FALLING";
   }, [ensurePlayableMoves, pickAdaptiveCandy]);
 
@@ -480,22 +508,55 @@ export const MatchBoard: React.FC<MatchBoardProps> = ({
         sumX += cx;
         sumY += cy;
 
-        const pCount = cellsToClear.length > 20 ? 4 : 8;
+        const pCount = cellsToClear.length > 20 ? 5 : 11;
         for (let p = 0; p < pCount; p++) {
-          const angle = (Math.PI * 2 * p) / pCount + Math.random() * 0.5;
-          const speed = 1.8 + Math.random() * 3.4;
+          const angle = (Math.PI * 2 * p) / pCount + Math.random() * 0.45;
+          const speed = 2.0 + Math.random() * 4.2;
+          const shapes: Particle["shape"][] = ["orb", "diamond", "spark"];
           st.particles.push({
             x: cx,
             y: cy,
             vx: Math.cos(angle) * speed,
-            vy: Math.sin(angle) * speed - 1.0,
-            radius: 3.5 + Math.random() * 3.5,
-            color,
+            vy: Math.sin(angle) * speed - 1.35,
+            radius: 3.0 + Math.random() * 4.0,
+            color: p % 3 === 0 ? "#fef08a" : color,
             alpha: 1,
+            shape: shapes[p % shapes.length],
+            rot: Math.random() * Math.PI,
+            vRot: (Math.random() - 0.5) * 0.25,
+          });
+        }
+        if (cellsToClear.length <= 16) {
+          st.shockwaves.push({
+            x: cx,
+            y: cy,
+            radius: cellSize * 0.16,
+            maxRadius: cellSize * (isCascade ? 1.15 : 0.92),
+            color: isCascade ? "#67e8f9" : color,
+            alpha: 0.85,
+            lineWidth: isCascade ? 3 : 2.2,
           });
         }
         st.grid[cell.r][cell.c] = -1;
         st.specials[cell.r][cell.c] = "NONE";
+      }
+
+      if (cellsToClear.length > 0) {
+        st.boardRecoil = Math.min(
+          7,
+          cellsToClear.length > 16 ? 7 : isCascade ? 4.2 : 2.6
+        );
+        if (cellsToClear.length > 16) {
+          st.shockwaves.push({
+            x: logicalSizeRef.current / 2,
+            y: logicalSizeRef.current / 2,
+            radius: 24,
+            maxRadius: logicalSizeRef.current * 0.56,
+            color: "#fbbf24",
+            alpha: 0.9,
+            lineWidth: 4,
+          });
+        }
       }
 
       if (!isCascade && st.pendingSpecialSpawn && pointsEarned > 0) {
@@ -503,6 +564,16 @@ export const MatchBoard: React.FC<MatchBoardProps> = ({
         st.grid[sp.r][sp.c] = sp.vocabId;
         st.specials[sp.r][sp.c] = sp.type;
         st.fallOffsets[sp.r][sp.c] = 0;
+        st.bounceProgress[sp.r][sp.c] = 0;
+        st.shockwaves.push({
+          x: pad + (sp.c + 0.5) * cellSize,
+          y: pad + (sp.r + 0.5) * cellSize,
+          radius: 10,
+          maxRadius: cellSize * 1.45,
+          color: sp.type === "BURST_BOMB" ? "#22d3ee" : "#fbbf24",
+          alpha: 0.95,
+          lineWidth: 3.5,
+        });
       }
       if (!isCascade) {
         st.pendingSpecialSpawn = null;
@@ -519,7 +590,8 @@ export const MatchBoard: React.FC<MatchBoardProps> = ({
               : `+${pointsEarned.toLocaleString()}!`),
           color: isCascade ? "#67e8f9" : "#fde047",
           alpha: 1,
-          vy: -1.1,
+          vy: -1.25,
+          scale: isCascade ? 1.15 : 1.0,
         });
       }
 
@@ -859,26 +931,53 @@ export const MatchBoard: React.FC<MatchBoardProps> = ({
 
       if (ctx) {
         ctx.clearRect(0, 0, size, size);
+        ctx.save();
+
+        // Micro-recoil impact shake (decays smoothly to zero)
+        if (st.boardRecoil > 0.08) {
+          const rx = (Math.random() - 0.5) * st.boardRecoil * 1.6;
+          const ry = (Math.random() - 0.5) * st.boardRecoil * 1.6;
+          ctx.translate(rx, ry);
+          st.boardRecoil *= Math.pow(0.06, dt * 3.8);
+          if (st.boardRecoil < 0.08) st.boardRecoil = 0;
+        }
+
         const pad = 6;
         const cellSize = (size - pad * 2) / GRID_SIZE;
 
+        // Recessed 3D specimen-tray sockets
         for (let r = 0; r < GRID_SIZE; r++) {
           for (let c = 0; c < GRID_SIZE; c++) {
             const x = pad + c * cellSize;
             const y = pad + r * cellSize;
-            ctx.fillStyle =
-              (r + c) % 2 === 0
-                ? "rgba(255, 255, 255, 0.05)"
-                : "rgba(15, 23, 42, 0.45)";
+            const isEven = (r + c) % 2 === 0;
+            const isHovered =
+              st.phase === "IDLE" &&
+              !isBlockedRef.current &&
+              st.hovered &&
+              st.hovered.r === r &&
+              st.hovered.c === c;
+
+            ctx.fillStyle = isHovered
+              ? "rgba(56, 189, 248, 0.16)"
+              : isEven
+              ? "rgba(30, 45, 82, 0.54)"
+              : "rgba(11, 18, 38, 0.66)";
+            ctx.strokeStyle = isHovered
+              ? "rgba(125, 211, 252, 0.55)"
+              : isEven
+              ? "rgba(148, 163, 184, 0.11)"
+              : "rgba(15, 23, 42, 0.6)";
+            ctx.lineWidth = isHovered ? 1.5 : 1;
             fillStrokeRoundRect(
               ctx,
               x + 2,
               y + 2,
               cellSize - 4,
               cellSize - 4,
-              10,
+              11,
               true,
-              false
+              true
             );
           }
         }
@@ -889,6 +988,7 @@ export const MatchBoard: React.FC<MatchBoardProps> = ({
             const hx = pad + h.c * cellSize;
             const hy = pad + h.r * cellSize;
             ctx.save();
+            ctx.fillStyle = `rgba(251, 191, 36, ${pulse * 0.16})`;
             ctx.strokeStyle = `rgba(251, 191, 36, ${pulse})`;
             ctx.lineWidth = 3.5;
             fillStrokeRoundRect(
@@ -898,7 +998,7 @@ export const MatchBoard: React.FC<MatchBoardProps> = ({
               cellSize - 6,
               cellSize - 6,
               12,
-              false,
+              true,
               true
             );
             ctx.restore();
@@ -926,7 +1026,7 @@ export const MatchBoard: React.FC<MatchBoardProps> = ({
         }
 
         let anyFalling = false;
-        const fallSpeed = 9.5 * dt;
+        const fallSpeed = 10.2 * dt;
 
         for (let r = 0; r < GRID_SIZE; r++) {
           for (let c = 0; c < GRID_SIZE; c++) {
@@ -938,24 +1038,50 @@ export const MatchBoard: React.FC<MatchBoardProps> = ({
                 0,
                 st.fallOffsets[r][c] + fallSpeed
               );
-              if (st.fallOffsets[r][c] < 0) anyFalling = true;
+              if (st.fallOffsets[r][c] < 0) {
+                anyFalling = true;
+              } else {
+                // Trigger snappy squash-and-stretch landing spring!
+                st.bounceProgress[r][c] = 0;
+              }
+            }
+
+            if (st.bounceProgress[r][c] < 1) {
+              st.bounceProgress[r][c] = Math.min(
+                1,
+                st.bounceProgress[r][c] + dt * 5.2
+              );
             }
 
             let drawX = pad + c * cellSize;
             let drawY = pad + (r + st.fallOffsets[r][c]) * cellSize;
-            let scale = 1.0;
+            let scaleX = 1.0;
+            let scaleY = 1.0;
+
+            // Elastic landing squash-and-stretch
+            const bp = st.bounceProgress[r][c];
+            if (bp < 1) {
+              const damp = Math.exp(-bp * 5.5) * Math.sin(bp * Math.PI * 2.2);
+              scaleX = 1 + damp * 0.14;
+              scaleY = 1 - damp * 0.14;
+            }
 
             if (st.swapAnim) {
               const { r1, c1, r2, c2, startTime, duration } = st.swapAnim;
               const rawT = Math.min(1, (now - startTime) / duration);
               const easeT = 1 - Math.pow(1 - rawT, 3);
+              const arcBump = Math.sin(rawT * Math.PI) * 0.08;
               if (st.phase === "SWAPPING") {
                 if (r === r1 && c === c1) {
                   drawX = pad + (c1 + (c2 - c1) * easeT) * cellSize;
                   drawY = pad + (r1 + (r2 - r1) * easeT) * cellSize;
+                  scaleX *= 1 + arcBump;
+                  scaleY *= 1 + arcBump;
                 } else if (r === r2 && c === c2) {
                   drawX = pad + (c2 + (c1 - c2) * easeT) * cellSize;
                   drawY = pad + (r2 + (r1 - r2) * easeT) * cellSize;
+                  scaleX *= 1 - arcBump * 0.5;
+                  scaleY *= 1 - arcBump * 0.5;
                 }
               } else if (st.phase === "REVERTING") {
                 if (r === r1 && c === c1) {
@@ -968,12 +1094,27 @@ export const MatchBoard: React.FC<MatchBoardProps> = ({
               }
             }
 
+            const isHovered =
+              st.phase === "IDLE" &&
+              !isBlockedRef.current &&
+              st.hovered &&
+              st.hovered.r === r &&
+              st.hovered.c === c;
+            if (isHovered && !(st.selected && st.selected.r === r && st.selected.c === c)) {
+              scaleX *= 1.05;
+              scaleY *= 1.05;
+            }
+
             if (st.selected && st.selected.r === r && st.selected.c === c) {
-              scale = 1.1 + 0.05 * Math.sin(now * 0.012);
+              const selScale = 1.11 + 0.045 * Math.sin(now * 0.012);
+              scaleX *= selScale;
+              scaleY *= selScale;
               ctx.save();
-              ctx.fillStyle = "rgba(251, 191, 36, 0.24)";
+              ctx.fillStyle = "rgba(251, 191, 36, 0.25)";
               ctx.strokeStyle = "#fde047";
               ctx.lineWidth = 3;
+              ctx.shadowColor = "rgba(251, 191, 36, 0.55)";
+              ctx.shadowBlur = 14;
               fillStrokeRoundRect(
                 ctx,
                 drawX + 2,
@@ -991,11 +1132,15 @@ export const MatchBoard: React.FC<MatchBoardProps> = ({
               (st.phase === "MATCH_GLOW" || st.phase === "AWAITING_QUIZ") &&
               st.matchedCells.some((mc) => mc.r === r && mc.c === c)
             ) {
-              scale = 1.12 + 0.07 * Math.sin(now * 0.02);
+              const glowScale = 1.14 + 0.06 * Math.sin(now * 0.022);
+              scaleX *= glowScale;
+              scaleY *= glowScale;
               ctx.save();
-              ctx.fillStyle = "rgba(52, 211, 153, 0.32)";
+              ctx.fillStyle = "rgba(52, 211, 153, 0.34)";
               ctx.strokeStyle = "#6ee7b7";
               ctx.lineWidth = 3;
+              ctx.shadowColor = "rgba(52, 211, 153, 0.7)";
+              ctx.shadowBlur = 16;
               fillStrokeRoundRect(
                 ctx,
                 drawX + 2,
@@ -1011,30 +1156,52 @@ export const MatchBoard: React.FC<MatchBoardProps> = ({
 
             const specType = st.specials[r]?.[c] || "NONE";
             if (specType !== "NONE") {
-              scale *= 1.03 + 0.03 * Math.sin(now * 0.009);
+              const spPulse = 1.04 + 0.035 * Math.sin(now * 0.009);
+              scaleX *= spPulse;
+              scaleY *= spPulse;
+              const scx = drawX + cellSize / 2;
+              const scy = drawY + cellSize / 2;
+              ctx.save();
+              const aura = ctx.createRadialGradient(
+                scx,
+                scy,
+                2,
+                scx,
+                scy,
+                cellSize * 0.48
+              );
+              if (specType === "BURST_BOMB") {
+                aura.addColorStop(0, "rgba(34, 211, 238, 0.48)");
+                aura.addColorStop(1, "rgba(34, 211, 238, 0)");
+              } else {
+                aura.addColorStop(0, "rgba(251, 191, 36, 0.48)");
+                aura.addColorStop(1, "rgba(251, 191, 36, 0)");
+              }
+              ctx.fillStyle = aura;
+              ctx.beginPath();
+              ctx.arc(scx, scy, cellSize * 0.48, 0, Math.PI * 2);
+              ctx.fill();
+              ctx.restore();
             }
 
-            const iconSize = cellSize * 0.86 * scale;
-            const offset = (cellSize - iconSize) / 2;
+            const baseIcon = cellSize * 0.86;
+            const drawW = baseIcon * scaleX;
+            const drawH = baseIcon * scaleY;
+            const cx = drawX + cellSize / 2;
+            const cy = drawY + cellSize / 2;
             const img = imageCacheRef.current[`${id}_${specType}`];
             if (img && img.complete && img.naturalWidth > 0) {
               ctx.drawImage(
                 img,
-                drawX + offset,
-                drawY + offset,
-                iconSize,
-                iconSize
+                cx - drawW / 2,
+                cy - drawH / 2,
+                drawW,
+                drawH
               );
             } else {
               ctx.fillStyle = VOCAB_ITEMS[id].colorMain;
               ctx.beginPath();
-              ctx.arc(
-                drawX + cellSize / 2,
-                drawY + cellSize / 2,
-                iconSize * 0.42,
-                0,
-                Math.PI * 2
-              );
+              ctx.arc(cx, cy, baseIcon * 0.42, 0, Math.PI * 2);
               ctx.fill();
             }
           }
@@ -1074,44 +1241,85 @@ export const MatchBoard: React.FC<MatchBoardProps> = ({
           }
         }
 
+        // Expanding Impact Shockwave Rings
+        for (let i = st.shockwaves.length - 1; i >= 0; i--) {
+          const sw = st.shockwaves[i];
+          sw.radius += (sw.maxRadius - sw.radius) * Math.min(1, dt * 11);
+          sw.alpha -= dt * 2.8;
+          if (sw.alpha <= 0.02) {
+            st.shockwaves.splice(i, 1);
+            continue;
+          }
+          ctx.save();
+          ctx.globalAlpha = Math.max(0, sw.alpha);
+          ctx.strokeStyle = sw.color;
+          ctx.lineWidth = sw.lineWidth;
+          ctx.beginPath();
+          ctx.arc(sw.x, sw.y, sw.radius, 0, Math.PI * 2);
+          ctx.stroke();
+          ctx.restore();
+        }
+
+        // Multi-shape Sparkling Particles (Orbs, Diamonds & Sparks)
         for (let i = st.particles.length - 1; i >= 0; i--) {
           const p = st.particles[i];
           p.x += p.vx;
           p.y += p.vy;
-          p.vy += 0.12;
-          p.alpha -= 0.028;
+          p.vy += 0.14;
+          p.rot += p.vRot;
+          p.alpha -= 0.026;
           if (p.alpha <= 0) {
             st.particles.splice(i, 1);
             continue;
           }
           ctx.save();
           ctx.globalAlpha = p.alpha;
+          ctx.translate(p.x, p.y);
+          ctx.rotate(p.rot);
           ctx.fillStyle = p.color;
-          ctx.beginPath();
-          ctx.arc(p.x, p.y, p.radius, 0, Math.PI * 2);
-          ctx.fill();
+          if (p.shape === "diamond") {
+            const r = p.radius;
+            ctx.beginPath();
+            ctx.moveTo(0, -r * 1.25);
+            ctx.lineTo(r * 0.85, 0);
+            ctx.lineTo(0, r * 1.25);
+            ctx.lineTo(-r * 0.85, 0);
+            ctx.closePath();
+            ctx.fill();
+          } else if (p.shape === "spark") {
+            ctx.fillRect(-p.radius * 1.3, -1.2, p.radius * 2.6, 2.4);
+          } else {
+            ctx.beginPath();
+            ctx.arc(0, 0, p.radius, 0, Math.PI * 2);
+            ctx.fill();
+          }
           ctx.restore();
         }
 
+        // Snappy Pop-In Floating Score Callouts
         for (let i = st.floatingTexts.length - 1; i >= 0; i--) {
           const ft = st.floatingTexts[i];
           ft.y += ft.vy;
-          ft.alpha -= 0.018;
+          ft.vy *= 0.96;
+          ft.alpha -= 0.017;
           if (ft.alpha <= 0) {
             st.floatingTexts.splice(i, 1);
             continue;
           }
           ctx.save();
           ctx.globalAlpha = ft.alpha;
-          ctx.font = "800 19px 'Outfit', system-ui, sans-serif";
+          const fontSize = Math.round(20 * ft.scale);
+          ctx.font = `900 ${fontSize}px 'Outfit', system-ui, sans-serif`;
           ctx.textAlign = "center";
-          ctx.strokeStyle = "rgba(0,0,0,0.85)";
-          ctx.lineWidth = 4;
+          ctx.strokeStyle = "rgba(4, 8, 22, 0.92)";
+          ctx.lineWidth = 4.5;
           ctx.strokeText(ft.text, ft.x, ft.y);
           ctx.fillStyle = ft.color;
           ctx.fillText(ft.text, ft.x, ft.y);
           ctx.restore();
         }
+
+        ctx.restore();
       }
 
       rafId = requestAnimationFrame(loop);
@@ -1268,14 +1476,17 @@ export const MatchBoard: React.FC<MatchBoardProps> = ({
     inspectedVocabId !== null ? VOCAB_ITEMS[inspectedVocabId] : null;
 
   return (
-    <div className="w-full flex flex-col items-center gap-3">
+    <div className="w-full flex flex-col items-center gap-3.5">
       <div
         ref={stageRef}
-        className="w-full max-w-[540px] aspect-square relative rounded-2xl bg-[#11182E] border-2 border-slate-700/80 p-2 shadow-2xl touch-none"
+        className="w-full max-w-[540px] aspect-square relative rounded-3xl bg-gradient-to-b from-[#131F3D] via-[#0C142B] to-[#080E20] border-2 border-cyan-400/30 p-2.5 shadow-[0_24px_60px_-14px_rgba(0,0,0,0.8),0_0_40px_rgba(14,165,233,0.14),inset_0_1px_0_rgba(255,255,255,0.14)] touch-none"
       >
         <canvas
           ref={canvasRef}
-          className="w-full h-full block rounded-xl cursor-pointer touch-none"
+          className="w-full h-full block rounded-2xl cursor-pointer touch-none"
+          onPointerLeave={() => {
+            bStateRef.current.hovered = null;
+          }}
           onPointerDown={(e) => {
             const st = bStateRef.current;
             if (st.phase !== "IDLE" || isBlockedRef.current) return;
@@ -1283,6 +1494,7 @@ export const MatchBoard: React.FC<MatchBoardProps> = ({
             ensureAudio();
             const hit = eventToCell(e.clientX, e.clientY);
             if (!hit) return;
+            st.hovered = { r: hit.r, c: hit.c };
             pointerDownCellRef.current = { r: hit.r, c: hit.c };
             pointerStartXYRef.current = {
               x: hit.x,
@@ -1295,7 +1507,10 @@ export const MatchBoard: React.FC<MatchBoardProps> = ({
             const st = bStateRef.current;
             const hit = eventToCell(e.clientX, e.clientY);
             if (hit && st.phase === "IDLE" && !isBlockedRef.current) {
+              st.hovered = { r: hit.r, c: hit.c };
               updateInspectedTile(hit.r, hit.c);
+            } else {
+              st.hovered = null;
             }
             if (
               !pointerDownCellRef.current ||
@@ -1341,23 +1556,23 @@ export const MatchBoard: React.FC<MatchBoardProps> = ({
         <div className="text-xs text-slate-300 min-h-[20px]">
           {inspectedVocab ? (
             <span>
-              <span className="font-semibold text-white">
+              <span className="font-bold text-white">
                 {inspectedVocab.iconDesc}
               </span>
               {inspectedSpecial === "ROW_BLAST" && (
-                <span className="text-amber-300 font-semibold">
+                <span className="text-amber-300 font-bold">
                   {" "}
                   · Row Blaster (4-Match Power!)
                 </span>
               )}
               {inspectedSpecial === "BURST_BOMB" && (
-                <span className="text-cyan-300 font-semibold">
+                <span className="text-cyan-300 font-bold">
                   {" "}
                   · 3×3 Lab Bomb (5-Match Power!)
                 </span>
               )}
               {studyAssist && (
-                <span className="text-emerald-300">
+                <span className="text-emerald-300 font-semibold">
                   {" "}
                   · Hint: &ldquo;{inspectedVocab.word[0]}...&rdquo; (
                   {inspectedVocab.syllables} syl)
@@ -1375,10 +1590,10 @@ export const MatchBoard: React.FC<MatchBoardProps> = ({
           <button
             type="button"
             onClick={onToggleStudyAssist}
-            className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border text-xs font-semibold transition-colors whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-2 focus-visible:outline-amber-400 ${
+            className={`evo-btn-tactile inline-flex items-center justify-center gap-1.5 min-h-[42px] px-3.5 py-2 rounded-xl border text-xs font-bold whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-2 focus-visible:outline-amber-400 ${
               studyAssist
-                ? "bg-emerald-500/20 border-emerald-400/70 text-emerald-200"
-                : "bg-[#131B33] border-slate-700 hover:border-slate-500 text-slate-300"
+                ? "bg-emerald-500/20 border-emerald-400/75 text-emerald-200 shadow-[0_0_16px_rgba(16,185,129,0.22)]"
+                : "bg-[#121C36] border-slate-700/90 hover:border-slate-500 text-slate-200"
             }`}
             title="Show first-letter & syllable hints when hovering over tiles"
           >
@@ -1389,7 +1604,7 @@ export const MatchBoard: React.FC<MatchBoardProps> = ({
           <button
             type="button"
             onClick={handleHint}
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#131B33] hover:bg-slate-800 border border-slate-700 hover:border-slate-500 text-slate-200 text-xs font-semibold transition-colors whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-2 focus-visible:outline-amber-400"
+            className="evo-btn-tactile inline-flex items-center justify-center gap-1.5 min-h-[42px] px-3.5 py-2 rounded-xl bg-[#121C36] hover:bg-[#19274A] border border-slate-700/90 hover:border-amber-400/60 text-slate-100 text-xs font-bold whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-2 focus-visible:outline-amber-400"
           >
             <Lightbulb className="w-3.5 h-3.5 text-amber-300" />
             Hint
@@ -1398,7 +1613,7 @@ export const MatchBoard: React.FC<MatchBoardProps> = ({
           <button
             type="button"
             onClick={handleShuffle}
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#131B33] hover:bg-slate-800 border border-slate-700 hover:border-slate-500 text-slate-200 text-xs font-semibold transition-colors whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-2 focus-visible:outline-amber-400"
+            className="evo-btn-tactile inline-flex items-center justify-center gap-1.5 min-h-[42px] px-3.5 py-2 rounded-xl bg-[#121C36] hover:bg-[#19274A] border border-slate-700/90 hover:border-cyan-400/60 text-slate-100 text-xs font-bold whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-2 focus-visible:outline-amber-400"
           >
             <Shuffle className="w-3.5 h-3.5 text-cyan-300" />
             Shuffle

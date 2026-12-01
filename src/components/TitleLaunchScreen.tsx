@@ -377,27 +377,27 @@ export const TitleLaunchScreen: React.FC<TitleLaunchScreenProps> = ({
       aria-label="Mr. Green's Evo Crush Title Screen"
     >
       {/* HERO CLASSROOM LAUNCHPAD — Optimized to keep PLAY NOW + Three Doors visible on iPad landscape */}
-      <div className="w-full rounded-2xl bg-gradient-to-b from-[#15203D] via-[#111932] to-[#0E152B] border border-[#c89b3c]/40 px-5 py-5 sm:px-8 sm:py-6 text-center shadow-[0_18px_50px_rgba(0,0,0,0.45)] flex flex-col items-center gap-3.5">
-        {/* Showcase Trio of Evo Crush Tiles */}
+      <div className="w-full evo-panel rounded-3xl border border-amber-400/40 px-5 py-6 sm:px-8 sm:py-7 text-center shadow-[0_24px_65px_rgba(0,0,0,0.6),0_0_45px_rgba(245,158,11,0.12)] flex flex-col items-center gap-4">
+        {/* Showcase Quartet of Evo Crush Tiles */}
         <div
-          className="flex items-center justify-center gap-3 sm:gap-4"
+          className="flex items-center justify-center gap-3 sm:gap-4 animate-float-gentle"
           aria-hidden="true"
         >
-          <CandyIcon vocabId={0} size={46} />
-          <CandyIcon vocabId={2} size={52} />
-          <CandyIcon vocabId={6} size={46} />
-          <CandyIcon vocabId={9} size={46} />
+          <CandyIcon vocabId={0} size={48} />
+          <CandyIcon vocabId={2} size={54} />
+          <CandyIcon vocabId={6} size={48} />
+          <CandyIcon vocabId={9} size={48} />
         </div>
 
         {/* Title & Clean Unboxed Subtitle */}
         <div className="max-w-2xl">
           <h1
-            className="font-display text-3xl sm:text-5xl font-extrabold tracking-tight text-white leading-[1.08]"
+            className="font-display text-3xl sm:text-5xl font-black tracking-tight text-white leading-[1.06] drop-shadow-sm"
             style={{ textWrap: "balance" }}
           >
             Mr. Green&apos;s Evo Crush
           </h1>
-          <p className="mt-1.5 text-xs sm:text-sm font-medium text-amber-200/90">
+          <p className="mt-2 text-xs sm:text-sm font-medium text-amber-200/90">
             <span>8th Grade Evolution &amp; Genetics Vocabulary Lab</span>
             <span className="mx-2 opacity-50" aria-hidden="true">
               ·
@@ -408,7 +408,7 @@ export const TitleLaunchScreen: React.FC<TitleLaunchScreenProps> = ({
                 <span className="mx-2 opacity-50" aria-hidden="true">
                   ·
                 </span>
-                <span className="font-mono tabular-nums text-emerald-300">
+                <span className="font-mono tabular-nums text-emerald-300 font-bold">
                   {masteredCount}/10 Mastered
                 </span>
               </>
@@ -418,7 +418,7 @@ export const TitleLaunchScreen: React.FC<TitleLaunchScreenProps> = ({
                 <span className="mx-2 opacity-50" aria-hidden="true">
                   ·
                 </span>
-                <span className="font-mono tabular-nums text-amber-300">
+                <span className="font-mono tabular-nums text-amber-300 font-bold">
                   Best {bestScore.toLocaleString()}
                 </span>
               </>
@@ -427,7 +427,7 @@ export const TitleLaunchScreen: React.FC<TitleLaunchScreenProps> = ({
         </div>
 
         {/* PRIMARY ZERO-FRICTION CLASSROOM CTA ("PLAY NOW") */}
-        <div className="w-full flex flex-col items-center gap-2.5 pt-1">
+        <div className="w-full flex flex-col items-center gap-3 pt-1">
           <button
             type="button"
             onClick={() => {
@@ -435,7 +435,7 @@ export const TitleLaunchScreen: React.FC<TitleLaunchScreenProps> = ({
               sfxSelect();
               onPlayNow();
             }}
-            className="inline-flex items-center justify-center gap-2.5 min-h-[56px] px-10 sm:px-14 py-3.5 rounded-xl bg-gradient-to-b from-amber-300 via-amber-400 to-amber-500 hover:from-amber-200 hover:via-amber-300 hover:to-amber-400 active:scale-[0.98] text-slate-950 font-display text-lg sm:text-xl font-extrabold tracking-wide shadow-[0_8px_28px_rgba(245,158,11,0.38)] border border-amber-100/80 transition-all duration-150 cursor-pointer whitespace-nowrap focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-300"
+            className="evo-btn-amber evo-cta-sheen inline-flex items-center justify-center gap-2.5 min-h-[60px] px-11 sm:px-16 py-3.5 rounded-2xl text-slate-950 font-display text-lg sm:text-xl font-black tracking-wide cursor-pointer whitespace-nowrap focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-300"
           >
             <Play className="w-5 h-5 fill-slate-950 text-slate-950" />
             PLAY NOW
@@ -446,7 +446,7 @@ export const TitleLaunchScreen: React.FC<TitleLaunchScreenProps> = ({
             <button
               type="button"
               onClick={() => onNavigateTab("LAB")}
-              className="hover:text-amber-300 transition-colors cursor-pointer py-1 whitespace-nowrap"
+              className="hover:text-amber-300 transition-colors cursor-pointer py-1.5 whitespace-nowrap"
             >
               3D Cutscenes &amp; Video Lab
             </button>
@@ -456,7 +456,7 @@ export const TitleLaunchScreen: React.FC<TitleLaunchScreenProps> = ({
             <button
               type="button"
               onClick={() => onNavigateTab("LEADERBOARD")}
-              className="hover:text-amber-300 transition-colors cursor-pointer py-1 whitespace-nowrap"
+              className="hover:text-amber-300 transition-colors cursor-pointer py-1.5 whitespace-nowrap"
             >
               Top 50 Leaderboard
             </button>
@@ -466,7 +466,7 @@ export const TitleLaunchScreen: React.FC<TitleLaunchScreenProps> = ({
             <button
               type="button"
               onClick={() => onNavigateTab("GUIDE")}
-              className="hover:text-amber-300 transition-colors cursor-pointer py-1 whitespace-nowrap"
+              className="hover:text-amber-300 transition-colors cursor-pointer py-1.5 whitespace-nowrap"
             >
               Field Guide &amp; Flashcards
             </button>
@@ -477,7 +477,7 @@ export const TitleLaunchScreen: React.FC<TitleLaunchScreenProps> = ({
       {/* THE THREE DOORS — EVOLUTION ENGINE GATE */}
       <div className="w-full flex flex-col gap-3">
         <div className="flex flex-wrap items-baseline justify-between gap-2 px-1">
-          <h2 className="font-display text-sm sm:text-base font-extrabold tracking-wider text-amber-300">
+          <h2 className="font-display text-sm sm:text-base font-black tracking-wider text-amber-300">
             THE THREE DOORS — EVOLUTION ENGINE GATE
           </h2>
           <p className="text-xs text-slate-400 font-medium">
@@ -485,7 +485,7 @@ export const TitleLaunchScreen: React.FC<TitleLaunchScreenProps> = ({
             <span className="mx-1.5 opacity-50" aria-hidden="true">
               ·
             </span>
-            <span className="font-mono tabular-nums text-emerald-300">
+            <span className="font-mono tabular-nums text-emerald-300 font-bold">
               {unlockedCount}/3 Unlocked
             </span>
           </p>
@@ -496,21 +496,21 @@ export const TitleLaunchScreen: React.FC<TitleLaunchScreenProps> = ({
             const isUnlocked = Boolean(unlockedDoors[door.id]);
             const accentHover =
               door.id === "heart"
-                ? "hover:border-amber-400/90"
+                ? "hover:border-amber-400/90 hover:shadow-[0_12px_30px_rgba(245,158,11,0.18)]"
                 : door.id === "hand"
-                ? "hover:border-amber-300/90"
-                : "hover:border-emerald-400/90";
+                ? "hover:border-amber-300/90 hover:shadow-[0_12px_30px_rgba(251,191,36,0.18)]"
+                : "hover:border-emerald-400/90 hover:shadow-[0_12px_30px_rgba(16,185,129,0.18)]";
 
             return (
               <button
                 key={door.id}
                 type="button"
                 onClick={() => openDoorModal(door)}
-                className={`group relative w-full text-left rounded-2xl bg-[#131B33] hover:bg-[#182342] border ${
+                className={`evo-panel evo-btn-tactile group relative w-full text-left rounded-2xl border ${
                   isUnlocked
-                    ? "border-emerald-400/75"
+                    ? "border-emerald-400/75 shadow-[0_0_24px_rgba(16,185,129,0.16)]"
                     : "border-[#c89b3c]/45"
-                } ${accentHover} p-4 min-h-[108px] flex items-center gap-3.5 transition-all duration-150 hover:-translate-y-0.5 active:translate-y-0 cursor-pointer focus-visible:outline-2 focus-visible:outline-amber-400`}
+                } ${accentHover} p-4 min-h-[112px] flex items-center gap-3.5 cursor-pointer focus-visible:outline-2 focus-visible:outline-amber-400`}
               >
                 <div className="shrink-0 transition-transform duration-150 group-hover:scale-105">
                   <EngineEmblem id={door.id} unlocked={isUnlocked} size={56} />

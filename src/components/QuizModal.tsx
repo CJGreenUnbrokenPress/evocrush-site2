@@ -93,15 +93,15 @@ export const QuizModal: React.FC<QuizModalProps> = ({
       aria-labelledby="quiz-modal-headline"
     >
       <div
-        className={`w-full max-w-xl max-h-[92vh] overflow-y-auto rounded-2xl p-6 sm:p-7 animate-pop-in border ${
+        className={`w-full max-w-xl max-h-[92vh] overflow-y-auto rounded-3xl p-6 sm:p-7 animate-pop-in border ${
           quiz.isJackpot
-            ? "bg-gradient-to-br from-amber-950/95 via-indigo-950 to-[#0E142B] border-amber-400 shadow-2xl"
-            : "bg-[#131B33] border-slate-700/80 shadow-2xl"
+            ? "bg-gradient-to-br from-amber-950/95 via-indigo-950 to-[#0B1228] border-amber-400 shadow-[0_24px_65px_rgba(245,158,11,0.35),inset_0_1px_0_rgba(254,243,199,0.45)]"
+            : "evo-panel border-cyan-400/25 shadow-[0_28px_70px_rgba(0,0,0,0.75)]"
         }`}
       >
         {/* Top Action & Stakes Row */}
         <div className="flex items-center justify-between gap-3 mb-5">
-          <div className="text-xs font-semibold tracking-wide text-amber-300 font-mono tabular-nums">
+          <div className="text-xs font-extrabold tracking-wide text-amber-300 font-mono tabular-nums">
             {quiz.awaitingRiskChoice ? (
               <span>
                 CHOOSE YOUR STAKES
@@ -134,7 +134,7 @@ export const QuizModal: React.FC<QuizModalProps> = ({
                 onClick={handleReplaySpeech}
                 title="Replay audio"
                 aria-label="Replay question audio"
-                className="inline-flex items-center justify-center p-1.5 rounded-lg bg-slate-800/90 hover:bg-slate-700 text-amber-300 border border-slate-600/80 transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-amber-400"
+                className="evo-btn-tactile inline-flex items-center justify-center min-h-[38px] min-w-[38px] p-1.5 rounded-xl bg-slate-800/90 hover:bg-slate-700 text-amber-300 border border-slate-600/80 cursor-pointer focus-visible:outline-2 focus-visible:outline-amber-400"
               >
                 <RotateCcw className="w-3.5 h-3.5" />
               </button>
@@ -144,10 +144,10 @@ export const QuizModal: React.FC<QuizModalProps> = ({
               type="button"
               onClick={onToggleReadAloud}
               aria-pressed={isReadAloudActive}
-              className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs transition-all whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-2 focus-visible:outline-amber-400 ${
+              className={`evo-btn-tactile inline-flex items-center gap-1.5 min-h-[38px] px-3 py-1.5 rounded-xl text-xs whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-2 focus-visible:outline-amber-400 ${
                 isReadAloudActive
-                  ? "bg-amber-400 hover:bg-amber-300 text-slate-950 border border-amber-200 font-bold shadow-[0_0_16px_rgba(251,191,36,0.45)]"
-                  : "bg-slate-900/80 hover:bg-slate-800/85 text-slate-400 hover:text-slate-200 border border-slate-700/60 font-medium opacity-60 hover:opacity-90"
+                  ? "bg-amber-400 hover:bg-amber-300 text-slate-950 border border-amber-200 font-bold shadow-[0_0_18px_rgba(251,191,36,0.45)]"
+                  : "bg-slate-900/80 hover:bg-slate-800/85 text-slate-400 hover:text-slate-200 border border-slate-700/60 font-medium opacity-65 hover:opacity-95"
               }`}
             >
               {isReadAloudActive ? (
@@ -165,26 +165,26 @@ export const QuizModal: React.FC<QuizModalProps> = ({
           </div>
         </div>
 
-        {/* Large Vocabulary Term Heading */}
+        {/* Large Vocabulary Term Heading with Specimen Pedestal Glow */}
         <div className="flex items-center gap-4 pb-5 mb-5 border-b border-slate-700/70">
-          <div className="shrink-0 drop-shadow-lg">
-            <CandyIcon vocabId={quiz.vocab.id} size={80} />
+          <div className="shrink-0 p-2 rounded-2xl bg-[#091124]/90 border border-cyan-400/25 shadow-[0_0_24px_rgba(56,189,248,0.2)] animate-float-gentle">
+            <CandyIcon vocabId={quiz.vocab.id} size={76} />
           </div>
           <div className="min-w-0 flex-1">
-            <p className="text-xs font-semibold text-cyan-300">
+            <p className="text-xs font-bold text-cyan-300">
               {quiz.awaitingRiskChoice
                 ? `Matched ${quiz.totalMatchedTiles} ${quiz.vocab.iconDesc} Tiles`
                 : quiz.kicker}
             </p>
             <h2
               id="quiz-modal-headline"
-              className="font-display text-3xl sm:text-4xl md:text-[2.5rem] font-bold tracking-tight text-white leading-tight mt-0.5"
+              className="font-display text-3xl sm:text-4xl md:text-[2.5rem] font-black tracking-tight text-white leading-tight mt-0.5"
               style={{ textWrap: "balance" }}
             >
               {quiz.vocab.word}
             </h2>
             <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 mt-1.5 text-xs sm:text-sm text-slate-300">
-              <span className="font-mono text-amber-300">
+              <span className="font-mono text-amber-300 font-semibold">
                 {quiz.vocab.phonics}
               </span>
               <span aria-hidden="true" className="text-slate-500">
@@ -205,7 +205,7 @@ export const QuizModal: React.FC<QuizModalProps> = ({
         {/* Question Prompt */}
         <div className="mb-4">
           <p
-            className="text-base sm:text-lg font-semibold text-slate-100 leading-snug"
+            className="text-base sm:text-lg font-bold text-slate-100 leading-snug"
             style={{ textWrap: "balance" }}
           >
             {quiz.awaitingRiskChoice
@@ -246,15 +246,15 @@ export const QuizModal: React.FC<QuizModalProps> = ({
                   key={count}
                   type="button"
                   onClick={() => onSelectRiskCount(count)}
-                  className="flex items-center justify-between gap-3 p-4 rounded-xl bg-slate-800/80 hover:bg-slate-700/90 border border-slate-600/80 hover:border-amber-400/80 text-left transition-all cursor-pointer focus-visible:outline-2 focus-visible:outline-amber-400"
+                  className="evo-btn-tactile flex items-center justify-between gap-3 min-h-[68px] p-4 rounded-2xl bg-[#162241]/90 hover:bg-[#1E2E57] border border-slate-600/80 hover:border-amber-400/90 text-left shadow-md hover:shadow-[0_8px_24px_rgba(251,191,36,0.18)] cursor-pointer focus-visible:outline-2 focus-visible:outline-amber-400"
                 >
                   <div>
-                    <div className="text-sm font-bold text-white whitespace-nowrap">
+                    <div className="text-sm font-extrabold text-white whitespace-nowrap">
                       {count} Choices
                     </div>
                     <div className="text-xs text-slate-300 mt-0.5">{desc}</div>
                   </div>
-                  <div className="text-base font-bold font-mono tabular-nums text-amber-300 whitespace-nowrap">
+                  <div className="text-base font-extrabold font-mono tabular-nums text-amber-300 whitespace-nowrap">
                     +{pts.toLocaleString()} pts
                   </div>
                 </button>
@@ -268,16 +268,16 @@ export const QuizModal: React.FC<QuizModalProps> = ({
                 key={`${ch.vocabId}-${idx}`}
                 type="button"
                 onClick={() => onSelectAnswer(idx)}
-                className={`w-full text-left rounded-xl px-4 py-3.5 flex items-start gap-3 transition-all cursor-pointer focus-visible:outline-2 focus-visible:outline-amber-400 ${
+                className={`evo-btn-tactile w-full text-left rounded-2xl min-h-[52px] px-4 py-3.5 flex items-start gap-3 cursor-pointer focus-visible:outline-2 focus-visible:outline-amber-400 ${
                   quiz.isJackpot
-                    ? "bg-amber-500/20 hover:bg-amber-500/30 border-2 border-amber-400 text-amber-50 font-bold text-base py-4"
-                    : "bg-slate-800/85 hover:bg-slate-700/95 border border-slate-600/80 hover:border-cyan-400/80 text-slate-100 text-sm sm:text-[15px] font-medium leading-snug"
+                    ? "evo-cta-sheen bg-amber-500/25 hover:bg-amber-500/35 border-2 border-amber-300 text-amber-50 font-extrabold text-base py-4 shadow-[0_0_24px_rgba(251,191,36,0.3)]"
+                    : "bg-[#15213E]/90 hover:bg-[#1C2C52] border border-slate-600/80 hover:border-cyan-400/90 text-slate-100 text-sm sm:text-[15px] font-medium leading-snug shadow-sm hover:shadow-[0_6px_20px_rgba(34,211,238,0.16)]"
                 }`}
               >
-                <span className="w-6 h-6 rounded-md bg-slate-900/90 border border-slate-600/80 text-amber-300 font-mono text-xs font-bold inline-flex items-center justify-center shrink-0 mt-0.5">
+                <span className="w-7 h-7 rounded-lg bg-[#091124] border border-slate-600/90 text-amber-300 font-mono text-xs font-extrabold inline-flex items-center justify-center shrink-0 mt-0.5">
                   {quiz.isJackpot ? "★" : idx + 1}
                 </span>
-                <span className="flex-1">{ch.label}</span>
+                <span className="flex-1 pt-0.5">{ch.label}</span>
               </button>
             ))}
           </div>
