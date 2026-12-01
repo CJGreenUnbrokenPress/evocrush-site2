@@ -19,6 +19,7 @@ export const EarthquakeOverlay: React.FC<EarthquakeOverlayProps> = ({
   const [elapsedMs, setElapsedMs] = useState(0);
   const completedRef = useRef(false);
   const lastCardIdxRef = useRef(0);
+  const emberCanvasRef = useRef<HTMLCanvasElement | null>(null);
 
   useEffect(() => {
     if (!earthquake) return;
@@ -55,6 +56,54 @@ export const EarthquakeOverlay: React.FC<EarthquakeOverlayProps> = ({
     return () => cancelAnimationFrame(rafId);
   }, [earthquake, onComplete]);
 
+  // Rising golden seismic dust & spark motes during the 5-second flashcard roll
+  useEffect(() => {
+    if (!earthquake) return;
+    const canvas = emberCanvasRef.current;
+    if (!canvas) return;
+    const ctx = canvas.getContext("2d");
+    if (!ctx) return;
+
+    const w = window.innerWidth;
+    const h = window.innerHeight;
+    canvas.width = w;
+    canvas.height = h;
+
+    const embers = Array.from({ length: 42 }, (_, i) => ({
+      x: Math.random() * w,
+      y: h * (0.35 + Math.random() * 0.7),
+      vx: (Math.random() - 0.5) * 0.9,
+      vy: -1.1 - Math.random() * 2.1,
+      r: 1.5 + (i % 4) * 0.9,
+      color: i % 3 === 0 ? "#fde047" : i % 3 === 1 ? "#34d399" : "#38bdf8",
+      alpha: 0.35 + Math.random() * 0.55,
+    }));
+
+    let rafId = 0;
+    const draw = () => {
+      ctx.clearRect(0, 0, w, h);
+      ctx.save();
+      ctx.globalCompositeOperation = "lighter";
+      for (const e of embers) {
+        e.x += e.vx;
+        e.y += e.vy;
+        if (e.y < -10) {
+          e.y = h + 10;
+          e.x = Math.random() * w;
+        }
+        ctx.globalAlpha = e.alpha;
+        ctx.fillStyle = e.color;
+        ctx.beginPath();
+        ctx.arc(e.x, e.y, e.r, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.restore();
+      rafId = requestAnimationFrame(draw);
+    };
+    rafId = requestAnimationFrame(draw);
+    return () => cancelAnimationFrame(rafId);
+  }, [earthquake]);
+
   if (!earthquake) return null;
 
   const cardCount = earthquake.cards.length || 1;
@@ -76,16 +125,22 @@ export const EarthquakeOverlay: React.FC<EarthquakeOverlayProps> = ({
       role="status"
       aria-live="assertive"
     >
+      <canvas
+        ref={emberCanvasRef}
+        aria-hidden="true"
+        className="absolute inset-0 w-full h-full pointer-events-none opacity-80"
+      />
       <style>{`
         @keyframes card-roll-in {
-          0% { opacity: 0; transform: translateX(48px) scale(0.95); }
-          18% { opacity: 1; transform: translateX(0) scale(1); }
-          85% { opacity: 1; transform: translateX(0) scale(1); }
-          100% { opacity: 0.92; transform: translateX(-18px) scale(0.98); }
+          0% { opacity: 0; transform: translateX(52px) scale(0.93); }
+          15% { opacity: 1; transform: translateX(-3px) scale(1.015); }
+          24% { opacity: 1; transform: translateX(0) scale(1); }
+          86% { opacity: 1; transform: translateX(0) scale(1); }
+          100% { opacity: 0.9; transform: translateX(-20px) scale(0.98); }
         }
       `}</style>
 
-      <div className="w-full max-w-2xl flex flex-col items-center gap-5 text-center">
+      <div className="relative z-10 w-full max-w-2xl flex flex-col items-center gap-5 text-center">
         {/* Seismic Header Callout */}
         <div>
           <div className="inline-flex items-center gap-2 text-xs sm:text-sm font-bold tracking-wider text-amber-300">

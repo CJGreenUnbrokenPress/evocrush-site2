@@ -10,11 +10,24 @@ interface GraphicFlourishOverlayProps {
 interface FireworkSpark {
   x: number;
   y: number;
+  prevX: number;
+  prevY: number;
   vx: number;
   vy: number;
   color: string;
   alpha: number;
+  decay: number;
   size: number;
+  twinkle: boolean;
+}
+
+interface BurstFlash {
+  x: number;
+  y: number;
+  radius: number;
+  maxRadius: number;
+  color: string;
+  alpha: number;
 }
 
 export const GraphicFlourishOverlay: React.FC<GraphicFlourishOverlayProps> = ({
@@ -37,18 +50,20 @@ export const GraphicFlourishOverlay: React.FC<GraphicFlourishOverlayProps> = ({
     return () => window.clearTimeout(timer);
   }, [flourish, onComplete]);
 
-  // Fireworks 60fps canvas animation when type === "FIREWORKS"
+  // Upgraded 60fps Pyrotechnic Fireworks canvas when type === "FIREWORKS"
   useEffect(() => {
     if (!flourish || flourish.type !== "FIREWORKS") return;
     const canvas = fwCanvasRef.current;
     if (!canvas) return;
 
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
     const w = window.innerWidth;
     const h = window.innerHeight;
-    canvas.width = w;
-    canvas.height = h;
+    canvas.width = Math.floor(w * dpr);
+    canvas.height = Math.floor(h * dpr);
     const ctx = canvas.getContext("2d");
     if (!ctx) return;
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
 
     const palette = [
       "#FBBF24",
@@ -60,55 +75,134 @@ export const GraphicFlourishOverlay: React.FC<GraphicFlourishOverlayProps> = ({
       "#FEF08A",
     ];
     const sparks: FireworkSpark[] = [];
+    const flashes: BurstFlash[] = [];
 
     const spawnBurst = (bx: number, by: number) => {
       const baseColor = palette[Math.floor(Math.random() * palette.length)];
       const altColor = palette[Math.floor(Math.random() * palette.length)];
-      for (let i = 0; i < 44; i++) {
-        const angle = (Math.PI * 2 * i) / 44 + (Math.random() - 0.5) * 0.15;
-        const speed = 2.2 + Math.random() * 6.5;
+
+      flashes.push({
+        x: bx,
+        y: by,
+        radius: 10,
+        maxRadius: 115,
+        color: baseColor,
+        alpha: 0.9,
+      });
+
+      // Outer luminous ring with comet streak trails
+      for (let i = 0; i < 42; i++) {
+        const angle = (Math.PI * 2 * i) / 42 + (Math.random() - 0.5) * 0.14;
+        const speed = 3.2 + Math.random() * 5.6;
         sparks.push({
           x: bx,
           y: by,
+          prevX: bx,
+          prevY: by,
           vx: Math.cos(angle) * speed,
           vy: Math.sin(angle) * speed,
           color: i % 2 === 0 ? baseColor : altColor,
           alpha: 1,
-          size: 2.5 + Math.random() * 3.5,
+          decay: 0.014 + Math.random() * 0.008,
+          size: 2.2 + Math.random() * 2.8,
+          twinkle: i % 3 === 0,
+        });
+      }
+
+      // Inner golden crackle pearls
+      for (let j = 0; j < 18; j++) {
+        const angle = (Math.PI * 2 * j) / 18;
+        const speed = 1.4 + Math.random() * 2.4;
+        sparks.push({
+          x: bx,
+          y: by,
+          prevX: bx,
+          prevY: by,
+          vx: Math.cos(angle) * speed,
+          vy: Math.sin(angle) * speed,
+          color: "#FEF9C3",
+          alpha: 1,
+          decay: 0.02 + Math.random() * 0.01,
+          size: 2.0,
+          twinkle: true,
         });
       }
     };
 
-    // Stagger 6 vivid bursts over the 2-second celebration
+    // Stagger 6 vivid multi-ring bursts over the 2-second celebration
     spawnBurst(w * 0.28, h * 0.32);
     spawnBurst(w * 0.72, h * 0.3);
-    const t1 = window.setTimeout(() => spawnBurst(w * 0.5, h * 0.24), 320);
-    const t2 = window.setTimeout(() => spawnBurst(w * 0.22, h * 0.55), 650);
-    const t3 = window.setTimeout(() => spawnBurst(w * 0.78, h * 0.52), 950);
-    const t4 = window.setTimeout(() => spawnBurst(w * 0.5, h * 0.42), 1250);
+    const t1 = window.setTimeout(() => spawnBurst(w * 0.5, h * 0.23), 300);
+    const t2 = window.setTimeout(() => spawnBurst(w * 0.22, h * 0.54), 620);
+    const t3 = window.setTimeout(() => spawnBurst(w * 0.78, h * 0.51), 920);
+    const t4 = window.setTimeout(() => spawnBurst(w * 0.5, h * 0.42), 1220);
 
     let rafId = 0;
+    let tick = 0;
     const render = () => {
-      ctx.clearRect(0, 0, w, h);
+      tick++;
+      // Soft motion-blur trail clear
+      ctx.fillStyle = "rgba(7, 11, 24, 0.22)";
+      ctx.fillRect(0, 0, w, h);
+
+      ctx.save();
+      ctx.globalCompositeOperation = "lighter";
+
+      // Expanding radial burst flash halos
+      for (let f = flashes.length - 1; f >= 0; f--) {
+        const fl = flashes[f];
+        fl.radius += (fl.maxRadius - fl.radius) * 0.18;
+        fl.alpha -= 0.055;
+        if (fl.alpha <= 0.02) {
+          flashes.splice(f, 1);
+          continue;
+        }
+        const g = ctx.createRadialGradient(fl.x, fl.y, 2, fl.x, fl.y, fl.radius);
+        g.addColorStop(0, "rgba(255, 255, 255, 0.8)");
+        g.addColorStop(0.4, fl.color);
+        g.addColorStop(1, "rgba(0,0,0,0)");
+        ctx.globalAlpha = Math.max(0, fl.alpha);
+        ctx.fillStyle = g;
+        ctx.beginPath();
+        ctx.arc(fl.x, fl.y, fl.radius, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      // Comet-tail sparks with glitter twinkle
       for (let i = sparks.length - 1; i >= 0; i--) {
         const sp = sparks[i];
+        sp.prevX = sp.x;
+        sp.prevY = sp.y;
         sp.x += sp.vx;
         sp.y += sp.vy;
-        sp.vy += 0.09; // gravity
-        sp.vx *= 0.985;
-        sp.alpha -= 0.017;
+        sp.vy += 0.095;
+        sp.vx *= 0.982;
+        sp.vy *= 0.988;
+        sp.alpha -= sp.decay;
         if (sp.alpha <= 0) {
           sparks.splice(i, 1);
           continue;
         }
-        ctx.save();
-        ctx.globalAlpha = sp.alpha;
-        ctx.fillStyle = sp.color;
+        const shimmer = sp.twinkle && (tick + i) % 4 === 0 ? 0.45 : 1;
+        ctx.globalAlpha = Math.max(0, sp.alpha * shimmer);
+
+        // Luminous tail streak
+        ctx.strokeStyle = sp.color;
+        ctx.lineWidth = Math.max(1.2, sp.size * 0.72);
+        ctx.lineCap = "round";
         ctx.beginPath();
-        ctx.arc(sp.x, sp.y, sp.size, 0, Math.PI * 2);
+        ctx.moveTo(sp.prevX, sp.prevY);
+        ctx.lineTo(sp.x, sp.y);
+        ctx.stroke();
+
+        // Bright head pearl
+        ctx.fillStyle = "#ffffff";
+        ctx.beginPath();
+        ctx.arc(sp.x, sp.y, sp.size * 0.48, 0, Math.PI * 2);
         ctx.fill();
-        ctx.restore();
       }
+
+      ctx.restore();
       rafId = requestAnimationFrame(render);
     };
     rafId = requestAnimationFrame(render);
@@ -152,13 +246,18 @@ export const GraphicFlourishOverlay: React.FC<GraphicFlourishOverlayProps> = ({
         }
         @keyframes glass-crack-appear {
           0% { opacity: 0; transform: scale(0.92); }
-          8% { opacity: 1; transform: scale(1.01); }
+          8% { opacity: 1; transform: scale(1.015); }
           88% { opacity: 0.96; transform: scale(1); }
           100% { opacity: 0; transform: scale(1.02); }
         }
+        @keyframes quantum-warp-ripple {
+          0% { opacity: 0.9; transform: scale(0.25); }
+          70% { opacity: 0.45; }
+          100% { opacity: 0; transform: scale(2.15); }
+        }
         @keyframes banner-slam {
           0% { opacity: 0; transform: scale(0.55) translateY(18px); }
-          16% { opacity: 1; transform: scale(1.06) translateY(0); }
+          16% { opacity: 1; transform: scale(1.07) translateY(0); }
           26% { transform: scale(1); }
           86% { opacity: 1; transform: scale(1); }
           100% { opacity: 0; transform: scale(0.94); }
@@ -201,7 +300,7 @@ export const GraphicFlourishOverlay: React.FC<GraphicFlourishOverlayProps> = ({
         </>
       )}
 
-      {/* 2. FIREWORKS CANVAS */}
+      {/* 2. PYROTECHNIC FIREWORKS CANVAS */}
       {flourish.type === "FIREWORKS" && (
         <canvas
           ref={fwCanvasRef}
@@ -209,7 +308,32 @@ export const GraphicFlourishOverlay: React.FC<GraphicFlourishOverlayProps> = ({
         />
       )}
 
-      {/* 3. BROKEN GLASS FULL-SCREEN SHATTER (2 SECONDS) */}
+      {/* 3. QUANTUM WARP CONCENTRIC ENERGY RINGS */}
+      {flourish.type === "SHRINK_EXPAND" && (
+        <div className="absolute inset-0 flex items-center justify-center">
+          {[0, 240, 480].map((delayMs, idx) => (
+            <div
+              key={idx}
+              className="absolute w-72 h-72 rounded-full border-4"
+              style={{
+                borderColor:
+                  idx === 0
+                    ? "rgba(34, 211, 238, 0.85)"
+                    : idx === 1
+                    ? "rgba(251, 191, 36, 0.78)"
+                    : "rgba(52, 211, 153, 0.75)",
+                boxShadow:
+                  idx === 0
+                    ? "0 0 38px rgba(34, 211, 238, 0.55)"
+                    : "0 0 32px rgba(251, 191, 36, 0.45)",
+                animation: `quantum-warp-ripple 1250ms cubic-bezier(0.16, 1, 0.3, 1) ${delayMs}ms infinite`,
+              }}
+            />
+          ))}
+        </div>
+      )}
+
+      {/* 4. BROKEN GLASS FULL-SCREEN SHATTER WITH PRISMATIC GLINTS */}
       {flourish.type === "BROKEN_GLASS" && (
         <>
           <div
@@ -225,98 +349,64 @@ export const GraphicFlourishOverlay: React.FC<GraphicFlourishOverlayProps> = ({
               filter: "drop-shadow(0 2px 6px rgba(0,0,0,0.85))",
             }}
           >
-            {/* Translucent fractured glass shard planes */}
+            {/* Prismatic translucent fractured glass shard planes */}
             <polygon
               points="500,480 310,220 540,140"
-              fill="rgba(226, 232, 240, 0.11)"
+              fill="rgba(226, 232, 240, 0.13)"
             />
             <polygon
               points="500,480 740,260 860,460"
-              fill="rgba(186, 230, 253, 0.12)"
+              fill="rgba(125, 211, 252, 0.16)"
             />
             <polygon
               points="500,480 710,760 460,860"
-              fill="rgba(226, 232, 240, 0.1)"
+              fill="rgba(253, 224, 71, 0.09)"
             />
             <polygon
               points="500,480 210,690 140,430"
-              fill="rgba(186, 230, 253, 0.11)"
+              fill="rgba(186, 230, 253, 0.13)"
             />
 
             {/* Primary radial fracture lines from impact point (500, 480) */}
             <g
-              stroke="rgba(248, 250, 252, 0.92)"
+              stroke="rgba(248, 250, 252, 0.94)"
               strokeLinecap="round"
               strokeLinejoin="round"
               fill="none"
             >
-              <path
-                d="M500,480 L430,340 L310,220 L180,60 L90,0"
-                strokeWidth="3.2"
-              />
-              <path
-                d="M500,480 L525,310 L540,140 L610,0"
-                strokeWidth="2.8"
-              />
-              <path
-                d="M500,480 L640,370 L740,260 L910,110 L1000,40"
-                strokeWidth="3.4"
-              />
-              <path
-                d="M500,480 L690,470 L860,460 L1000,490"
-                strokeWidth="2.8"
-              />
-              <path
-                d="M500,480 L660,590 L830,720 L1000,890"
-                strokeWidth="3.2"
-              />
-              <path
-                d="M500,480 L590,640 L710,760 L790,1000"
-                strokeWidth="2.6"
-              />
-              <path
-                d="M500,480 L480,680 L460,860 L410,1000"
-                strokeWidth="3.2"
-              />
-              <path
-                d="M500,480 L360,600 L210,690 L60,870 L0,950"
-                strokeWidth="3.4"
-              />
-              <path
-                d="M500,480 L330,460 L140,430 L0,390"
-                strokeWidth="2.9"
-              />
-              <path
-                d="M500,480 L350,380 L190,270 L0,180"
-                strokeWidth="2.5"
-              />
+              <path d="M500,480 L430,340 L310,220 L180,60 L90,0" strokeWidth="3.2" />
+              <path d="M500,480 L525,310 L540,140 L610,0" strokeWidth="2.8" />
+              <path d="M500,480 L640,370 L740,260 L910,110 L1000,40" strokeWidth="3.4" />
+              <path d="M500,480 L690,470 L860,460 L1000,490" strokeWidth="2.8" />
+              <path d="M500,480 L660,590 L830,720 L1000,890" strokeWidth="3.2" />
+              <path d="M500,480 L590,640 L710,760 L790,1000" strokeWidth="2.6" />
+              <path d="M500,480 L480,680 L460,860 L410,1000" strokeWidth="3.2" />
+              <path d="M500,480 L360,600 L210,690 L60,870 L0,950" strokeWidth="3.4" />
+              <path d="M500,480 L330,460 L140,430 L0,390" strokeWidth="2.9" />
+              <path d="M500,480 L350,380 L190,270 L0,180" strokeWidth="2.5" />
             </g>
 
             {/* Concentric spiderweb cross-cracks */}
-            <g
-              stroke="rgba(203, 213, 225, 0.78)"
-              strokeWidth="1.8"
-              fill="none"
-            >
+            <g stroke="rgba(203, 213, 225, 0.8)" strokeWidth="1.8" fill="none">
               <polygon points="430,340 525,310 640,370 690,470 660,590 590,640 480,680 360,600 330,460 350,380" />
               <polygon points="310,220 540,140 740,260 860,460 830,720 710,760 460,860 210,690 140,430 190,270" />
               <path d="M465,435 L520,425 L555,475 L525,525 L470,530 L445,480 Z" />
             </g>
 
-            {/* Impact center star glint */}
-            <circle
-              cx="500"
-              cy="480"
-              r="14"
-              fill="rgba(255,255,255,0.85)"
+            {/* Impact center star glint & prismatic sparkles */}
+            <path
+              d="M500,446 L508,472 L534,480 L508,488 L500,514 L492,488 L466,480 L492,472 Z"
+              fill="rgba(255,255,255,0.92)"
             />
+            <circle cx="640" cy="370" r="5" fill="#bae6fd" opacity="0.9" />
+            <circle cx="360" cy="600" r="5" fill="#fef08a" opacity="0.88" />
           </svg>
         </>
       )}
 
       {/* Center Multiplier Callout Banner */}
       <div
-        className="relative z-10 rounded-2xl bg-[#0B1021]/92 border-2 border-amber-400 px-7 py-5 text-center shadow-2xl"
+        className="relative z-10 rounded-2xl bg-[#0B1021]/92 border-2 border-amber-400 px-7 py-5 text-center shadow-[0_20px_60px_rgba(0,0,0,0.72),0_0_40px_rgba(251,191,36,0.28)]"
         style={{ animation: "banner-slam 2000ms cubic-bezier(0.16, 1, 0.3, 1) forwards" }}
       >
         <p className="text-xs font-bold tracking-widest text-cyan-300">

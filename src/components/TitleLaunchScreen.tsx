@@ -65,6 +65,9 @@ const EngineEmblem: React.FC<{
   unlocked: boolean;
   size?: number;
 }> = ({ id, unlocked, size = 54 }) => {
+  const uid = `${id}_${unlocked ? "u" : "l"}_${size}`;
+  const ringStroke = unlocked ? "#34d399" : `url(#${uid}_brass)`;
+
   if (id === "heart") {
     return (
       <svg
@@ -73,55 +76,49 @@ const EngineEmblem: React.FC<{
         viewBox="0 0 64 64"
         fill="none"
         xmlns="http://www.w3.org/2000/svg"
+        className={unlocked ? "animate-emblem-glow" : ""}
         aria-hidden="true"
       >
         <defs>
-          <radialGradient id="heartCoreGrad" cx="42%" cy="35%" r="68%">
-            <stop offset="0%" stopColor="#fde68a" />
-            <stop offset="48%" stopColor="#f59e0b" />
-            <stop offset="100%" stopColor="#b91c1c" />
+          <linearGradient id={`${uid}_brass`} x1="6" y1="6" x2="58" y2="58">
+            <stop offset="0%" stopColor="#fef3c7" />
+            <stop offset="50%" stopColor="#d97706" />
+            <stop offset="100%" stopColor="#92400e" />
+          </linearGradient>
+          <radialGradient id={`${uid}_bg`} cx="45%" cy="35%" r="65%">
+            <stop offset="0%" stopColor="#2e1836" />
+            <stop offset="100%" stopColor="#120c1c" />
+          </radialGradient>
+          <radialGradient id={`${uid}_core`} cx="40%" cy="32%" r="70%">
+            <stop offset="0%" stopColor="#fef08a" />
+            <stop offset="44%" stopColor="#f59e0b" />
+            <stop offset="100%" stopColor="#991b1b" />
           </radialGradient>
         </defs>
-        {/* Outer Brass Ring */}
-        <circle
-          cx="32"
-          cy="32"
-          r="29"
-          fill="#1a1625"
-          stroke={unlocked ? "#34d399" : "#d4a24c"}
-          strokeWidth="2.4"
-        />
-        <circle
-          cx="32"
-          cy="32"
-          r="24.5"
-          stroke="#b45309"
-          strokeWidth="1"
-          strokeDasharray="3 3"
-          opacity="0.7"
-        />
+        <circle cx="32" cy="32" r="29.5" fill={`url(#${uid}_bg)`} stroke={ringStroke} strokeWidth="2.6" />
+        <circle cx="32" cy="32" r="25" stroke={unlocked ? "#6ee7b7" : "#d97706"} strokeWidth="1" strokeDasharray="3 3" opacity="0.72" />
+        {/* Cardinal brass rivets */}
+        <circle cx="32" cy="5.5" r="1.4" fill="#fef3c7" />
+        <circle cx="32" cy="58.5" r="1.4" fill="#fef3c7" />
+        <circle cx="5.5" cy="32" r="1.4" fill="#fef3c7" />
+        <circle cx="58.5" cy="32" r="1.4" fill="#fef3c7" />
         {/* Mechanical Heart Chamber */}
         <path
-          d="M32 49.5C21 41.2 14.5 34.4 14.5 26.2C14.5 20.6 18.8 16.5 24.1 16.5C27.5 16.5 30.3 18.3 32 21.1C33.7 18.3 36.5 16.5 39.9 16.5C45.2 16.5 49.5 20.6 49.5 26.2C49.5 34.4 43 41.2 32 49.5Z"
-          fill="url(#heartCoreGrad)"
+          d="M32 50C20.5 41.5 14 34.4 14 26.2C14 20.4 18.5 16 24 16C27.5 16 30.3 17.9 32 20.8C33.7 17.9 36.5 16 40 16C45.5 16 50 20.4 50 26.2C50 34.4 43.5 41.5 32 50Z"
+          fill={`url(#${uid}_core)`}
           stroke="#fef3c7"
           strokeWidth="1.8"
           strokeLinejoin="round"
         />
-        {/* Clockwork Gear Filigree Inside Heart */}
-        <circle
-          cx="32"
-          cy="30"
-          r="6.2"
-          fill="#450a0a"
-          stroke="#fde68a"
-          strokeWidth="1.7"
-        />
-        <circle cx="32" cy="30" r="2.2" fill="#fbbf24" />
+        <path d="M19.5 23.5C20.5 20.5 23 19.2 25.8 19.8" stroke="#fffbeb" strokeWidth="1.7" strokeLinecap="round" opacity="0.78" />
+        {/* Clockwork Escapement Gear Inside Heart */}
+        <circle cx="32" cy="30.5" r="7.2" fill="#3b0712" stroke="#fde68a" strokeWidth="1.6" />
+        <circle cx="32" cy="30.5" r="3.4" fill={unlocked ? "#34d399" : "#fbbf24"} />
+        <circle cx="31" cy="29.5" r="1.1" fill="#ffffff" />
         <path
-          d="M32 21.5V23.8M32 36.2V38.5M23.5 30H25.8M38.2 30H40.5M26 24L27.6 25.6M36.4 34.4L38 36M38 24L36.4 25.6M27.6 34.4L26 36"
+          d="M32 20.8V23.4M32 37.6V40.2M22.3 30.5H24.9M39.1 30.5H41.7M25.2 23.7L27 25.5M37 35.5L38.8 37.3M38.8 23.7L37 25.5M27 35.5L25.2 37.3"
           stroke="#fef3c7"
-          strokeWidth="1.6"
+          strokeWidth="1.7"
           strokeLinecap="round"
         />
       </svg>
@@ -136,62 +133,55 @@ const EngineEmblem: React.FC<{
         viewBox="0 0 64 64"
         fill="none"
         xmlns="http://www.w3.org/2000/svg"
+        className={unlocked ? "animate-emblem-glow" : ""}
         aria-hidden="true"
       >
         <defs>
-          <linearGradient id="gauntletBrass" x1="16" y1="12" x2="48" y2="52">
-            <stop offset="0%" stopColor="#fde68a" />
-            <stop offset="52%" stopColor="#d97706" />
+          <linearGradient id={`${uid}_brass`} x1="6" y1="6" x2="58" y2="58">
+            <stop offset="0%" stopColor="#fef3c7" />
+            <stop offset="50%" stopColor="#d97706" />
+            <stop offset="100%" stopColor="#92400e" />
+          </linearGradient>
+          <radialGradient id={`${uid}_bg`} cx="45%" cy="35%" r="65%">
+            <stop offset="0%" stopColor="#1e2d45" />
+            <stop offset="100%" stopColor="#0d1524" />
+          </radialGradient>
+          <linearGradient id={`${uid}_gauntlet`} x1="16" y1="12" x2="48" y2="52">
+            <stop offset="0%" stopColor="#fef3c7" />
+            <stop offset="46%" stopColor="#f59e0b" />
             <stop offset="100%" stopColor="#78350f" />
           </linearGradient>
         </defs>
-        <circle
-          cx="32"
-          cy="32"
-          r="29"
-          fill="#151f2e"
-          stroke={unlocked ? "#34d399" : "#d4a24c"}
-          strokeWidth="2.4"
-        />
-        <circle
-          cx="32"
-          cy="32"
-          r="24.5"
-          stroke="#d97706"
-          strokeWidth="1"
-          strokeDasharray="3 3"
-          opacity="0.65"
-        />
-        {/* Forged Anvil Base */}
+        <circle cx="32" cy="32" r="29.5" fill={`url(#${uid}_bg)`} stroke={ringStroke} strokeWidth="2.6" />
+        <circle cx="32" cy="32" r="25" stroke={unlocked ? "#6ee7b7" : "#d97706"} strokeWidth="1" strokeDasharray="3 3" opacity="0.7" />
+        <circle cx="32" cy="5.5" r="1.4" fill="#fef3c7" />
+        <circle cx="32" cy="58.5" r="1.4" fill="#fef3c7" />
+        <circle cx="5.5" cy="32" r="1.4" fill="#fef3c7" />
+        <circle cx="58.5" cy="32" r="1.4" fill="#fef3c7" />
+        {/* Forged Star-Iron Anvil Base */}
         <path
-          d="M17 44.5H47L44.5 49H19.5L17 44.5Z"
-          fill="#475569"
+          d="M16.5 44.5H47.5L44.8 49.5H19.2L16.5 44.5Z"
+          fill="#334155"
           stroke="#cbd5e1"
-          strokeWidth="1.4"
+          strokeWidth="1.5"
           strokeLinejoin="round"
         />
-        {/* Articulated Gauntlet Hand */}
+        <line x1="21" y1="46.8" x2="43" y2="46.8" stroke="#94a3b8" strokeWidth="1" opacity="0.6" />
+        {/* Articulated Brass Gauntlet */}
         <path
           d="M22.5 34.5V22.5C22.5 21.1 23.6 20 25 20C26.4 20 27.5 21.1 27.5 22.5V28M27.5 28V18.5C27.5 17.1 28.6 16 30 16C31.4 16 32.5 17.1 32.5 18.5V28M32.5 28V19.5C32.5 18.1 33.6 17 35 17C36.4 17 37.5 18.1 37.5 19.5V29M37.5 29V23.5C37.5 22.1 38.6 21 40 21C41.4 21 42.5 22.1 42.5 23.5V35.5C42.5 39.8 39 43 34.6 43H28.4C24.5 43 21.6 40.3 20.5 36.6L18.4 31.2C17.8 29.8 18.6 28.2 20.1 27.9C21.3 27.7 22.5 28.6 22.5 29.9"
-          fill="url(#gauntletBrass)"
+          fill={`url(#${uid}_gauntlet)`}
           stroke="#fef3c7"
           strokeWidth="1.7"
           strokeLinecap="round"
           strokeLinejoin="round"
         />
-        {/* Brass Rivets & Cuff Plate */}
-        <line
-          x1="24"
-          y1="35.5"
-          x2="40"
-          y2="35.5"
-          stroke="#451a03"
-          strokeWidth="1.8"
-          strokeLinecap="round"
-        />
-        <circle cx="27" cy="39" r="1.4" fill="#fef3c7" />
-        <circle cx="32" cy="39" r="1.4" fill="#34d399" />
-        <circle cx="37" cy="39" r="1.4" fill="#fef3c7" />
+        {/* Knuckle Plates & Glowing Cuff Gem */}
+        <line x1="24" y1="35.5" x2="40" y2="35.5" stroke="#451a03" strokeWidth="1.8" strokeLinecap="round" />
+        <line x1="25" y1="32" x2="39" y2="32" stroke="#fffbeb" strokeWidth="1.2" strokeLinecap="round" opacity="0.7" />
+        <circle cx="27" cy="39.2" r="1.4" fill="#fef3c7" />
+        <circle cx="32" cy="39.2" r="2.1" fill={unlocked ? "#34d399" : "#38bdf8"} stroke="#0f172a" strokeWidth="0.9" />
+        <circle cx="37" cy="39.2" r="1.4" fill="#fef3c7" />
       </svg>
     );
   }
@@ -203,64 +193,56 @@ const EngineEmblem: React.FC<{
       viewBox="0 0 64 64"
       fill="none"
       xmlns="http://www.w3.org/2000/svg"
+      className={unlocked ? "animate-emblem-glow" : ""}
       aria-hidden="true"
     >
       <defs>
-        <radialGradient id="brainHelixGrad" cx="45%" cy="35%" r="65%">
+        <linearGradient id={`${uid}_brass`} x1="6" y1="6" x2="58" y2="58">
+          <stop offset="0%" stopColor="#fef3c7" />
+          <stop offset="50%" stopColor="#d97706" />
+          <stop offset="100%" stopColor="#92400e" />
+        </linearGradient>
+        <radialGradient id={`${uid}_bg`} cx="45%" cy="35%" r="65%">
+          <stop offset="0%" stopColor="#0f2c33" />
+          <stop offset="100%" stopColor="#071319" />
+        </radialGradient>
+        <radialGradient id={`${uid}_helix`} cx="45%" cy="32%" r="68%">
           <stop offset="0%" stopColor="#a7f3d0" />
-          <stop offset="50%" stopColor="#10b981" />
+          <stop offset="48%" stopColor="#10b981" />
           <stop offset="100%" stopColor="#065f46" />
         </radialGradient>
       </defs>
-      <circle
-        cx="32"
-        cy="32"
-        r="29"
-        fill="#0d1f22"
-        stroke={unlocked ? "#34d399" : "#d4a24c"}
-        strokeWidth="2.4"
-      />
-      <circle
-        cx="32"
-        cy="32"
-        r="24.5"
-        stroke="#10b981"
-        strokeWidth="1"
-        strokeDasharray="3 3"
-        opacity="0.65"
-      />
-      {/* Left & Right Brain Hemispheres */}
+      <circle cx="32" cy="32" r="29.5" fill={`url(#${uid}_bg)`} stroke={ringStroke} strokeWidth="2.6" />
+      <circle cx="32" cy="32" r="25" stroke={unlocked ? "#6ee7b7" : "#10b981"} strokeWidth="1" strokeDasharray="3 3" opacity="0.72" />
+      <circle cx="32" cy="5.5" r="1.4" fill="#fef3c7" />
+      <circle cx="32" cy="58.5" r="1.4" fill="#fef3c7" />
+      <circle cx="5.5" cy="32" r="1.4" fill="#fef3c7" />
+      <circle cx="58.5" cy="32" r="1.4" fill="#fef3c7" />
+      {/* Left & Right Bioluminescent Hemispheres */}
       <path
-        d="M31 18C24.5 18 19.5 22.2 19.5 28C17.2 29.3 16 31.8 16.5 34.7C17 37.9 19.5 40 22.4 40.3C23.7 43.3 26.8 45.2 31 45.2V18Z"
-        fill="url(#brainHelixGrad)"
+        d="M31 17.5C24.2 17.5 19 22 19 28C16.7 29.4 15.5 32 16 35C16.5 38.3 19.2 40.5 22.2 40.8C23.5 43.9 26.8 45.8 31 45.8V17.5Z"
+        fill={`url(#${uid}_helix)`}
         stroke="#d1fae5"
         strokeWidth="1.6"
         strokeLinejoin="round"
       />
       <path
-        d="M33 18C39.5 18 44.5 22.2 44.5 28C46.8 29.3 48 31.8 47.5 34.7C47 37.9 44.5 40 41.6 40.3C40.3 43.3 37.2 45.2 33 45.2V18Z"
-        fill="url(#brainHelixGrad)"
+        d="M33 17.5C39.8 17.5 45 22 45 28C47.3 29.4 48.5 32 48 35C47.5 38.3 44.8 40.5 41.8 40.8C40.5 43.9 37.2 45.8 33 45.8V17.5Z"
+        fill={`url(#${uid}_helix)`}
         stroke="#d1fae5"
         strokeWidth="1.6"
         strokeLinejoin="round"
       />
-      {/* Glowing Central DNA Helix / Neural Circuit */}
-      <path
-        d="M27.5 21C36.5 25.5 27.5 35.5 36.5 41.5"
-        stroke="#fde047"
-        strokeWidth="2.2"
-        strokeLinecap="round"
-      />
-      <path
-        d="M36.5 21C27.5 25.5 36.5 35.5 27.5 41.5"
-        stroke="#ffffff"
-        strokeWidth="2.2"
-        strokeLinecap="round"
-      />
-      <circle cx="24" cy="27" r="1.6" fill="#fde047" />
-      <circle cx="40" cy="27" r="1.6" fill="#fde047" />
-      <circle cx="24" cy="36" r="1.6" fill="#a7f3d0" />
-      <circle cx="40" cy="36" r="1.6" fill="#a7f3d0" />
+      {/* Neural Fold Lines */}
+      <path d="M22.5 26C24.5 24 27 24.5 28 26.5M21.5 35C23.5 33.5 26.5 34 27.5 36" stroke="#064e3b" strokeWidth="1.2" strokeLinecap="round" opacity="0.75" />
+      <path d="M41.5 26C39.5 24 37 24.5 36 26.5M42.5 35C40.5 33.5 37.5 34 36.5 36" stroke="#064e3b" strokeWidth="1.2" strokeLinecap="round" opacity="0.75" />
+      {/* Luminous Central DNA Helix & Synapse Nodes */}
+      <path d="M27.2 20.5C36.8 25.5 27.2 35.8 36.8 42" stroke="#fde047" strokeWidth="2.3" strokeLinecap="round" />
+      <path d="M36.8 20.5C27.2 25.5 36.8 35.8 27.2 42" stroke="#ffffff" strokeWidth="2.3" strokeLinecap="round" />
+      <circle cx="23.5" cy="27.5" r="1.8" fill="#fde047" />
+      <circle cx="40.5" cy="27.5" r="1.8" fill="#fde047" />
+      <circle cx="23.5" cy="36.5" r="1.8" fill="#67e8f9" />
+      <circle cx="40.5" cy="36.5" r="1.8" fill="#67e8f9" />
     </svg>
   );
 };

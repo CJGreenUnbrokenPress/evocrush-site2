@@ -28,14 +28,20 @@ interface CellCoord {
 interface Particle {
   x: number;
   y: number;
+  prevX: number;
+  prevY: number;
   vx: number;
   vy: number;
   radius: number;
   color: string;
   alpha: number;
-  shape: "orb" | "diamond" | "spark";
+  decay: number;
+  gravity: number;
+  drag: number;
+  shape: "orb" | "diamond" | "spark" | "star";
   rot: number;
   vRot: number;
+  additive?: boolean;
 }
 
 interface Shockwave {
@@ -48,6 +54,16 @@ interface Shockwave {
   lineWidth: number;
 }
 
+interface EnergyBeam {
+  kind: "ROW" | "BURST";
+  x: number;
+  y: number;
+  width: number;
+  color: string;
+  alpha: number;
+  maxRadius: number;
+}
+
 interface FloatingText {
   x: number;
   y: number;
@@ -56,6 +72,7 @@ interface FloatingText {
   alpha: number;
   vy: number;
   scale: number;
+  age: number;
 }
 
 export interface MatchTriggerPayload {
@@ -125,6 +142,7 @@ interface InternalBoardState {
   cascadeStep: number;
   particles: Particle[];
   shockwaves: Shockwave[];
+  energyBeams: EnergyBeam[];
   floatingTexts: FloatingText[];
   boardRecoil: number;
   idleSeconds: number;
@@ -216,6 +234,7 @@ export const MatchBoard: React.FC<MatchBoardProps> = ({
     cascadeStep: 1,
     particles: [],
     shockwaves: [],
+    energyBeams: [],
     floatingTexts: [],
     boardRecoil: 0,
     idleSeconds: 0,
@@ -501,40 +520,74 @@ export const MatchBoard: React.FC<MatchBoardProps> = ({
 
       for (const cell of cellsToClear) {
         const id = st.grid[cell.r][cell.c];
+        const spec = st.specials[cell.r]?.[cell.c] || "NONE";
         const color =
           id !== null && id >= 0 ? VOCAB_ITEMS[id].colorLight : "#fde68a";
+        const accentColor =
+          id !== null && id >= 0 ? VOCAB_ITEMS[id].colorMain : "#f59e0b";
         const cx = pad + (cell.c + 0.5) * cellSize;
         const cy = pad + (cell.r + 0.5) * cellSize;
         sumX += cx;
         sumY += cy;
 
-        const pCount = cellsToClear.length > 20 ? 5 : 11;
+        // Fire plasma energy beam when a special tile detonates
+        if (spec === "ROW_BLAST") {
+          st.energyBeams.push({
+            kind: "ROW",
+            x: logicalSizeRef.current / 2,
+            y: cy,
+            width: logicalSizeRef.current,
+            color: "#fbbf24",
+            alpha: 1,
+            maxRadius: cellSize * 0.58,
+          });
+        } else if (spec === "BURST_BOMB") {
+          st.energyBeams.push({
+            kind: "BURST",
+            x: cx,
+            y: cy,
+            width: cellSize * 3.1,
+            color: "#22d3ee",
+            alpha: 1,
+            maxRadius: cellSize * 1.85,
+          });
+        }
+
+        const pCount = cellsToClear.length > 20 ? 6 : 15;
+        const shapes: Particle["shape"][] = ["star", "diamond", "spark", "orb"];
         for (let p = 0; p < pCount; p++) {
-          const angle = (Math.PI * 2 * p) / pCount + Math.random() * 0.45;
-          const speed = 2.0 + Math.random() * 4.2;
-          const shapes: Particle["shape"][] = ["orb", "diamond", "spark"];
+          const angle = (Math.PI * 2 * p) / pCount + (Math.random() - 0.5) * 0.4;
+          const speed = 1.9 + Math.random() * 5.2;
+          const isGlint = p % 3 === 0;
           st.particles.push({
             x: cx,
             y: cy,
+            prevX: cx,
+            prevY: cy,
             vx: Math.cos(angle) * speed,
-            vy: Math.sin(angle) * speed - 1.35,
-            radius: 3.0 + Math.random() * 4.0,
-            color: p % 3 === 0 ? "#fef08a" : color,
+            vy: Math.sin(angle) * speed - 1.5,
+            radius: isGlint ? 3.2 + Math.random() * 3.6 : 2.6 + Math.random() * 3.8,
+            color: isGlint ? "#fef08a" : p % 2 === 0 ? color : accentColor,
             alpha: 1,
+            decay: 0.022 + Math.random() * 0.012,
+            gravity: isGlint ? 0.07 : 0.15,
+            drag: 0.975,
             shape: shapes[p % shapes.length],
             rot: Math.random() * Math.PI,
-            vRot: (Math.random() - 0.5) * 0.25,
+            vRot: (Math.random() - 0.5) * 0.28,
+            additive: isGlint || p % 4 === 1,
           });
         }
+
         if (cellsToClear.length <= 16) {
           st.shockwaves.push({
             x: cx,
             y: cy,
-            radius: cellSize * 0.16,
-            maxRadius: cellSize * (isCascade ? 1.15 : 0.92),
+            radius: cellSize * 0.14,
+            maxRadius: cellSize * (isCascade ? 1.25 : 0.98),
             color: isCascade ? "#67e8f9" : color,
-            alpha: 0.85,
-            lineWidth: isCascade ? 3 : 2.2,
+            alpha: 0.88,
+            lineWidth: isCascade ? 3.2 : 2.2,
           });
         }
         st.grid[cell.r][cell.c] = -1;
@@ -543,18 +596,27 @@ export const MatchBoard: React.FC<MatchBoardProps> = ({
 
       if (cellsToClear.length > 0) {
         st.boardRecoil = Math.min(
-          7,
-          cellsToClear.length > 16 ? 7 : isCascade ? 4.2 : 2.6
+          7.5,
+          cellsToClear.length > 16 ? 7.5 : isCascade ? 4.4 : 2.8
         );
         if (cellsToClear.length > 16) {
           st.shockwaves.push({
             x: logicalSizeRef.current / 2,
             y: logicalSizeRef.current / 2,
-            radius: 24,
-            maxRadius: logicalSizeRef.current * 0.56,
+            radius: 20,
+            maxRadius: logicalSizeRef.current * 0.62,
             color: "#fbbf24",
-            alpha: 0.9,
-            lineWidth: 4,
+            alpha: 0.95,
+            lineWidth: 4.5,
+          });
+          st.shockwaves.push({
+            x: logicalSizeRef.current / 2,
+            y: logicalSizeRef.current / 2,
+            radius: 10,
+            maxRadius: logicalSizeRef.current * 0.45,
+            color: "#38bdf8",
+            alpha: 0.85,
+            lineWidth: 3,
           });
         }
       }
@@ -565,15 +627,38 @@ export const MatchBoard: React.FC<MatchBoardProps> = ({
         st.specials[sp.r][sp.c] = sp.type;
         st.fallOffsets[sp.r][sp.c] = 0;
         st.bounceProgress[sp.r][sp.c] = 0;
+        const scx = pad + (sp.c + 0.5) * cellSize;
+        const scy = pad + (sp.r + 0.5) * cellSize;
         st.shockwaves.push({
-          x: pad + (sp.c + 0.5) * cellSize,
-          y: pad + (sp.r + 0.5) * cellSize,
+          x: scx,
+          y: scy,
           radius: 10,
-          maxRadius: cellSize * 1.45,
+          maxRadius: cellSize * 1.55,
           color: sp.type === "BURST_BOMB" ? "#22d3ee" : "#fbbf24",
-          alpha: 0.95,
-          lineWidth: 3.5,
+          alpha: 0.96,
+          lineWidth: 3.8,
         });
+        for (let k = 0; k < 14; k++) {
+          const a = (Math.PI * 2 * k) / 14;
+          st.particles.push({
+            x: scx,
+            y: scy,
+            prevX: scx,
+            prevY: scy,
+            vx: Math.cos(a) * 3.4,
+            vy: Math.sin(a) * 3.4,
+            radius: 3.4,
+            color: sp.type === "BURST_BOMB" ? "#67e8f9" : "#fef08a",
+            alpha: 1,
+            decay: 0.03,
+            gravity: 0.02,
+            drag: 0.95,
+            shape: "star",
+            rot: a,
+            vRot: 0.18,
+            additive: true,
+          });
+        }
       }
       if (!isCascade) {
         st.pendingSpecialSpawn = null;
@@ -590,8 +675,9 @@ export const MatchBoard: React.FC<MatchBoardProps> = ({
               : `+${pointsEarned.toLocaleString()}!`),
           color: isCascade ? "#67e8f9" : "#fde047",
           alpha: 1,
-          vy: -1.25,
-          scale: isCascade ? 1.15 : 1.0,
+          vy: -1.35,
+          scale: isCascade ? 1.18 : 1.04,
+          age: 0,
         });
       }
 
@@ -1041,8 +1127,32 @@ export const MatchBoard: React.FC<MatchBoardProps> = ({
               if (st.fallOffsets[r][c] < 0) {
                 anyFalling = true;
               } else {
-                // Trigger snappy squash-and-stretch landing spring!
+                // Trigger snappy squash-and-stretch landing spring + soft impact dust
                 st.bounceProgress[r][c] = 0;
+                if (st.particles.length < 180) {
+                  const lx = pad + (c + 0.5) * cellSize;
+                  const ly = pad + (r + 0.88) * cellSize;
+                  for (let m = 0; m < 2; m++) {
+                    st.particles.push({
+                      x: lx + (m === 0 ? -8 : 8),
+                      y: ly,
+                      prevX: lx + (m === 0 ? -8 : 8),
+                      prevY: ly,
+                      vx: (m === 0 ? -0.9 : 0.9) + (Math.random() - 0.5) * 0.5,
+                      vy: -0.6 - Math.random() * 0.7,
+                      radius: 2.1,
+                      color: VOCAB_ITEMS[id]?.colorLight || "#bae6fd",
+                      alpha: 0.55,
+                      decay: 0.045,
+                      gravity: 0.04,
+                      drag: 0.94,
+                      shape: "orb",
+                      rot: 0,
+                      vRot: 0,
+                      additive: true,
+                    });
+                  }
+                }
               }
             }
 
@@ -1061,9 +1171,9 @@ export const MatchBoard: React.FC<MatchBoardProps> = ({
             // Elastic landing squash-and-stretch
             const bp = st.bounceProgress[r][c];
             if (bp < 1) {
-              const damp = Math.exp(-bp * 5.5) * Math.sin(bp * Math.PI * 2.2);
-              scaleX = 1 + damp * 0.14;
-              scaleY = 1 - damp * 0.14;
+              const damp = Math.exp(-bp * 5.2) * Math.sin(bp * Math.PI * 2.3);
+              scaleX = 1 + damp * 0.15;
+              scaleY = 1 - damp * 0.15;
             }
 
             if (st.swapAnim) {
@@ -1077,6 +1187,28 @@ export const MatchBoard: React.FC<MatchBoardProps> = ({
                   drawY = pad + (r1 + (r2 - r1) * easeT) * cellSize;
                   scaleX *= 1 + arcBump;
                   scaleY *= 1 + arcBump;
+                  if (Math.random() < 0.45 && st.particles.length < 180) {
+                    const tx = drawX + cellSize / 2;
+                    const ty = drawY + cellSize / 2;
+                    st.particles.push({
+                      x: tx,
+                      y: ty,
+                      prevX: tx,
+                      prevY: ty,
+                      vx: (Math.random() - 0.5) * 1.1,
+                      vy: (Math.random() - 0.5) * 1.1,
+                      radius: 2.4,
+                      color: VOCAB_ITEMS[id]?.colorLight || "#fef08a",
+                      alpha: 0.72,
+                      decay: 0.055,
+                      gravity: 0.01,
+                      drag: 0.92,
+                      shape: "star",
+                      rot: Math.random() * Math.PI,
+                      vRot: 0.15,
+                      additive: true,
+                    });
+                  }
                 } else if (r === r2 && c === c2) {
                   drawX = pad + (c2 + (c1 - c2) * easeT) * cellSize;
                   drawY = pad + (r2 + (r1 - r2) * easeT) * cellSize;
@@ -1156,31 +1288,43 @@ export const MatchBoard: React.FC<MatchBoardProps> = ({
 
             const specType = st.specials[r]?.[c] || "NONE";
             if (specType !== "NONE") {
-              const spPulse = 1.04 + 0.035 * Math.sin(now * 0.009);
+              const spPulse = 1.04 + 0.038 * Math.sin(now * 0.009);
               scaleX *= spPulse;
               scaleY *= spPulse;
               const scx = drawX + cellSize / 2;
               const scy = drawY + cellSize / 2;
               ctx.save();
+              ctx.globalCompositeOperation = "lighter";
               const aura = ctx.createRadialGradient(
                 scx,
                 scy,
                 2,
                 scx,
                 scy,
-                cellSize * 0.48
+                cellSize * 0.52
               );
               if (specType === "BURST_BOMB") {
-                aura.addColorStop(0, "rgba(34, 211, 238, 0.48)");
+                aura.addColorStop(0, "rgba(34, 211, 238, 0.55)");
                 aura.addColorStop(1, "rgba(34, 211, 238, 0)");
               } else {
-                aura.addColorStop(0, "rgba(251, 191, 36, 0.48)");
+                aura.addColorStop(0, "rgba(251, 191, 36, 0.55)");
                 aura.addColorStop(1, "rgba(251, 191, 36, 0)");
               }
               ctx.fillStyle = aura;
               ctx.beginPath();
-              ctx.arc(scx, scy, cellSize * 0.48, 0, Math.PI * 2);
+              ctx.arc(scx, scy, cellSize * 0.52, 0, Math.PI * 2);
               ctx.fill();
+              // Orbiting energy sparks around power-up specimens
+              const orbAng = now * 0.004 + (r + c);
+              for (let s = 0; s < 2; s++) {
+                const a = orbAng + s * Math.PI;
+                const ox = scx + Math.cos(a) * cellSize * 0.42;
+                const oy = scy + Math.sin(a) * cellSize * 0.42;
+                ctx.fillStyle = specType === "BURST_BOMB" ? "#a5f3fc" : "#fef08a";
+                ctx.beginPath();
+                ctx.arc(ox, oy, 2.3, 0, Math.PI * 2);
+                ctx.fill();
+              }
               ctx.restore();
             }
 
@@ -1241,81 +1385,185 @@ export const MatchBoard: React.FC<MatchBoardProps> = ({
           }
         }
 
+        // Luminous Energy Connector Arcs during MATCH_GLOW / AWAITING_QUIZ
+        if (
+          (st.phase === "MATCH_GLOW" || st.phase === "AWAITING_QUIZ") &&
+          st.matchedCells.length >= 2
+        ) {
+          ctx.save();
+          ctx.globalCompositeOperation = "lighter";
+          const linkAlpha = 0.45 + 0.35 * Math.sin(now * 0.018);
+          ctx.strokeStyle = `rgba(110, 231, 183, ${linkAlpha})`;
+          ctx.lineWidth = 3.2;
+          ctx.lineCap = "round";
+          for (let i = 0; i < st.matchedCells.length; i++) {
+            const a = st.matchedCells[i];
+            for (let j = i + 1; j < st.matchedCells.length; j++) {
+              const b = st.matchedCells[j];
+              if (Math.abs(a.r - b.r) + Math.abs(a.c - b.c) === 1) {
+                ctx.beginPath();
+                ctx.moveTo(
+                  pad + (a.c + 0.5) * cellSize,
+                  pad + (a.r + 0.5) * cellSize
+                );
+                ctx.lineTo(
+                  pad + (b.c + 0.5) * cellSize,
+                  pad + (b.r + 0.5) * cellSize
+                );
+                ctx.stroke();
+              }
+            }
+          }
+          ctx.restore();
+        }
+
+        // Plasma Energy Beams (ROW_BLAST & BURST_BOMB)
+        for (let i = st.energyBeams.length - 1; i >= 0; i--) {
+          const b = st.energyBeams[i];
+          b.alpha -= dt * 3.1;
+          if (b.alpha <= 0.02) {
+            st.energyBeams.splice(i, 1);
+            continue;
+          }
+          ctx.save();
+          ctx.globalCompositeOperation = "lighter";
+          ctx.globalAlpha = Math.max(0, b.alpha);
+          if (b.kind === "ROW") {
+            const halfH = b.maxRadius * (0.4 + 0.6 * b.alpha);
+            const grad = ctx.createLinearGradient(0, b.y - halfH, 0, b.y + halfH);
+            grad.addColorStop(0, "rgba(251, 191, 36, 0)");
+            grad.addColorStop(0.5, "rgba(254, 240, 138, 0.95)");
+            grad.addColorStop(1, "rgba(251, 191, 36, 0)");
+            ctx.fillStyle = grad;
+            ctx.fillRect(0, b.y - halfH, b.width, halfH * 2);
+            ctx.fillStyle = "#ffffff";
+            ctx.fillRect(0, b.y - 2.5, b.width, 5);
+          } else {
+            const rad = b.maxRadius * (1.15 - b.alpha * 0.45);
+            const grad = ctx.createRadialGradient(b.x, b.y, 4, b.x, b.y, rad);
+            grad.addColorStop(0, "rgba(255, 255, 255, 0.95)");
+            grad.addColorStop(0.35, "rgba(34, 211, 238, 0.65)");
+            grad.addColorStop(1, "rgba(34, 211, 238, 0)");
+            ctx.fillStyle = grad;
+            ctx.beginPath();
+            ctx.arc(b.x, b.y, rad, 0, Math.PI * 2);
+            ctx.fill();
+          }
+          ctx.restore();
+        }
+
         // Expanding Impact Shockwave Rings
         for (let i = st.shockwaves.length - 1; i >= 0; i--) {
           const sw = st.shockwaves[i];
-          sw.radius += (sw.maxRadius - sw.radius) * Math.min(1, dt * 11);
-          sw.alpha -= dt * 2.8;
+          sw.radius += (sw.maxRadius - sw.radius) * Math.min(1, dt * 11.5);
+          sw.alpha -= dt * 2.75;
           if (sw.alpha <= 0.02) {
             st.shockwaves.splice(i, 1);
             continue;
           }
           ctx.save();
+          ctx.globalCompositeOperation = "lighter";
           ctx.globalAlpha = Math.max(0, sw.alpha);
           ctx.strokeStyle = sw.color;
-          ctx.lineWidth = sw.lineWidth;
+          ctx.lineWidth = sw.lineWidth * (0.4 + 0.6 * sw.alpha);
           ctx.beginPath();
           ctx.arc(sw.x, sw.y, sw.radius, 0, Math.PI * 2);
           ctx.stroke();
           ctx.restore();
         }
 
-        // Multi-shape Sparkling Particles (Orbs, Diamonds & Sparks)
+        // Multi-shape Sparkling Particles with Luminous Comet Trails
         for (let i = st.particles.length - 1; i >= 0; i--) {
           const p = st.particles[i];
+          p.prevX = p.x;
+          p.prevY = p.y;
           p.x += p.vx;
           p.y += p.vy;
-          p.vy += 0.14;
+          p.vx *= p.drag;
+          p.vy = p.vy * p.drag + p.gravity;
           p.rot += p.vRot;
-          p.alpha -= 0.026;
+          p.alpha -= p.decay;
           if (p.alpha <= 0) {
             st.particles.splice(i, 1);
             continue;
           }
           ctx.save();
-          ctx.globalAlpha = p.alpha;
+          if (p.additive) {
+            ctx.globalCompositeOperation = "lighter";
+          }
+          ctx.globalAlpha = Math.max(0, p.alpha);
+
+          // Motion streak trail on fast sparks/stars
+          if (p.shape === "spark" || p.shape === "star") {
+            ctx.strokeStyle = p.color;
+            ctx.lineWidth = Math.max(1.2, p.radius * 0.45);
+            ctx.lineCap = "round";
+            ctx.beginPath();
+            ctx.moveTo(p.prevX, p.prevY);
+            ctx.lineTo(p.x, p.y);
+            ctx.stroke();
+          }
+
           ctx.translate(p.x, p.y);
           ctx.rotate(p.rot);
           ctx.fillStyle = p.color;
-          if (p.shape === "diamond") {
-            const r = p.radius;
+          const r = p.radius * (0.55 + 0.45 * p.alpha);
+          if (p.shape === "star") {
             ctx.beginPath();
-            ctx.moveTo(0, -r * 1.25);
+            ctx.moveTo(0, -r * 1.45);
+            ctx.quadraticCurveTo(r * 0.25, -r * 0.25, r * 1.45, 0);
+            ctx.quadraticCurveTo(r * 0.25, r * 0.25, 0, r * 1.45);
+            ctx.quadraticCurveTo(-r * 0.25, r * 0.25, -r * 1.45, 0);
+            ctx.quadraticCurveTo(-r * 0.25, -r * 0.25, 0, -r * 1.45);
+            ctx.closePath();
+            ctx.fill();
+          } else if (p.shape === "diamond") {
+            ctx.beginPath();
+            ctx.moveTo(0, -r * 1.3);
             ctx.lineTo(r * 0.85, 0);
-            ctx.lineTo(0, r * 1.25);
+            ctx.lineTo(0, r * 1.3);
             ctx.lineTo(-r * 0.85, 0);
             ctx.closePath();
             ctx.fill();
           } else if (p.shape === "spark") {
-            ctx.fillRect(-p.radius * 1.3, -1.2, p.radius * 2.6, 2.4);
+            ctx.fillRect(-r * 1.4, -1.2, r * 2.8, 2.4);
           } else {
             ctx.beginPath();
-            ctx.arc(0, 0, p.radius, 0, Math.PI * 2);
+            ctx.arc(0, 0, r, 0, Math.PI * 2);
             ctx.fill();
           }
           ctx.restore();
         }
 
-        // Snappy Pop-In Floating Score Callouts
+        // Elastic Pop-In Floating Score Callouts
         for (let i = st.floatingTexts.length - 1; i >= 0; i--) {
           const ft = st.floatingTexts[i];
+          ft.age += dt;
           ft.y += ft.vy;
-          ft.vy *= 0.96;
-          ft.alpha -= 0.017;
+          ft.vy *= 0.955;
+          ft.alpha -= 0.016;
           if (ft.alpha <= 0) {
             st.floatingTexts.splice(i, 1);
             continue;
           }
+          const popOvershoot =
+            ft.age < 0.18
+              ? 0.72 + 0.42 * Math.sin((ft.age / 0.18) * (Math.PI * 0.65))
+              : 1.0;
           ctx.save();
-          ctx.globalAlpha = ft.alpha;
+          ctx.globalAlpha = Math.min(1, ft.alpha * 1.25);
+          ctx.translate(ft.x, ft.y);
+          ctx.scale(popOvershoot, popOvershoot);
           const fontSize = Math.round(20 * ft.scale);
           ctx.font = `900 ${fontSize}px 'Outfit', system-ui, sans-serif`;
           ctx.textAlign = "center";
-          ctx.strokeStyle = "rgba(4, 8, 22, 0.92)";
-          ctx.lineWidth = 4.5;
-          ctx.strokeText(ft.text, ft.x, ft.y);
+          ctx.shadowColor = ft.color;
+          ctx.shadowBlur = 12;
+          ctx.strokeStyle = "rgba(4, 8, 22, 0.94)";
+          ctx.lineWidth = 4.8;
+          ctx.strokeText(ft.text, 0, 0);
           ctx.fillStyle = ft.color;
-          ctx.fillText(ft.text, ft.x, ft.y);
+          ctx.fillText(ft.text, 0, 0);
           ctx.restore();
         }
 

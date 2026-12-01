@@ -386,102 +386,202 @@ export function buildCandySVG(
   const v = VOCAB_ITEMS[id] || VOCAB_ITEMS[0];
   const uid = `c${id}_${svgUidCounter++}`;
   let outerShape = "";
+  let innerBevel = "";
   let innerArt = "";
 
   switch (id) {
-    case 0: // Evolution
-      outerShape = `<polygon points="50,6 90,28 90,72 50,94 10,72 10,28" fill="url(#${uid}_bg)" stroke="#fde68a" stroke-width="3.5" stroke-linejoin="round"/>`;
+    case 0: // Evolution — Faceted Baltic Amber Dino-to-Bird Gem
+      outerShape = `
+        <polygon points="50,5 91,27.5 91,72.5 50,95 9,72.5 9,27.5" fill="url(#${uid}_bg)" stroke="#fde68a" stroke-width="3.2" stroke-linejoin="round"/>
+        <polygon points="50,5 91,27.5 50,36 9,27.5" fill="rgba(255,251,235,0.22)"/>
+        <polygon points="9,72.5 50,95 91,72.5 50,74" fill="rgba(120,53,15,0.34)"/>
+      `;
+      innerBevel = `<polygon points="50,12 84,31 84,69 50,88 16,69 16,31" fill="none" stroke="rgba(255,251,235,0.42)" stroke-width="1.3" stroke-linejoin="round"/>`;
       innerArt = `
-        <path d="M24,64 C24,46 36,34 50,34 L46,42 L56,42 L48,50 C58,48 70,38 77,26 C76,44 66,58 50,63 L56,70 L32,70 Z" fill="#fffbeb" stroke="#78350f" stroke-width="2.2" stroke-linejoin="round"/>
-        <circle cx="40" cy="42" r="2.6" fill="#78350f"/>
-        <path d="M52,54 Q66,46 74,34" fill="none" stroke="#f59e0b" stroke-width="2.5" stroke-linecap="round"/>
+        <g filter="url(#${uid}_ds)">
+          <path d="M23,66 C22,47 34,33 50,33 L46,41 L55,41 L48,49 C59,47 71,37 78,24 C77,44 67,59 50,64 L56,72 L30,72 Z" fill="url(#${uid}_ivory)" stroke="#78350f" stroke-width="2.1" stroke-linejoin="round"/>
+          <path d="M51,54 C61,48 69,39 75,29" fill="none" stroke="#f59e0b" stroke-width="2.3" stroke-linecap="round"/>
+          <path d="M46,60 C55,56 63,50 69,43" fill="none" stroke="#fbbf24" stroke-width="1.8" stroke-linecap="round" opacity="0.9"/>
+          <circle cx="39" cy="42" r="3" fill="#78350f"/>
+          <circle cx="38.2" cy="41.2" r="1" fill="#fffbeb"/>
+          <path d="M31,56 Q37,51 44,53" fill="none" stroke="#d97706" stroke-width="1.6" stroke-linecap="round"/>
+        </g>
       `;
       break;
-    case 1: // Trait
-      outerShape = `<circle cx="50" cy="50" r="43" fill="url(#${uid}_bg)" stroke="#bfdbfe" stroke-width="3.5"/>`;
+
+    case 1: // Trait — Sapphire Optical Medallion Eye
+      outerShape = `
+        <circle cx="50" cy="50" r="44" fill="url(#${uid}_bg)" stroke="#bfdbfe" stroke-width="3.2"/>
+        <path d="M16,34 A38,38 0 0,1 84,34 A46,32 0 0,0 16,34 Z" fill="rgba(255,255,255,0.22)"/>
+      `;
+      innerBevel = `<circle cx="50" cy="50" r="37.5" fill="none" stroke="rgba(219,234,254,0.45)" stroke-width="1.3" stroke-dasharray="4 3"/>`;
       innerArt = `
-        <path d="M19,52 Q50,25 81,52 Q50,79 19,52 Z" fill="#ffffff" stroke="#1e3a8a" stroke-width="2.5" stroke-linejoin="round"/>
-        <circle cx="50" cy="52" r="13" fill="#38bdf8" stroke="#1d4ed8" stroke-width="2"/>
-        <circle cx="50" cy="52" r="6" fill="#0f172a"/>
-        <circle cx="45" cy="47" r="3" fill="#ffffff"/>
-        <path d="M32,36 L28,29 M50,32 L50,24 M68,36 L72,29" stroke="#eff6ff" stroke-width="2.8" stroke-linecap="round"/>
+        <g filter="url(#${uid}_ds)">
+          <path d="M17,52 Q50,23 83,52 Q50,81 17,52 Z" fill="url(#${uid}_ivory)" stroke="#1e3a8a" stroke-width="2.4" stroke-linejoin="round"/>
+          <circle cx="50" cy="52" r="14.5" fill="url(#${uid}_iris)" stroke="#1d4ed8" stroke-width="2"/>
+          <circle cx="50" cy="52" r="10.8" fill="none" stroke="rgba(224,242,254,0.65)" stroke-width="1.2" stroke-dasharray="2.2 2.2"/>
+          <circle cx="50" cy="52" r="6.4" fill="#0f172a"/>
+          <circle cx="44.5" cy="46.5" r="3.4" fill="#ffffff"/>
+          <circle cx="55" cy="56.5" r="1.6" fill="#bae6fd"/>
+          <path d="M29,35 L25,27 M40,31 L38,23 M50,29 L50,21 M60,31 L62,23 M71,35 L75,27" stroke="#eff6ff" stroke-width="2.4" stroke-linecap="round"/>
+        </g>
       `;
       break;
-    case 2: // Gene
-      outerShape = `<rect x="10" y="10" width="80" height="80" rx="26" fill="url(#${uid}_bg)" stroke="#e9d5ff" stroke-width="3.5"/>`;
+
+    case 2: // Gene — Amethyst Crystal Double-Helix
+      outerShape = `
+        <rect x="8.5" y="8.5" width="83" height="83" rx="25" fill="url(#${uid}_bg)" stroke="#e9d5ff" stroke-width="3.2"/>
+        <path d="M22,12 H78 C83,12 88,18 88,26 C64,34 36,34 12,26 C12,18 17,12 22,12 Z" fill="rgba(255,255,255,0.18)"/>
+      `;
+      innerBevel = `<rect x="15" y="15" width="70" height="70" rx="19" fill="none" stroke="rgba(243,232,255,0.4)" stroke-width="1.3"/>`;
       innerArt = `
-        <path d="M34,23 C66,35 34,65 66,77" fill="none" stroke="#fef08a" stroke-width="4.5" stroke-linecap="round"/>
-        <path d="M66,23 C34,35 66,65 34,77" fill="none" stroke="#ffffff" stroke-width="4.5" stroke-linecap="round"/>
-        <line x1="40" y1="30" x2="60" y2="30" stroke="#f472b6" stroke-width="3" stroke-linecap="round"/>
-        <line x1="43" y1="42" x2="57" y2="42" stroke="#38bdf8" stroke-width="3" stroke-linecap="round"/>
-        <line x1="43" y1="58" x2="57" y2="58" stroke="#34d399" stroke-width="3" stroke-linecap="round"/>
-        <line x1="40" y1="70" x2="60" y2="70" stroke="#f472b6" stroke-width="3" stroke-linecap="round"/>
+        <g filter="url(#${uid}_ds)">
+          <line x1="38" y1="29" x2="62" y2="29" stroke="#f472b6" stroke-width="3.2" stroke-linecap="round"/>
+          <line x1="42" y1="41" x2="58" y2="41" stroke="#38bdf8" stroke-width="3.2" stroke-linecap="round"/>
+          <line x1="42" y1="59" x2="58" y2="59" stroke="#34d399" stroke-width="3.2" stroke-linecap="round"/>
+          <line x1="38" y1="71" x2="62" y2="71" stroke="#fbbf24" stroke-width="3.2" stroke-linecap="round"/>
+          <path d="M67,21 C32,34 68,66 33,79" fill="none" stroke="#e2e8f0" stroke-width="5.2" stroke-linecap="round" opacity="0.92"/>
+          <path d="M33,21 C68,34 32,66 67,79" fill="none" stroke="#fde047" stroke-width="5.2" stroke-linecap="round"/>
+          <path d="M33,21 C68,34 32,66 67,79" fill="none" stroke="#ffffff" stroke-width="1.6" stroke-linecap="round" opacity="0.85"/>
+          <circle cx="50" cy="29" r="2.2" fill="#ffffff"/>
+          <circle cx="50" cy="50" r="2.6" fill="#fef08a"/>
+          <circle cx="50" cy="71" r="2.2" fill="#ffffff"/>
+        </g>
       `;
       break;
-    case 3: // Mutation
-      outerShape = `<polygon points="50,6 63,18 82,16 84,35 95,50 84,65 82,84 63,82 50,94 37,82 18,84 16,65 5,50 16,35 18,16 37,18" fill="url(#${uid}_bg)" stroke="#a5f3fc" stroke-width="3" stroke-linejoin="round"/>`;
+
+    case 3: // Mutation — Aquamarine Spark Star & Bio-Lightning Claw
+      outerShape = `
+        <polygon points="50,5 62,17 82,15 84,35 95,50 84,65 82,85 62,83 50,95 38,83 18,85 16,65 5,50 16,35 18,15 38,17" fill="url(#${uid}_bg)" stroke="#a5f3fc" stroke-width="2.9" stroke-linejoin="round"/>
+        <polygon points="50,11 60,21 76,20 78,36 88,50 50,48 12,50 22,36 24,20 40,21" fill="rgba(236,254,255,0.16)"/>
+      `;
+      innerBevel = `<circle cx="50" cy="50" r="32" fill="none" stroke="rgba(165,243,252,0.42)" stroke-width="1.2"/>`;
       innerArt = `
-        <path d="M30,68 C24,52 32,33 50,30 C46,42 52,48 61,43 C57,35 64,29 70,35 C76,45 68,66 48,70 Z" fill="#e0f2fe" stroke="#0e7490" stroke-width="2.5" stroke-linejoin="round"/>
-        <polygon points="66,18 56,34 65,34 59,48 76,30 66,30" fill="#fde047" stroke="#854d0e" stroke-width="1.6" stroke-linejoin="round"/>
+        <g filter="url(#${uid}_ds)">
+          <path d="M29,70 C22,52 30,32 50,29 C45,42 52,48 61,43 C57,34 65,28 71,35 C77,46 69,68 47,72 Z" fill="url(#${uid}_aqua)" stroke="#0e7490" stroke-width="2.3" stroke-linejoin="round"/>
+          <path d="M35,63 C32,51 36,41 44,36" fill="none" stroke="#ffffff" stroke-width="2" stroke-linecap="round" opacity="0.75"/>
+          <polygon points="67,15 55,34 65,34 57,51 79,29 68,29" fill="#fde047" stroke="#854d0e" stroke-width="1.7" stroke-linejoin="round"/>
+          <polygon points="66,20 59,32 66,32 61,44 74,31 67,31" fill="#ffffff" opacity="0.7"/>
+        </g>
       `;
       break;
-    case 4: // Adaptation
-      outerShape = `<rect x="9" y="9" width="82" height="82" rx="22" fill="url(#${uid}_bg)" stroke="#a7f3d0" stroke-width="3.5"/>`;
+
+    case 4: // Adaptation — Frosted Jade Polar Paw Cushion
+      outerShape = `
+        <rect x="8.5" y="8.5" width="83" height="83" rx="22" fill="url(#${uid}_bg)" stroke="#a7f3d0" stroke-width="3.2"/>
+        <polygon points="16,14 84,14 72,30 28,30" fill="rgba(236,253,245,0.2)"/>
+      `;
+      innerBevel = `<rect x="15" y="15" width="70" height="70" rx="16" fill="none" stroke="rgba(167,243,208,0.45)" stroke-width="1.3"/>`;
       innerArt = `
-        <ellipse cx="50" cy="60" rx="17" ry="13" fill="#ffffff" stroke="#065f46" stroke-width="2.2"/>
-        <ellipse cx="30" cy="42" rx="6.2" ry="8" transform="rotate(-18 30 42)" fill="#ffffff" stroke="#065f46" stroke-width="2"/>
-        <ellipse cx="43" cy="34" rx="6.2" ry="8.5" transform="rotate(-6 43 34)" fill="#ffffff" stroke="#065f46" stroke-width="2"/>
-        <ellipse cx="57" cy="34" rx="6.2" ry="8.5" transform="rotate(6 57 34)" fill="#ffffff" stroke="#065f46" stroke-width="2"/>
-        <ellipse cx="70" cy="42" rx="6.2" ry="8" transform="rotate(18 70 42)" fill="#ffffff" stroke="#065f46" stroke-width="2"/>
+        <g filter="url(#${uid}_ds)">
+          <ellipse cx="50" cy="61" rx="18" ry="13.5" fill="url(#${uid}_ivory)" stroke="#065f46" stroke-width="2.2"/>
+          <ellipse cx="50" cy="63" rx="11" ry="7.2" fill="#d1fae5" opacity="0.8"/>
+          <ellipse cx="29.5" cy="42.5" rx="6.4" ry="8.4" transform="rotate(-18 29.5 42.5)" fill="url(#${uid}_ivory)" stroke="#065f46" stroke-width="2"/>
+          <ellipse cx="42.5" cy="34" rx="6.4" ry="8.8" transform="rotate(-6 42.5 34)" fill="url(#${uid}_ivory)" stroke="#065f46" stroke-width="2"/>
+          <ellipse cx="57.5" cy="34" rx="6.4" ry="8.8" transform="rotate(6 57.5 34)" fill="url(#${uid}_ivory)" stroke="#065f46" stroke-width="2"/>
+          <ellipse cx="70.5" cy="42.5" rx="6.4" ry="8.4" transform="rotate(18 70.5 42.5)" fill="url(#${uid}_ivory)" stroke="#065f46" stroke-width="2"/>
+          <path d="M77,20 L77,26 M74,23 L80,23" stroke="#ecfdf5" stroke-width="1.8" stroke-linecap="round"/>
+        </g>
       `;
       break;
-    case 5: // Variation
-      outerShape = `<path d="M50,89 C20,69 8,49 8,32 C8,18 19,9 32,9 C41,9 47,14 50,21 C53,14 59,9 68,9 C81,9 92,18 92,32 C92,49 80,69 50,89 Z" fill="url(#${uid}_bg)" stroke="#fed7aa" stroke-width="3.5" stroke-linejoin="round"/>`;
+
+    case 5: // Variation — Sunset Coral Spotted Puppy Heart
+      outerShape = `
+        <path d="M50,91 C19,70 7,50 7,32 C7,17 18,8 32,8 C41,8 47,13 50,20 C53,13 59,8 68,8 C82,8 93,17 93,32 C93,50 81,70 50,91 Z" fill="url(#${uid}_bg)" stroke="#fed7aa" stroke-width="3.2" stroke-linejoin="round"/>
+      `;
+      innerBevel = `<path d="M50,83 C24,65 14,48 14,33 C14,22 22,15 32,15 C40,15 46,19 50,26 C54,19 60,15 68,15 C78,15 86,22 86,33 C86,48 76,65 50,83 Z" fill="none" stroke="rgba(255,247,237,0.4)" stroke-width="1.3"/>`;
       innerArt = `
-        <path d="M31,38 C22,36 20,52 29,54 Z" fill="#7c2d12"/>
-        <path d="M69,38 C78,36 80,52 71,54 Z" fill="#fff7ed" stroke="#7c2d12" stroke-width="1.8"/>
-        <circle cx="50" cy="49" r="19" fill="#fff7ed" stroke="#7c2d12" stroke-width="2.2"/>
-        <circle cx="41" cy="43" r="5.5" fill="#9a3412"/>
-        <circle cx="44" cy="57" r="3.5" fill="#9a3412"/>
-        <circle cx="42" cy="45" r="2.3" fill="#ffffff"/>
-        <circle cx="58" cy="45" r="2.5" fill="#431407"/>
-        <ellipse cx="50" cy="53" rx="4.5" ry="3.2" fill="#431407"/>
+        <g filter="url(#${uid}_ds)">
+          <path d="M31,37 C21,35 19,53 29,56 Z" fill="#7c2d12" stroke="#431407" stroke-width="1.6" stroke-linejoin="round"/>
+          <path d="M69,37 C79,35 81,53 71,56 Z" fill="#fff7ed" stroke="#7c2d12" stroke-width="1.8" stroke-linejoin="round"/>
+          <circle cx="50" cy="49" r="19.5" fill="url(#${uid}_ivory)" stroke="#7c2d12" stroke-width="2.2"/>
+          <circle cx="40.5" cy="43" r="6" fill="#9a3412"/>
+          <circle cx="44" cy="58" r="3.6" fill="#c2410c" opacity="0.85"/>
+          <circle cx="41.5" cy="44.5" r="2.6" fill="#ffffff"/>
+          <circle cx="42.2" cy="44.8" r="1.2" fill="#431407"/>
+          <circle cx="58.5" cy="44.5" r="2.7" fill="#431407"/>
+          <circle cx="57.7" cy="43.6" r="1" fill="#ffffff"/>
+          <ellipse cx="50" cy="53" rx="4.8" ry="3.4" fill="#431407"/>
+          <ellipse cx="48.8" cy="52" rx="1.6" ry="0.9" fill="#fed7aa" opacity="0.7"/>
+          <path d="M46,59 Q50,62 54,59" fill="none" stroke="#7c2d12" stroke-width="1.8" stroke-linecap="round"/>
+        </g>
       `;
       break;
-    case 6: // Natural Selection
-      outerShape = `<path d="M50,7 C80,16 92,44 84,72 C76,88 58,94 50,94 C42,94 24,88 16,72 C8,44 20,16 50,7 Z" fill="url(#${uid}_bg)" stroke="#d9f99d" stroke-width="3.5"/>`;
+
+    case 6: // Natural Selection — Botanical Leaf & Iridescent Scarab
+      outerShape = `
+        <path d="M50,6 C81,15 93,44 85,73 C77,89 58,95 50,95 C42,95 23,89 15,73 C7,44 19,15 50,6 Z" fill="url(#${uid}_bg)" stroke="#d9f99d" stroke-width="3.2"/>
+        <path d="M50,12 C69,19 79,39 76,62" fill="none" stroke="rgba(236,252,203,0.34)" stroke-width="1.4" stroke-linecap="round"/>
+      `;
+      innerBevel = `<path d="M50,14 C75,21 85,45 78,69 C71,83 56,88 50,88 C44,88 29,83 22,69 C15,45 25,21 50,14 Z" fill="none" stroke="rgba(217,249,157,0.42)" stroke-width="1.2"/>`;
       innerArt = `
-        <ellipse cx="50" cy="55" rx="15" ry="19" fill="#ecfccb" stroke="#1a2e05" stroke-width="2.4"/>
-        <path d="M36,47 L64,47 M50,47 L50,74" stroke="#365314" stroke-width="2.4"/>
-        <path d="M43,36 Q38,26 32,25 M57,36 Q62,26 68,25" fill="none" stroke="#ecfccb" stroke-width="2.6" stroke-linecap="round"/>
-        <path d="M35,50 L26,46 M34,58 L25,58 M36,66 L27,70 M65,50 L74,46 M66,58 L75,58 M64,66 L73,70" stroke="#ecfccb" stroke-width="2.4" stroke-linecap="round"/>
+        <g filter="url(#${uid}_ds)">
+          <path d="M43,36 Q38,25 31,24 M57,36 Q62,25 69,24" fill="none" stroke="#ecfccb" stroke-width="2.5" stroke-linecap="round"/>
+          <path d="M35,50 L25,45 M34,58 L24,58 M36,66 L26,71 M65,50 L75,45 M66,58 L76,58 M64,66 L74,71" stroke="#ecfccb" stroke-width="2.4" stroke-linecap="round"/>
+          <ellipse cx="50" cy="55" rx="15.5" ry="20" fill="url(#${uid}_leaf)" stroke="#1a2e05" stroke-width="2.3"/>
+          <path d="M36,46 C44,44 56,44 64,46 M50,45 L50,75" stroke="#365314" stroke-width="2.3" fill="none"/>
+          <ellipse cx="44" cy="56" rx="3.2" ry="8" transform="rotate(-8 44 56)" fill="rgba(255,255,255,0.45)"/>
+          <circle cx="45" cy="40" r="1.6" fill="#1a2e05"/>
+          <circle cx="55" cy="40" r="1.6" fill="#1a2e05"/>
+        </g>
       `;
       break;
-    case 7: // Artificial Selection
-      outerShape = `<polygon points="32,8 68,8 92,32 92,68 68,92 32,92 8,68 8,32" fill="url(#${uid}_bg)" stroke="#fecaca" stroke-width="3.5" stroke-linejoin="round"/>`;
+
+    case 7: // Artificial Selection — Octagonal Cut Ruby & Gold Pet Tag
+      outerShape = `
+        <polygon points="31,7 69,7 93,31 93,69 69,93 31,93 7,69 7,31" fill="url(#${uid}_bg)" stroke="#fecaca" stroke-width="3.2" stroke-linejoin="round"/>
+        <polygon points="31,7 69,7 79,21 21,21" fill="rgba(255,255,255,0.2)"/>
+        <polygon points="21,79 79,79 69,93 31,93" fill="rgba(127,29,29,0.35)"/>
+      `;
+      innerBevel = `<polygon points="34,14 66,14 86,34 86,66 66,86 34,86 14,66 14,34" fill="none" stroke="rgba(254,226,226,0.42)" stroke-width="1.3"/>`;
       innerArt = `
-        <ellipse cx="50" cy="41" rx="23" ry="11" fill="none" stroke="#fef08a" stroke-width="6"/>
-        <path d="M50,77 C39,68 35,60 35,54 C35,49 39,46 44,46 C47,46 49,48 50,50 C51,48 53,46 56,46 C61,46 65,49 65,54 C65,60 61,68 50,77 Z" fill="#fde047" stroke="#7f1d1d" stroke-width="2.2"/>
+        <g filter="url(#${uid}_ds)">
+          <ellipse cx="50" cy="39" rx="23" ry="10.5" fill="none" stroke="url(#${uid}_gold)" stroke-width="6"/>
+          <ellipse cx="50" cy="39" rx="23" ry="10.5" fill="none" stroke="#fffbeb" stroke-width="1.3" opacity="0.7"/>
+          <circle cx="50" cy="47.5" r="3" fill="#fef08a" stroke="#7f1d1d" stroke-width="1.4"/>
+          <path d="M50,79 C38.5,69.5 34,61 34,54.5 C34,49.2 38.5,46 43.8,46 C46.8,46 49,48 50,50.2 C51,48 53.2,46 56.2,46 C61.5,46 66,49.2 66,54.5 C66,61 61.5,69.5 50,79 Z" fill="url(#${uid}_gold)" stroke="#7f1d1d" stroke-width="2.1" stroke-linejoin="round"/>
+          <path d="M41,53 C42,50.5 44.5,50 46.5,51.5" fill="none" stroke="#fffbeb" stroke-width="1.8" stroke-linecap="round"/>
+        </g>
       `;
       break;
-    case 8: // Selective Breeding
-      outerShape = `<ellipse cx="50" cy="50" rx="40" ry="44" fill="url(#${uid}_bg)" stroke="#fef9c3" stroke-width="3.5"/>`;
+
+    case 8: // Selective Breeding — Citrine Cabochon Sweet Corn
+      outerShape = `
+        <ellipse cx="50" cy="50" rx="41" ry="45" fill="url(#${uid}_bg)" stroke="#fef9c3" stroke-width="3.2"/>
+        <path d="M22,26 A34,36 0 0,1 78,26 A42,24 0 0,0 22,26 Z" fill="rgba(255,255,255,0.22)"/>
+      `;
+      innerBevel = `<ellipse cx="50" cy="50" rx="34.5" ry="38.5" fill="none" stroke="rgba(254,249,195,0.45)" stroke-width="1.3"/>`;
       innerArt = `
-        <ellipse cx="50" cy="46" rx="13" ry="23" fill="#fde047" stroke="#713f12" stroke-width="2.2"/>
-        <path d="M41,34 L59,34 M39,43 L61,43 M40,52 L60,52 M47,26 L47,62 M53,26 L53,62" stroke="#ca8a04" stroke-width="1.8"/>
-        <path d="M50,75 C32,72 24,54 30,38 C36,52 43,62 50,75 Z" fill="#4ade80" stroke="#14532d" stroke-width="2" stroke-linejoin="round"/>
-        <path d="M50,75 C68,72 76,54 70,38 C64,52 57,62 50,75 Z" fill="#22c55e" stroke="#14532d" stroke-width="2" stroke-linejoin="round"/>
+        <g filter="url(#${uid}_ds)">
+          <ellipse cx="50" cy="45" rx="13.5" ry="23.5" fill="url(#${uid}_gold)" stroke="#713f12" stroke-width="2.1"/>
+          <path d="M40,32 H60 M38,40 H62 M38,48 H62 M40,56 H60 M46,24 V64 M54,24 V64" stroke="#b45309" stroke-width="1.6" opacity="0.8"/>
+          <ellipse cx="46" cy="36" rx="2.4" ry="4.5" fill="rgba(255,255,255,0.45)"/>
+          <path d="M50,77 C31,73 23,54 29,37 C36,52 43,63 50,77 Z" fill="#4ade80" stroke="#14532d" stroke-width="2" stroke-linejoin="round"/>
+          <path d="M50,77 C69,73 77,54 71,37 C64,52 57,63 50,77 Z" fill="#22c55e" stroke="#14532d" stroke-width="2" stroke-linejoin="round"/>
+          <path d="M33,47 Q38,60 46,71 M67,47 Q62,60 54,71" fill="none" stroke="#bbf7d0" stroke-width="1.3" stroke-linecap="round"/>
+        </g>
       `;
       break;
-    case 9: // Genetic Engineering
+
+    case 9: // Genetic Engineering — Precision Rose-Diamond Bio-Lab Flask
     default:
-      outerShape = `<polygon points="50,6 94,50 50,94 6,50" fill="url(#${uid}_bg)" stroke="#fbcfe8" stroke-width="3.5" stroke-linejoin="round"/>`;
+      outerShape = `
+        <polygon points="50,5 95,50 50,95 5,50" fill="url(#${uid}_bg)" stroke="#fbcfe8" stroke-width="3.2" stroke-linejoin="round"/>
+        <polygon points="50,5 95,50 50,42 5,50" fill="rgba(255,255,255,0.16)"/>
+      `;
+      innerBevel = `<polygon points="50,13 87,50 50,87 13,50" fill="none" stroke="rgba(252,231,243,0.45)" stroke-width="1.3"/>`;
       innerArt = `
-        <path d="M43,25 L57,25 L57,38 L71,66 C73,70 70,74 65,74 L35,74 C30,74 27,70 29,66 L43,38 Z" fill="#ffffff" stroke="#831843" stroke-width="2.4" stroke-linejoin="round"/>
-        <path d="M35,56 L65,56 L69,66 C70,69 68,71 64,71 L36,71 C32,71 30,69 31,66 Z" fill="#4ade80"/>
-        <line x1="40" y1="25" x2="60" y2="25" stroke="#831843" stroke-width="3.2" stroke-linecap="round"/>
-        <circle cx="46" cy="63" r="2.8" fill="#ffffff"/>
-        <circle cx="55" cy="50" r="2.5" fill="#38bdf8"/>
+        <g filter="url(#${uid}_ds)">
+          <path d="M43,24 L57,24 L57,38 L72,67 C74,71 71,75 66,75 L34,75 C29,75 26,71 28,67 L43,38 Z" fill="url(#${uid}_ivory)" stroke="#831843" stroke-width="2.3" stroke-linejoin="round"/>
+          <path d="M35.5,54 C42,51 58,57 64.5,54 L70,66 C71.5,69 69,72 65,72 L35,72 C31,72 28.5,69 30,66 Z" fill="url(#${uid}_bio)"/>
+          <path d="M37,54 C43,51.5 57,56.5 63,54" fill="none" stroke="#d1fae5" stroke-width="1.5" stroke-linecap="round"/>
+          <line x1="39.5" y1="24" x2="60.5" y2="24" stroke="#831843" stroke-width="3.4" stroke-linecap="round"/>
+          <line x1="46" y1="44" x2="51" y2="44" stroke="#9d174d" stroke-width="1.5" stroke-linecap="round" opacity="0.65"/>
+          <line x1="44" y1="49" x2="49" y2="49" stroke="#9d174d" stroke-width="1.5" stroke-linecap="round" opacity="0.65"/>
+          <circle cx="45" cy="64" r="3" fill="#ecfdf5"/>
+          <circle cx="56" cy="61" r="2.1" fill="#a7f3d0"/>
+          <circle cx="53" cy="49" r="2.6" fill="#38bdf8"/>
+        </g>
       `;
       break;
   }
@@ -489,27 +589,73 @@ export function buildCandySVG(
   let powerOverlay = "";
   if (specialType === "ROW_BLAST") {
     powerOverlay = `
-      <rect x="6" y="45" width="88" height="10" rx="5" fill="rgba(255,255,255,0.65)" stroke="#fbbf24" stroke-width="2"/>
-      <polygon points="4,50 14,42 14,58" fill="#fde047"/>
-      <polygon points="96,50 86,42 86,58" fill="#fde047"/>
+      <g>
+        <rect x="6" y="43.5" width="88" height="13" rx="6.5" fill="url(#${uid}_beam)" stroke="#fef08a" stroke-width="2"/>
+        <line x1="16" y1="50" x2="84" y2="50" stroke="#ffffff" stroke-width="2.8" stroke-linecap="round"/>
+        <polygon points="2,50 15,40 15,60" fill="#fde047" stroke="#92400e" stroke-width="1.4" stroke-linejoin="round"/>
+        <polygon points="98,50 85,40 85,60" fill="#fde047" stroke="#92400e" stroke-width="1.4" stroke-linejoin="round"/>
+      </g>
     `;
   } else if (specialType === "BURST_BOMB") {
     powerOverlay = `
-      <circle cx="50" cy="50" r="46" fill="none" stroke="#fde047" stroke-width="4" stroke-dasharray="8 5"/>
-      <circle cx="50" cy="50" r="41" fill="none" stroke="#ffffff" stroke-width="2"/>
+      <g>
+        <circle cx="50" cy="50" r="46" fill="none" stroke="#38bdf8" stroke-width="3.6" stroke-dasharray="10 5" opacity="0.95"/>
+        <circle cx="50" cy="50" r="41" fill="none" stroke="#fde047" stroke-width="2.2" stroke-dasharray="5 5"/>
+        <circle cx="50" cy="4" r="3.4" fill="#fef08a" stroke="#0284c7" stroke-width="1.2"/>
+        <circle cx="50" cy="96" r="3.4" fill="#fef08a" stroke="#0284c7" stroke-width="1.2"/>
+        <circle cx="4" cy="50" r="3.4" fill="#fef08a" stroke="#0284c7" stroke-width="1.2"/>
+        <circle cx="96" cy="50" r="3.4" fill="#fef08a" stroke="#0284c7" stroke-width="1.2"/>
+      </g>
     `;
   }
 
   return `<svg xmlns="http://www.w3.org/2000/svg" width="${sizePx}" height="${sizePx}" viewBox="0 0 100 100">
     <defs>
-      <radialGradient id="${uid}_bg" cx="32%" cy="26%" r="72%">
+      <radialGradient id="${uid}_bg" cx="30%" cy="24%" r="76%">
         <stop offset="0%" stop-color="${v.colorLight}"/>
-        <stop offset="52%" stop-color="${v.colorMain}"/>
+        <stop offset="48%" stop-color="${v.colorMain}"/>
         <stop offset="100%" stop-color="${v.colorDark}"/>
       </radialGradient>
+      <linearGradient id="${uid}_ivory" x1="20%" y1="15%" x2="80%" y2="85%">
+        <stop offset="0%" stop-color="#ffffff"/>
+        <stop offset="100%" stop-color="#e2e8f0"/>
+      </linearGradient>
+      <radialGradient id="${uid}_iris" cx="38%" cy="35%" r="65%">
+        <stop offset="0%" stop-color="#7dd3fc"/>
+        <stop offset="60%" stop-color="#0ea5e9"/>
+        <stop offset="100%" stop-color="#1d4ed8"/>
+      </radialGradient>
+      <linearGradient id="${uid}_aqua" x1="20%" y1="15%" x2="80%" y2="85%">
+        <stop offset="0%" stop-color="#ecfeff"/>
+        <stop offset="100%" stop-color="#7dd3fc"/>
+      </linearGradient>
+      <linearGradient id="${uid}_leaf" x1="25%" y1="15%" x2="75%" y2="85%">
+        <stop offset="0%" stop-color="#f7fee7"/>
+        <stop offset="55%" stop-color="#bef264"/>
+        <stop offset="100%" stop-color="#4d7c0f"/>
+      </linearGradient>
+      <linearGradient id="${uid}_gold" x1="15%" y1="15%" x2="85%" y2="85%">
+        <stop offset="0%" stop-color="#fef9c3"/>
+        <stop offset="48%" stop-color="#facc15"/>
+        <stop offset="100%" stop-color="#d97706"/>
+      </linearGradient>
+      <linearGradient id="${uid}_bio" x1="0%" y1="0%" x2="0%" y2="100%">
+        <stop offset="0%" stop-color="#6ee7b7"/>
+        <stop offset="100%" stop-color="#059669"/>
+      </linearGradient>
+      <linearGradient id="${uid}_beam" x1="0%" y1="0%" x2="100%" y2="0%">
+        <stop offset="0%" stop-color="rgba(251,191,36,0.88)"/>
+        <stop offset="50%" stop-color="rgba(255,255,255,0.92)"/>
+        <stop offset="100%" stop-color="rgba(251,191,36,0.88)"/>
+      </linearGradient>
+      <filter id="${uid}_ds" x="-15%" y="-15%" width="130%" height="130%">
+        <feDropShadow dx="0" dy="1.8" stdDeviation="1.6" flood-color="#020617" flood-opacity="0.45"/>
+      </filter>
     </defs>
     ${outerShape}
-    <ellipse cx="38" cy="24" rx="18" ry="8" transform="rotate(-22 38 24)" fill="rgba(255,255,255,0.38)"/>
+    ${innerBevel}
+    <ellipse cx="36" cy="22" rx="17" ry="6.5" transform="rotate(-22 36 22)" fill="rgba(255,255,255,0.44)"/>
+    <circle cx="24" cy="29" r="2.2" fill="rgba(255,255,255,0.58)"/>
     ${innerArt}
     ${powerOverlay}
   </svg>`;
