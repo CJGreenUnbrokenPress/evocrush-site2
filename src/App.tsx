@@ -1954,29 +1954,70 @@ export default function App() {
         )}
       </main>
 
-      {/* Quiet Footer with CJ Green and Unbroken Press LLC Copyright + Starlight Drive-In Portal */}
-      <footer className="w-full border-t border-slate-800/80 py-4 px-4 sm:px-6 text-center text-xs text-slate-400">
-        <div className="max-w-7xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-2.5">
-          <span>
-            © 2026 CJ Green and Unbroken Press LLC. All rights reserved.
-          </span>
-          <div className="flex flex-wrap items-center justify-center gap-3">
+      {/* Quiet Footer with Contextual Unbroken Press Book Bridge + Starlight Drive-In Portal */}
+      <footer className="w-full border-t border-slate-800/80 pt-5 pb-20 sm:pb-16 px-4 sm:px-6 text-xs text-slate-400">
+        <div className="max-w-7xl mx-auto flex flex-col gap-4">
+          {/* Below-the-Fold Obsidian & Kintsugi-Gold Book Bridge Showcase */}
+          <section
+            aria-label="Unbroken Press Book Bridge"
+            className="relative overflow-hidden rounded-2xl border border-amber-500/35 bg-gradient-to-r from-[#0B0D13] via-[#131622] to-[#0B0D13] px-5 py-4 text-left shadow-[0_14px_36px_rgba(0,0,0,0.65),inset_0_1px_0_rgba(253,224,71,0.18)]"
+          >
+            {/* Subtle Kintsugi Gold Seam Accent */}
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute inset-x-0 top-0 h-[2px] bg-gradient-to-r from-transparent via-amber-400/80 to-transparent"
+            />
+            <div className="flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
+              <div className="flex flex-col gap-1 min-w-0">
+                <span className="font-mono text-[10px] font-extrabold uppercase tracking-[0.18em] text-amber-300/90">
+                  Unbroken Press · Classroom &amp; Story Bridge
+                </span>
+                <p className="font-display text-sm sm:text-base font-extrabold text-amber-50 leading-snug">
+                  Unbroken Learning 2-in-1 Arizona Science Flip-Books{" "}
+                  <span className="text-amber-400/80">&amp;</span> Hey Clanker?
+                </p>
+                <p className="text-xs text-slate-300 leading-relaxed">
+                  Built in Room C105 by{" "}
+                  <strong className="text-amber-200 font-semibold">
+                    C.J. Green &amp; Sandra Green
+                  </strong>{" "}
+                  — hands-on classroom science study guides and unforgettable
+                  stories forged by Unbroken Press LLC.
+                </p>
+              </div>
+              <a
+                href="https://unbrokenpress.com"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="shrink-0 inline-flex items-center gap-2 rounded-full border border-amber-300/80 bg-gradient-to-b from-amber-400 to-amber-600 px-4 py-2 text-xs font-extrabold tracking-wide text-slate-950 shadow-[0_4px_16px_rgba(245,158,11,0.35)] transition-transform hover:-translate-y-0.5 hover:brightness-105 whitespace-nowrap"
+              >
+                Explore Unbroken Press →
+              </a>
+            </div>
+          </section>
+
+          <div className="flex flex-col sm:flex-row items-center justify-between gap-2.5 text-center sm:text-left">
             <span>
-              Mr. Green&apos;s Evo Crush · 8th Grade Evolution &amp; Genetics
-              Vocabulary Lab
+              © 2026 CJ Green and Unbroken Press LLC. All rights reserved.
             </span>
-            <button
-              type="button"
-              onClick={() => setStarlightOverlayView("DRIVE_IN")}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#0B0D13] hover:bg-[#161925] border border-[#2A3042] hover:border-amber-400/70 text-amber-200 hover:text-white text-xs font-semibold transition-colors whitespace-nowrap cursor-pointer"
-            >
-              <span className="inline-flex items-center gap-0.5" aria-hidden="true">
-                <SanctumEngineIcon id="heart" size={14} lit={true} />
-                <SanctumEngineIcon id="hand" size={14} lit={true} />
-                <SanctumEngineIcon id="brain" size={14} lit={true} />
+            <div className="flex flex-wrap items-center justify-center gap-3">
+              <span>
+                Mr. Green&apos;s Evo Crush · 8th Grade Evolution &amp; Genetics
+                Vocabulary Lab
               </span>
-              Starlight Drive-In / Doors
-            </button>
+              <button
+                type="button"
+                onClick={() => setStarlightOverlayView("DRIVE_IN")}
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#0B0D13] hover:bg-[#161925] border border-[#2A3042] hover:border-amber-400/70 text-amber-200 hover:text-white text-xs font-semibold transition-colors whitespace-nowrap cursor-pointer"
+              >
+                <span className="inline-flex items-center gap-0.5" aria-hidden="true">
+                  <SanctumEngineIcon id="heart" size={14} lit={true} />
+                  <SanctumEngineIcon id="hand" size={14} lit={true} />
+                  <SanctumEngineIcon id="brain" size={14} lit={true} />
+                </span>
+                Starlight Drive-In / Doors
+              </button>
+            </div>
           </div>
         </div>
       </footer>
