@@ -36,21 +36,42 @@ interface TitleLaunchScreenProps {
 type UnlockedDoorsMap = Partial<Record<DoorEngineId, boolean>>;
 
 function loadUnlockedDoors(): UnlockedDoorsMap {
+  const doors: UnlockedDoorsMap = {};
   try {
     const raw = localStorage.getItem(EVO_CRUSH_GATE_CONFIG.storageKey);
-    if (!raw) return {};
-    const parsed = JSON.parse(raw);
-    if (parsed && typeof parsed === "object") {
-      return {
-        heart: Boolean(parsed.heart),
-        hand: Boolean(parsed.hand),
-        brain: Boolean(parsed.brain),
-      };
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      if (parsed && typeof parsed === "object") {
+        doors.heart = Boolean(parsed.heart);
+        doors.hand = Boolean(parsed.hand);
+        doors.brain = Boolean(parsed.brain);
+      }
+    }
+    const rawBypass = localStorage.getItem("unbroken_midway_master_bypasses_v1");
+    if (rawBypass) {
+      const bp = JSON.parse(rawBypass);
+      if (bp && typeof bp === "object") {
+        if (bp.heart) doors.heart = true;
+        if (bp.hands || bp.hand) doors.hand = true;
+        if (bp.brain) doors.brain = true;
+      }
+    }
+    if (localStorage.getItem("unbroken_master_key_heart") === "true") {
+      doors.heart = true;
+    }
+    if (
+      localStorage.getItem("unbroken_master_key_hands") === "true" ||
+      localStorage.getItem("unbroken_master_key_hand") === "true"
+    ) {
+      doors.hand = true;
+    }
+    if (localStorage.getItem("unbroken_master_key_brain") === "true") {
+      doors.brain = true;
     }
   } catch {
     // Ignore storage read errors in restricted school iframes
   }
-  return {};
+  return doors;
 }
 
 function saveUnlockedDoors(next: UnlockedDoorsMap): void {
@@ -100,6 +121,20 @@ export const TitleLaunchScreen: React.FC<TitleLaunchScreenProps> = ({
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [justUnlocked, setJustUnlocked] = useState<boolean>(false);
   const inputRef = useRef<HTMLInputElement | null>(null);
+
+  // Sync live if a 1-in-10,000 Carnival Midway Master Key bypass is unlocked during this session
+  useEffect(() => {
+    const onBypassUnlocked = () => {
+      setUnlockedDoors(loadUnlockedDoors());
+    };
+    window.addEventListener("unbroken:masterBypassUnlocked", onBypassUnlocked);
+    return () => {
+      window.removeEventListener(
+        "unbroken:masterBypassUnlocked",
+        onBypassUnlocked
+      );
+    };
+  }, []);
 
   const openDoorModal = (door: DoorEngineMeta) => {
     ensureAudio();

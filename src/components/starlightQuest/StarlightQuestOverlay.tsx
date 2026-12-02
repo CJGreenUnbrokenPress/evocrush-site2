@@ -98,6 +98,20 @@ export const StarlightQuestOverlay: React.FC<StarlightQuestOverlayProps> = ({
     saveStarlightQuestState(questState);
   }, [questState]);
 
+  // Live-sync if a 1-in-10,000 Carnival Midway Master Key bypass unlocks an Engine Door
+  useEffect(() => {
+    const onBypassUnlocked = () => {
+      setQuestState(loadStarlightQuestState());
+    };
+    window.addEventListener("unbroken:masterBypassUnlocked", onBypassUnlocked);
+    return () => {
+      window.removeEventListener(
+        "unbroken:masterBypassUnlocked",
+        onBypassUnlocked
+      );
+    };
+  }, []);
+
   // Cleanly manage Drive-In Web Audio lifecycle so Evo Crush audio/speech and Chamber II audio never clash
   useEffect(() => {
     if (

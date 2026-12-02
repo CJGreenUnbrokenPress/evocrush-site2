@@ -34,21 +34,42 @@ function prefersReducedMotionDefault(): boolean {
 }
 
 function readLegacyUnlockedDoors(): Partial<Record<DoorEngineId, boolean>> {
+  const result: Partial<Record<DoorEngineId, boolean>> = {};
   try {
     const raw = localStorage.getItem(EVO_CRUSH_GATE_CONFIG.storageKey);
-    if (!raw) return {};
-    const parsed = JSON.parse(raw);
-    if (parsed && typeof parsed === "object") {
-      return {
-        heart: Boolean(parsed.heart),
-        hand: Boolean(parsed.hand),
-        brain: Boolean(parsed.brain),
-      };
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      if (parsed && typeof parsed === "object") {
+        if (parsed.heart) result.heart = true;
+        if (parsed.hand) result.hand = true;
+        if (parsed.brain) result.brain = true;
+      }
+    }
+    const rawBypass = localStorage.getItem("unbroken_midway_master_bypasses_v1");
+    if (rawBypass) {
+      const bp = JSON.parse(rawBypass);
+      if (bp && typeof bp === "object") {
+        if (bp.heart) result.heart = true;
+        if (bp.hands || bp.hand) result.hand = true;
+        if (bp.brain) result.brain = true;
+      }
+    }
+    if (localStorage.getItem("unbroken_master_key_heart") === "true") {
+      result.heart = true;
+    }
+    if (
+      localStorage.getItem("unbroken_master_key_hands") === "true" ||
+      localStorage.getItem("unbroken_master_key_hand") === "true"
+    ) {
+      result.hand = true;
+    }
+    if (localStorage.getItem("unbroken_master_key_brain") === "true") {
+      result.brain = true;
     }
   } catch {
     // Ignore storage read errors in restricted school iframes
   }
-  return {};
+  return result;
 }
 
 export function loadStarlightQuestState(): StarlightQuestState {

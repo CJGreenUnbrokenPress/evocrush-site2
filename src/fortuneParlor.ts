@@ -4,6 +4,7 @@ declare global {
   interface Window {
     __UNBROKEN_FORTUNE_PARLOR__?: boolean;
     openBrassSeerWaystation?: () => void;
+    openCarnivalMidway?: (startBooth?: number, from?: string) => void;
     webkitAudioContext?: typeof AudioContext;
   }
 }
@@ -952,26 +953,47 @@ interface StoredSlip {
     const shardParam = upShards
       ? `&up_shards=${encodeURIComponent(upShards)}`
       : "";
+    let bypassParam = "";
+    try {
+      const savedBp = JSON.parse(
+        localStorage.getItem("unbroken_midway_master_bypasses_v1") || "{}"
+      );
+      const bpKeys =
+        savedBp && typeof savedBp === "object" ? Object.keys(savedBp) : [];
+      const rawBp = qs.get("up_bypass");
+      const merged = Array.from(
+        new Set([
+          ...bpKeys,
+          ...(rawBp ? rawBp.split(",").filter(Boolean) : []),
+        ])
+      );
+      if (merged.length) {
+        bypassParam = `&up_bypass=${encodeURIComponent(merged.join(","))}`;
+      }
+    } catch {
+      // Ignore storage read errors
+    }
+    const carry = `${shardParam}${bypassParam}`;
     const ring = [
       {
         key: "unbrokenpress",
         name: "Unbroken Sanctum Outer Vault",
-        url: `https://unbrokenpress.com/?room=waystation${shardParam}`,
+        url: `https://unbrokenpress.com/?room=waystation${carry}`,
       },
       {
         key: "brainsblaster",
         name: "Station C105 Maintenance Deck",
-        url: `https://brainsblaster.com/?room=waystation${shardParam}`,
+        url: `https://brainsblaster.com/?room=waystation${carry}`,
       },
       {
         key: "evocrush",
         name: "Biolab Sub-Basement Corridor",
-        url: `https://evocrush.com/?room=waystation${shardParam}`,
+        url: `https://evocrush.com/?room=waystation${carry}`,
       },
       {
         key: "living-arch",
         name: "Under-Arch Boiler Catwalk",
-        url: `https://living-arch.com/?room=waystation${shardParam}`,
+        url: `https://living-arch.com/?room=waystation${carry}`,
       },
     ];
     const others = ring.filter((item) => !host.includes(item.key));
@@ -1010,6 +1032,22 @@ interface StoredSlip {
         padding: 8px 14px; cursor: pointer; font-family: system-ui, sans-serif; font-size: 0.85rem;
       }
       .up-parlor-close:hover { border-color: #fbbf24; color: #fbbf24; }
+      .up-parlor-actions {
+        display: flex; align-items: center; gap: 10px; flex-wrap: wrap;
+      }
+      .up-parlor-midway-btn {
+        background: linear-gradient(180deg, #be123c 0%, #881337 100%);
+        color: #fef3c7; border: 1.5px solid #fbbf24; border-radius: 999px;
+        padding: 8px 15px; cursor: pointer; font-family: system-ui, sans-serif;
+        font-size: 0.82rem; font-weight: 800; letter-spacing: 0.02em;
+        box-shadow: 0 0 18px rgba(251,191,36,0.34), inset 0 1px 0 rgba(255,251,235,0.28);
+        transition: transform 0.14s ease, box-shadow 0.16s ease, filter 0.16s ease;
+      }
+      .up-parlor-midway-btn:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 0 26px rgba(251,191,36,0.58), 0 6px 16px rgba(190,18,60,0.45);
+        filter: brightness(1.08);
+      }
       .up-parlor-grid {
         display: grid; grid-template-columns: 195px 1fr 195px; gap: 18px; align-items: stretch;
       }
@@ -1208,7 +1246,10 @@ interface StoredSlip {
             <h2 class="up-parlor-title">The Brass Seer’s Waystation</h2>
             <div class="up-parlor-sub">Hidden Under-Arch Penny Arcade • Cross-Domain Decoy Junction (1 Fortune Issued Per Area)</div>
           </div>
-          <button type="button" class="up-parlor-close" id="upParlorClose">← Step Back to Current Realm</button>
+          <div class="up-parlor-actions">
+            <button type="button" class="up-parlor-midway-btn" id="upEnterMidwayBtn">🎪 Enter the 6-Booth Rigged Midway →</button>
+            <button type="button" class="up-parlor-close" id="upParlorClose">← Step Back to Current Realm</button>
+          </div>
         </div>
 
         <div class="up-parlor-grid">
@@ -1492,6 +1533,11 @@ interface StoredSlip {
     });
 
     function openParlor() {
+      const [freshA, freshB] = getConnectiveExits();
+      const doorA = backdrop.querySelector<HTMLAnchorElement>(".up-connect-door.rift");
+      const doorB = backdrop.querySelector<HTMLAnchorElement>(".up-connect-door.shaft");
+      if (doorA) doorA.href = freshA.url;
+      if (doorB) doorB.href = freshB.url;
       backdrop.classList.add("open");
       renderButtonsAndPocket();
     }
@@ -1502,6 +1548,14 @@ interface StoredSlip {
     backdrop
       .querySelector("#upParlorClose")
       ?.addEventListener("click", closeParlor);
+    backdrop
+      .querySelector("#upEnterMidwayBtn")
+      ?.addEventListener("click", () => {
+        closeParlor();
+        if (window.openCarnivalMidway) {
+          window.openCarnivalMidway(1, "Zorvak’s Fortune Parlor");
+        }
+      });
     backdrop.addEventListener("click", (e) => {
       if (e.target === backdrop) closeParlor();
     });
@@ -1517,14 +1571,28 @@ interface StoredSlip {
         ".sanctum-decoy-door, [data-decoy-door]"
       );
       decoys.forEach((el) => {
-        if (el.closest("#up-parlor-backdrop-root")) return;
+        if (
+          el.closest("#up-parlor-backdrop-root") ||
+          el.closest("#up-midway-modal-root")
+        ) {
+          return;
+        }
         if (el.dataset.parlorBound) return;
         el.dataset.parlorBound = "1";
         el.addEventListener("click", (e) => {
           if (el instanceof HTMLButtonElement && el.disabled) return;
           e.preventDefault();
           e.stopPropagation();
-          openParlor();
+          const opensMidway =
+            el.dataset.decoyDoor === "midway" ||
+            el.hasAttribute("data-midway-booth") ||
+            el.classList.contains("sanctum-decoy-shaft");
+          if (opensMidway && window.openCarnivalMidway) {
+            const boothNum = Number(el.dataset.midwayBooth) || 1;
+            window.openCarnivalMidway(boothNum, "Service Shaft Decoy Door");
+          } else {
+            openParlor();
+          }
         });
       });
     }
