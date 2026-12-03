@@ -4,7 +4,6 @@ declare global {
   interface Window {
     __UNBROKEN_CARNIVAL_MIDWAY__?: boolean;
     openCarnivalMidway?: (startBooth?: number, from?: string) => void;
-    openBrassSeerWaystation?: () => void;
     webkitAudioContext?: typeof AudioContext;
   }
 }
@@ -347,7 +346,7 @@ interface BoothConfig {
         {
           type: "parlor",
           style: "shaft",
-          name: "Right Passage: Zorvak’s Fortune Parlor",
+          name: "Right Passage: Master Fortune Machine (Unbroken Sanctum)",
         },
       ],
     },
@@ -417,7 +416,7 @@ interface BoothConfig {
         {
           type: "parlor",
           style: "rift",
-          name: "Right Passage: Zorvak’s Fortune Parlor",
+          name: "Right Passage: Master Fortune Machine (Unbroken Sanctum)",
         },
       ],
     },
@@ -642,8 +641,8 @@ interface BoothConfig {
             <div class="up-midway-crumb" id="upMidwayCrumb">Entered via: Decoy Passage • Booth 1 of 6</div>
             <h2 class="up-midway-h2" id="upMidwayTitle"></h2>
           </div>
-          <div style="display:flex;gap:8px;flex-wrap:wrap;">
-            <button type="button" class="up-midway-exitbtn" id="upToParlorBtn">🔮 Zorvak’s Parlor</button>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+            <a class="up-midway-exitbtn" id="upToSanctumFortuneLink" href="https://unbrokenpress.com/#sanctum" target="_blank" rel="noopener noreferrer" style="text-decoration:none;">Master Fortune Machine →</a>
             <button type="button" class="up-midway-exitbtn" id="upMidwayClose">← Leave Midway</button>
           </div>
         </div>
@@ -887,18 +886,21 @@ interface BoothConfig {
           a.rel = "noopener noreferrer";
           a.innerHTML = `<span class="up-maze-door-tag">${slotNames[idx]} • Cross-Domain</span><span class="up-maze-door-name">${dest.label} →</span>`;
           doorsEl.appendChild(a);
+        } else if (d.type === "parlor") {
+          const a = document.createElement("a");
+          a.className = `up-maze-door ${d.style}`;
+          a.href = "https://unbrokenpress.com/#sanctum";
+          a.target = "_blank";
+          a.rel = "noopener noreferrer";
+          a.innerHTML = `<span class="up-maze-door-tag">${slotNames[idx]} • Unbroken Sanctum</span><span class="up-maze-door-name">${d.name} →</span>`;
+          doorsEl.appendChild(a);
         } else {
           const btn = document.createElement("button");
           btn.type = "button";
           btn.className = `up-maze-door ${d.style}`;
           btn.innerHTML = `<span class="up-maze-door-tag">${slotNames[idx]} • Maze Tunnel</span><span class="up-maze-door-name">${d.name} →</span>`;
           btn.addEventListener("click", () => {
-            if (d.type === "parlor" && window.openBrassSeerWaystation) {
-              modal.classList.remove("open");
-              window.openBrassSeerWaystation();
-            } else {
-              renderBooth(d.target || 1, booth.title);
-            }
+            renderBooth(d.target || 1, booth.title);
           });
           doorsEl.appendChild(btn);
         }
@@ -979,10 +981,6 @@ interface BoothConfig {
     modal
       .querySelector("#upMidwayClose")
       ?.addEventListener("click", closeMidway);
-    modal.querySelector("#upToParlorBtn")?.addEventListener("click", () => {
-      closeMidway();
-      if (window.openBrassSeerWaystation) window.openBrassSeerWaystation();
-    });
     modal.addEventListener("click", (e) => {
       if (e.target === modal) closeMidway();
     });
@@ -992,7 +990,7 @@ interface BoothConfig {
       }
     });
 
-    // Fallback Decoy Door binding if any decoy door is tagged for Midway or unbound
+    // Fallback Decoy Door binding if any decoy door outside Starlight Quest chambers is tagged for Midway
     function bindMidwayDecoyDoors() {
       const decoys = document.querySelectorAll<HTMLElement>(
         ".sanctum-decoy-door, [data-decoy-door]"
@@ -1000,11 +998,11 @@ interface BoothConfig {
       decoys.forEach((el) => {
         if (
           el.closest("#up-midway-modal-root") ||
-          el.closest("#up-parlor-backdrop-root")
+          el.closest("[data-starlight-quest-root]")
         ) {
           return;
         }
-        if (el.dataset.parlorBound || el.dataset.midwayBound) return;
+        if (el.dataset.midwayBound) return;
         el.dataset.midwayBound = "1";
         el.addEventListener("click", (e) => {
           if (el instanceof HTMLButtonElement && el.disabled) return;

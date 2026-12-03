@@ -41,8 +41,16 @@ import {
   GildedStrongboxSvg,
   HighwayScalesDetourCanvas,
 } from "./HandChamberMedia";
+import { MidnightPastureLayer } from "./MidnightPastureLayer";
+import { MIDNIGHT_PASTURE_COPY } from "../../config/midnightPastureConfig";
+import { midnightPastureAudio } from "../../utils/midnightPastureAudio";
 
-type HandStage = "CHAMBER" | "DETOUR_OFFICE" | "DETOUR_ANNEX" | "RELIQUARY";
+type HandStage =
+  | "CHAMBER"
+  | "DETOUR_OFFICE"
+  | "DETOUR_ANNEX"
+  | "PASTURE"
+  | "RELIQUARY";
 
 interface HandChamberOverlayProps {
   lang: QuestLang;
@@ -50,6 +58,7 @@ interface HandChamberOverlayProps {
   audioMuted: boolean;
   slideSolved: boolean;
   existingHandShard: string | null;
+  initialStage?: "CHAMBER" | "PASTURE";
   onChangeLang: (lang: QuestLang) => void;
   onToggleCalmLights: () => void;
   onToggleAudioMuted: () => void;
@@ -74,6 +83,7 @@ export const HandChamberOverlay: React.FC<HandChamberOverlayProps> = ({
   audioMuted,
   slideSolved,
   existingHandShard,
+  initialStage = "CHAMBER",
   onChangeLang,
   onToggleCalmLights,
   onToggleAudioMuted,
@@ -83,8 +93,9 @@ export const HandChamberOverlay: React.FC<HandChamberOverlayProps> = ({
   onPlayEvoCrush,
 }) => {
   const copy = HAND_CHAMBER_COPY[lang];
+  const pastureCopy = MIDNIGHT_PASTURE_COPY[lang];
 
-  const [stage, setStage] = useState<HandStage>("CHAMBER");
+  const [stage, setStage] = useState<HandStage>(initialStage);
   const [activeProp, setActiveProp] = useState<"strongbox" | "chalkboard" | null>(
     null
   );
@@ -106,9 +117,13 @@ export const HandChamberOverlay: React.FC<HandChamberOverlayProps> = ({
     }
   }, [existingHandShard]);
 
-  // Procedural Web Audio lifecycle: Workshop vs Highway Scales Detour
   useEffect(() => {
-    if (audioMuted) {
+    setStage(initialStage);
+  }, [initialStage]);
+
+  // Procedural Web Audio lifecycle: Workshop vs Highway Scales Detour (yields cleanly during Layer 2 Pasture)
+  useEffect(() => {
+    if (audioMuted || stage === "PASTURE") {
       handChamberAudio.stop();
       return;
     }
@@ -125,6 +140,7 @@ export const HandChamberOverlay: React.FC<HandChamberOverlayProps> = ({
   useEffect(() => {
     return () => {
       handChamberAudio.stop();
+      midnightPastureAudio.stop();
     };
   }, []);
 
@@ -188,22 +204,30 @@ export const HandChamberOverlay: React.FC<HandChamberOverlayProps> = ({
     if (!slideSolved || isMinting) return;
 
     if (doorType === "AMBER" && isLivingEquilibrium) {
-      setIsMinting(true);
-      try {
-        const finalShard = mintedShard || (await mintHandShardII());
-        setMintedShard(finalShard);
-        onShardMinted(finalShard);
-        handChamberAudio.playForgeTriumph(audioMuted);
-        setStage("RELIQUARY");
-      } finally {
-        setIsMinting(false);
-      }
+      handChamberAudio.playBrassSlide(audioMuted);
+      handChamberAudio.stop();
+      setStage("PASTURE");
       return;
     }
 
     // Unbalanced pan, dead bullion, or false exit door -> route seamlessly into Highway Scales Back-Office
     handChamberAudio.playBrassSlide(audioMuted);
     setStage("DETOUR_OFFICE");
+  };
+
+  const handleCompletePasture = async () => {
+    if (isMinting) return;
+    setIsMinting(true);
+    try {
+      const finalShard = mintedShard || (await mintHandShardII());
+      setMintedShard(finalShard);
+      onShardMinted(finalShard);
+      midnightPastureAudio.stop();
+      handChamberAudio.playForgeTriumph(audioMuted);
+      setStage("RELIQUARY");
+    } finally {
+      setIsMinting(false);
+    }
   };
 
   const handleReturnFromDetour = () => {
@@ -299,6 +323,7 @@ export const HandChamberOverlay: React.FC<HandChamberOverlayProps> = ({
               type="button"
               onClick={() => {
                 handChamberAudio.stop();
+                midnightPastureAudio.stop();
                 onBackToDriveIn();
               }}
               className="inline-flex items-center gap-1.5 min-h-[38px] px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-100 text-xs font-semibold transition-colors cursor-pointer whitespace-nowrap"
@@ -322,6 +347,17 @@ export const HandChamberOverlay: React.FC<HandChamberOverlayProps> = ({
 
           <div className="flex flex-wrap items-center gap-2">
             {LangSwitch}
+
+            {mintedShard && stage !== "PASTURE" && (
+              <button
+                type="button"
+                onClick={() => setStage("PASTURE")}
+                className="inline-flex items-center gap-1.5 min-h-[38px] px-3 py-1.5 rounded-lg bg-amber-950/75 hover:bg-amber-900/80 border border-amber-400/65 text-amber-200 text-xs font-bold cursor-pointer whitespace-nowrap"
+              >
+                <Sparkles className="w-3.5 h-3.5 text-amber-300" />
+                {pastureCopy.replayRanchBtn}
+              </button>
+            )}
 
             {mintedShard && stage !== "RELIQUARY" && (
               <button
@@ -374,6 +410,7 @@ export const HandChamberOverlay: React.FC<HandChamberOverlayProps> = ({
               type="button"
               onClick={() => {
                 handChamberAudio.stop();
+                midnightPastureAudio.stop();
                 onPlayEvoCrush();
               }}
               className="inline-flex items-center gap-1.5 min-h-[38px] px-3.5 py-1.5 rounded-lg bg-amber-400 hover:bg-amber-300 text-slate-950 text-xs font-extrabold transition-colors cursor-pointer whitespace-nowrap"
@@ -1062,7 +1099,21 @@ export const HandChamberOverlay: React.FC<HandChamberOverlayProps> = ({
       )}
 
       {/* ================================================================= */}
-      {/* PART C: HAND SHARD II RELIQUARY & CROSS-DOMAIN BRIDGE PAYOFF      */}
+      {/* PART B2: LAYER 2 — THE MIDNIGHT PASTURE CALL-AND-HERD             */}
+      {/* ================================================================= */}
+      {stage === "PASTURE" && (
+        <MidnightPastureLayer
+          activeEngine="hand"
+          lang={lang}
+          calmLights={calmLights}
+          audioMuted={audioMuted}
+          onCompletePasture={handleCompletePasture}
+          onBackToChamber={() => setStage("CHAMBER")}
+        />
+      )}
+
+      {/* ================================================================= */}
+      {/* PART C: CEDAR TACK-ROOM SHARD RELIQUARY & BRIDGE PAYOFF           */}
       {/* ================================================================= */}
       {stage === "RELIQUARY" && (
         <div className="max-w-3xl w-full mx-auto px-4 sm:px-6 py-7 sm:py-10 flex flex-col gap-5 animate-pop-in">
@@ -1085,7 +1136,10 @@ export const HandChamberOverlay: React.FC<HandChamberOverlayProps> = ({
 
             <div>
               <p className="text-xs font-bold tracking-wider text-emerald-300">
-                {copy.reliquary.kicker} · {copy.reliquary.clearedTag}
+                {lang === "es"
+                  ? "Relicario del Cuarto de Monturas"
+                  : "Cedar Tack-Room Reliquary"}{" "}
+                · {copy.reliquary.kicker} · {copy.reliquary.clearedTag}
               </p>
               <h2 className="font-display text-2xl sm:text-4xl font-extrabold text-white mt-1">
                 {copy.reliquary.title}
@@ -1168,6 +1222,14 @@ export const HandChamberOverlay: React.FC<HandChamberOverlayProps> = ({
             <div className="w-full pt-3 border-t border-slate-800/90 flex flex-wrap items-center justify-center gap-3">
               <button
                 type="button"
+                onClick={() => setStage("PASTURE")}
+                className="inline-flex items-center gap-1.5 min-h-[42px] px-4 py-2 rounded-xl bg-amber-950/75 hover:bg-amber-900/80 border border-amber-400/65 text-amber-200 text-xs font-bold cursor-pointer whitespace-nowrap"
+              >
+                <Sparkles className="w-3.5 h-3.5 text-amber-300" />
+                {pastureCopy.replayRanchBtn}
+              </button>
+              <button
+                type="button"
                 onClick={() => setStage("CHAMBER")}
                 className="min-h-[42px] px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-600 text-slate-100 text-xs font-bold cursor-pointer whitespace-nowrap"
               >
@@ -1177,6 +1239,7 @@ export const HandChamberOverlay: React.FC<HandChamberOverlayProps> = ({
                 type="button"
                 onClick={() => {
                   handChamberAudio.stop();
+                  midnightPastureAudio.stop();
                   onBackToDriveIn();
                 }}
                 className="min-h-[42px] px-4 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-700 text-amber-200 text-xs font-bold cursor-pointer whitespace-nowrap"

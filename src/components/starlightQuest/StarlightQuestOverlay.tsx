@@ -22,6 +22,8 @@ import {
   UNBROKEN_SANCTUM_URL,
   verifyKeystoneShard,
 } from "../../config/starlightQuestConfig";
+import { MIDNIGHT_PASTURE_COPY } from "../../config/midnightPastureConfig";
+import { midnightPastureAudio } from "../../utils/midnightPastureAudio";
 import { starlightAudio } from "../../utils/starlightAudio";
 import { CandyIcon } from "../CandyIcon";
 import { DucksInARowGame } from "./DucksInARowGame";
@@ -75,6 +77,9 @@ export const StarlightQuestOverlay: React.FC<StarlightQuestOverlayProps> = ({
   const [heartChamberOpen, setHeartChamberOpen] = useState<boolean>(false);
   const [handChamberOpen, setHandChamberOpen] = useState<boolean>(false);
   const [brainChamberOpen, setBrainChamberOpen] = useState<boolean>(false);
+  const [chamberInitialStage, setChamberInitialStage] = useState<
+    "LAYER1" | "PASTURE"
+  >("LAYER1");
   const [activeAirlock, setActiveAirlock] = useState<DoorEngineId | null>(null);
   const [shardInput, setShardInput] = useState<string>("");
   const [showHint, setShowHint] = useState<boolean>(false);
@@ -214,6 +219,7 @@ export const StarlightQuestOverlay: React.FC<StarlightQuestOverlayProps> = ({
     if (!questState.ducksSolved && !questState.unlockedDoors[doorId]) {
       return;
     }
+    setChamberInitialStage("LAYER1");
     if (doorId === "heart") {
       starlightAudio.stopAmbience();
       setHeartChamberOpen(true);
@@ -339,8 +345,21 @@ export const StarlightQuestOverlay: React.FC<StarlightQuestOverlayProps> = ({
     }
   };
 
+  const openPastureReplay = (doorId: DoorEngineId) => {
+    starlightAudio.stopAmbience();
+    setChamberInitialStage("PASTURE");
+    if (doorId === "heart") {
+      setHeartChamberOpen(true);
+    } else if (doorId === "hand") {
+      setHandChamberOpen(true);
+    } else if (doorId === "brain") {
+      setBrainChamberOpen(true);
+    }
+  };
+
   const handleLaunchGame = () => {
     starlightAudio.stopAmbience();
+    midnightPastureAudio.stop();
     onPlayEvoCrush();
   };
 
@@ -382,6 +401,7 @@ export const StarlightQuestOverlay: React.FC<StarlightQuestOverlayProps> = ({
 
   return (
     <div
+      data-starlight-quest-root="true"
       className="fixed inset-0 z-[95] overflow-y-auto bg-[#060916]/96 backdrop-blur-md text-slate-100"
       role="dialog"
       aria-modal="true"
@@ -566,12 +586,19 @@ export const StarlightQuestOverlay: React.FC<StarlightQuestOverlayProps> = ({
           audioMuted={audioMuted}
           checkersSolved={questState.heartCheckersSolved}
           existingHeartShard={questState.heartShard}
+          initialStage={
+            chamberInitialStage === "PASTURE" ? "PASTURE" : "CHAMBER"
+          }
           onChangeLang={setLang}
           onToggleCalmLights={toggleCalmLights}
           onToggleAudioMuted={toggleDriveInAudio}
           onCheckersSolved={handleHeartCheckersSolved}
           onShardMinted={handleHeartShardMinted}
-          onBackToDriveIn={() => setHeartChamberOpen(false)}
+          onBackToDriveIn={() => {
+            midnightPastureAudio.stop();
+            setChamberInitialStage("LAYER1");
+            setHeartChamberOpen(false);
+          }}
           onPlayEvoCrush={handleLaunchGame}
         />
       )}
@@ -586,12 +613,19 @@ export const StarlightQuestOverlay: React.FC<StarlightQuestOverlayProps> = ({
           audioMuted={audioMuted}
           slideSolved={questState.handSlideSolved}
           existingHandShard={questState.handShard}
+          initialStage={
+            chamberInitialStage === "PASTURE" ? "PASTURE" : "CHAMBER"
+          }
           onChangeLang={setLang}
           onToggleCalmLights={toggleCalmLights}
           onToggleAudioMuted={toggleDriveInAudio}
           onSlideSolved={handleHandSlideSolved}
           onShardMinted={handleHandShardMinted}
-          onBackToDriveIn={() => setHandChamberOpen(false)}
+          onBackToDriveIn={() => {
+            midnightPastureAudio.stop();
+            setChamberInitialStage("LAYER1");
+            setHandChamberOpen(false);
+          }}
           onPlayEvoCrush={handleLaunchGame}
         />
       )}
@@ -606,12 +640,19 @@ export const StarlightQuestOverlay: React.FC<StarlightQuestOverlayProps> = ({
           audioMuted={audioMuted}
           towerSolved={questState.brainTowerSolved}
           existingBrainShard={questState.brainShard}
+          initialStage={
+            chamberInitialStage === "PASTURE" ? "PASTURE" : "BOOTH"
+          }
           onChangeLang={setLang}
           onToggleCalmLights={toggleCalmLights}
           onToggleAudioMuted={toggleDriveInAudio}
           onTowerSolved={handleBrainTowerSolved}
           onShardMinted={handleBrainShardMinted}
-          onBackToDriveIn={() => setBrainChamberOpen(false)}
+          onBackToDriveIn={() => {
+            midnightPastureAudio.stop();
+            setChamberInitialStage("LAYER1");
+            setBrainChamberOpen(false);
+          }}
           onPlayEvoCrush={handleLaunchGame}
         />
       )}
@@ -877,106 +918,118 @@ export const StarlightQuestOverlay: React.FC<StarlightQuestOverlayProps> = ({
                   const palette = SANCTUM_ENGINE_PALETTE[doorId];
 
                   return (
-                    <button
-                      key={doorId}
-                      type="button"
-                      disabled={!isBayLit}
-                      onClick={() => openAirlock(doorId)}
-                      className={`sanctum-engine-door ${SANCTUM_ENGINE_CLASS[doorId]} group w-full text-center gap-3.5 ${
-                        isBayLit
-                          ? "cursor-pointer"
-                          : "opacity-55 cursor-not-allowed grayscale-[45%]"
-                      }`}
-                      style={{
-                        ...(questState.calmLights || !isBayLit
-                          ? { animation: "none" }
-                          : {}),
-                        ...(isDoorUnlocked
-                          ? { borderColor: "#34D399" }
-                          : {}),
-                      }}
-                    >
-                      {/* Official Canonical 72x72 Engine Medallion SVG */}
-                      <div className="relative z-10 flex items-center justify-center pt-1">
-                        <SanctumEngineIcon
-                          id={doorId}
-                          lit={isBayLit}
-                          unlocked={isDoorUnlocked}
-                        />
-                      </div>
+                    <div key={doorId} className="flex flex-col gap-2">
+                      <button
+                        type="button"
+                        disabled={!isBayLit}
+                        onClick={() => openAirlock(doorId)}
+                        className={`sanctum-engine-door ${SANCTUM_ENGINE_CLASS[doorId]} group w-full flex-1 text-center gap-3.5 ${
+                          isBayLit
+                            ? "cursor-pointer"
+                            : "opacity-55 cursor-not-allowed grayscale-[45%]"
+                        }`}
+                        style={{
+                          ...(questState.calmLights || !isBayLit
+                            ? { animation: "none" }
+                            : {}),
+                          ...(isDoorUnlocked
+                            ? { borderColor: "#34D399" }
+                            : {}),
+                        }}
+                      >
+                        {/* Official Canonical 72x72 Engine Medallion SVG */}
+                        <div className="relative z-10 flex items-center justify-center pt-1">
+                          <SanctumEngineIcon
+                            id={doorId}
+                            lit={isBayLit}
+                            unlocked={isDoorUnlocked}
+                          />
+                        </div>
 
-                      <div className="relative z-10 w-full text-center flex flex-col gap-0.5">
-                        <p
-                          className="text-[11px] font-bold tracking-wider uppercase"
-                          style={{
-                            color: isBayLit ? palette.glow : "#64748B",
-                          }}
-                        >
-                          {doorCopy.badgeText}
-                        </p>
-                        <p className="font-display text-lg font-extrabold text-white leading-tight">
-                          {doorCopy.name}
-                        </p>
-                        <p className="text-xs text-slate-300 truncate">
-                          {doorCopy.subtitle}
-                        </p>
-                      </div>
-
-                      <div className="relative z-10 w-full pt-2.5 border-t border-slate-800/80 flex items-center justify-center gap-2 text-xs font-bold">
-                        {doorId === "heart" && questState.heartShard ? (
-                          <span className="inline-flex items-center gap-1.5 text-emerald-300">
-                            <Unlock className="w-3.5 h-3.5" />
-                            {lang === "es"
-                              ? "COMPLETADA · Entrar a Cámara II"
-                              : "CLEARED · Enter Heart Chamber II"}
-                          </span>
-                        ) : doorId === "hand" && questState.handShard ? (
-                          <span className="inline-flex items-center gap-1.5 text-emerald-300">
-                            <Unlock className="w-3.5 h-3.5" />
-                            {lang === "es"
-                              ? "COMPLETADA · Entrar a Cámara II"
-                              : "CLEARED · Enter Hand Chamber II"}
-                          </span>
-                        ) : doorId === "brain" && questState.brainShard ? (
-                          <span className="inline-flex items-center gap-1.5 text-emerald-300">
-                            <Unlock className="w-3.5 h-3.5" />
-                            {lang === "es"
-                              ? "COMPLETADA · Entrar a Cámara II"
-                              : "CLEARED · Enter Brain Chamber II"}
-                          </span>
-                        ) : isVerified ? (
-                          <span className="inline-flex items-center gap-1.5 text-emerald-300">
-                            <Unlock className="w-3.5 h-3.5" />
-                            {copy.vestibule.doorOpenAction}
-                          </span>
-                        ) : isBayLit ? (
-                          <span
-                            className="inline-flex items-center gap-1.5"
-                            style={{ color: palette.glow }}
+                        <div className="relative z-10 w-full text-center flex flex-col gap-0.5">
+                          <p
+                            className="text-[11px] font-bold tracking-wider uppercase"
+                            style={{
+                              color: isBayLit ? palette.glow : "#64748B",
+                            }}
                           >
-                            <Lock className="w-3.5 h-3.5" />
-                            {doorId === "heart"
-                              ? lang === "es"
-                                ? "Entrar a Cámara del Corazón II"
-                                : "Enter Heart Chamber II"
-                              : doorId === "hand"
-                              ? lang === "es"
-                                ? "Entrar a Cámara de la Mano II"
-                                : "Enter Hand Chamber II"
-                              : doorId === "brain"
-                              ? lang === "es"
-                                ? "Entrar a Cámara del Cerebro II"
-                                : "Enter Brain Chamber II"
-                              : copy.vestibule.doorLockedAction}
-                          </span>
-                        ) : (
-                          <span className="inline-flex items-center gap-1.5 text-slate-400">
-                            <Lock className="w-3.5 h-3.5" />
-                            {copy.vestibule.doorAwaitingDucks}
-                          </span>
-                        )}
-                      </div>
-                    </button>
+                            {doorCopy.badgeText}
+                          </p>
+                          <p className="font-display text-lg font-extrabold text-white leading-tight">
+                            {doorCopy.name}
+                          </p>
+                          <p className="text-xs text-slate-300 truncate">
+                            {doorCopy.subtitle}
+                          </p>
+                        </div>
+
+                        <div className="relative z-10 w-full pt-2.5 border-t border-slate-800/80 flex items-center justify-center gap-2 text-xs font-bold">
+                          {doorId === "heart" && questState.heartShard ? (
+                            <span className="inline-flex items-center gap-1.5 text-emerald-300">
+                              <Unlock className="w-3.5 h-3.5" />
+                              {lang === "es"
+                                ? "COMPLETADA · Entrar a Cámara II"
+                                : "CLEARED · Enter Heart Chamber II"}
+                            </span>
+                          ) : doorId === "hand" && questState.handShard ? (
+                            <span className="inline-flex items-center gap-1.5 text-emerald-300">
+                              <Unlock className="w-3.5 h-3.5" />
+                              {lang === "es"
+                                ? "COMPLETADA · Entrar a Cámara II"
+                                : "CLEARED · Enter Hand Chamber II"}
+                            </span>
+                          ) : doorId === "brain" && questState.brainShard ? (
+                            <span className="inline-flex items-center gap-1.5 text-emerald-300">
+                              <Unlock className="w-3.5 h-3.5" />
+                              {lang === "es"
+                                ? "COMPLETADA · Entrar a Cámara II"
+                                : "CLEARED · Enter Brain Chamber II"}
+                            </span>
+                          ) : isVerified ? (
+                            <span className="inline-flex items-center gap-1.5 text-emerald-300">
+                              <Unlock className="w-3.5 h-3.5" />
+                              {copy.vestibule.doorOpenAction}
+                            </span>
+                          ) : isBayLit ? (
+                            <span
+                              className="inline-flex items-center gap-1.5"
+                              style={{ color: palette.glow }}
+                            >
+                              <Lock className="w-3.5 h-3.5" />
+                              {doorId === "heart"
+                                ? lang === "es"
+                                  ? "Entrar a Cámara del Corazón II"
+                                  : "Enter Heart Chamber II"
+                                : doorId === "hand"
+                                ? lang === "es"
+                                  ? "Entrar a Cámara de la Mano II"
+                                  : "Enter Hand Chamber II"
+                                : doorId === "brain"
+                                ? lang === "es"
+                                  ? "Entrar a Cámara del Cerebro II"
+                                  : "Enter Brain Chamber II"
+                                : copy.vestibule.doorLockedAction}
+                            </span>
+                          ) : (
+                            <span className="inline-flex items-center gap-1.5 text-slate-400">
+                              <Lock className="w-3.5 h-3.5" />
+                              {copy.vestibule.doorAwaitingDucks}
+                            </span>
+                          )}
+                        </div>
+                      </button>
+
+                      {/* Optional Replay Ranch Layer button on cleared doors (preserves saved HRT2/HND2/BRN2 shard) */}
+                      {hasChamberShard && (
+                        <button
+                          type="button"
+                          onClick={() => openPastureReplay(doorId)}
+                          className="w-full min-h-[38px] px-3 py-1.5 rounded-xl bg-amber-950/65 hover:bg-amber-900/80 border border-amber-400/55 text-amber-200 text-xs font-bold transition-colors cursor-pointer whitespace-nowrap"
+                        >
+                          {MIDNIGHT_PASTURE_COPY[lang].replayRanchBtn} →
+                        </button>
+                      )}
+                    </div>
                   );
                 })}
               </div>

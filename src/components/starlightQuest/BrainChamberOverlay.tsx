@@ -35,6 +35,9 @@ import {
   TransmitterBlindsDetourCanvas,
 } from "./BrainChamberMedia";
 import { BrassLabRingTower } from "./BrassLabRingTower";
+import { MidnightPastureLayer } from "./MidnightPastureLayer";
+import { MIDNIGHT_PASTURE_COPY } from "../../config/midnightPastureConfig";
+import { midnightPastureAudio } from "../../utils/midnightPastureAudio";
 import {
   SanctumDecoyIcon,
   SanctumEngineIcon,
@@ -47,6 +50,7 @@ interface BrainChamberOverlayProps {
   audioMuted: boolean;
   towerSolved: boolean;
   existingBrainShard: string | null;
+  initialStage?: "BOOTH" | "PASTURE";
   onChangeLang: (lang: QuestLang) => void;
   onToggleCalmLights: () => void;
   onToggleAudioMuted: () => void;
@@ -56,7 +60,12 @@ interface BrainChamberOverlayProps {
   onPlayEvoCrush: () => void;
 }
 
-type BrainStage = "BOOTH" | "DETOUR_SHACK" | "DETOUR_FENCE" | "RELIQUARY";
+type BrainStage =
+  | "BOOTH"
+  | "DETOUR_SHACK"
+  | "DETOUR_FENCE"
+  | "PASTURE"
+  | "RELIQUARY";
 
 const CATALOG_OPTIONS: readonly CatalogCountOption[] = [6, 8, 10, 14];
 const COMBO_OPTIONS: readonly ComboThresholdOption[] = [3, 4, 5];
@@ -68,6 +77,7 @@ export const BrainChamberOverlay: React.FC<BrainChamberOverlayProps> = ({
   audioMuted,
   towerSolved,
   existingBrainShard,
+  initialStage = "BOOTH",
   onChangeLang,
   onToggleCalmLights,
   onToggleAudioMuted,
@@ -77,8 +87,9 @@ export const BrainChamberOverlay: React.FC<BrainChamberOverlayProps> = ({
   onPlayEvoCrush,
 }) => {
   const copy = BRAIN_CHAMBER_COPY[lang];
+  const pastureCopy = MIDNIGHT_PASTURE_COPY[lang];
 
-  const [stage, setStage] = useState<BrainStage>("BOOTH");
+  const [stage, setStage] = useState<BrainStage>(initialStage);
   const [activeProp, setActiveProp] = useState<"whiteboard" | "duck" | null>(
     null
   );
@@ -104,9 +115,13 @@ export const BrainChamberOverlay: React.FC<BrainChamberOverlayProps> = ({
     }
   }, [existingBrainShard]);
 
-  // Manage Brain Chamber II procedural Web Audio
   useEffect(() => {
-    if (audioMuted) {
+    setStage(initialStage);
+  }, [initialStage]);
+
+  // Manage Brain Chamber II procedural Web Audio (yields cleanly during Layer 2 Pasture)
+  useEffect(() => {
+    if (audioMuted || stage === "PASTURE") {
       brainChamberAudio.stop();
       return;
     }
@@ -114,7 +129,15 @@ export const BrainChamberOverlay: React.FC<BrainChamberOverlayProps> = ({
     return () => {
       brainChamberAudio.stop();
     };
-  }, [audioMuted, isDetour]);
+  }, [audioMuted, isDetour, stage]);
+
+  // Clean shutdown on unmount (Chromebook audio safety)
+  useEffect(() => {
+    return () => {
+      brainChamberAudio.stop();
+      midnightPastureAudio.stop();
+    };
+  }, []);
 
   // Exact Selection Matrix alignment check
   const isMatrixAttuned =
@@ -165,29 +188,32 @@ export const BrainChamberOverlay: React.FC<BrainChamberOverlayProps> = ({
   ) => {
     if (!towerSolved || isMinting) return;
 
-    // True exit only when stepping through central Electric-Cobalt Synapse-Crown Door while attuned
+    // True exit only when stepping through central Electric-Cobalt Synapse-Crown Door while attuned -> Layer 2 Midnight Pasture
     if (door === "cobalt" && isMatrixAttuned) {
-      if (mintedShard) {
-        brainChamberAudio.playShardChime(audioMuted);
-        setStage("RELIQUARY");
-        return;
-      }
-      setIsMinting(true);
-      try {
-        const freshShard = await mintBrainShardII();
-        setMintedShard(freshShard);
-        onShardMinted(freshShard);
-        brainChamberAudio.playShardChime(audioMuted);
-        setStage("RELIQUARY");
-      } finally {
-        setIsMinting(false);
-      }
+      brainChamberAudio.playDialClick(audioMuted, true);
+      brainChamberAudio.stop();
+      setStage("PASTURE");
       return;
     }
 
     // Any miscalibrated setting or flanking false door routes smoothly into the Transmitter Relay Shack
     brainChamberAudio.playDetourStatic(audioMuted);
     setStage("DETOUR_SHACK");
+  };
+
+  const handleCompletePasture = async () => {
+    if (isMinting) return;
+    setIsMinting(true);
+    try {
+      const finalShard = mintedShard || (await mintBrainShardII());
+      setMintedShard(finalShard);
+      onShardMinted(finalShard);
+      midnightPastureAudio.stop();
+      brainChamberAudio.playShardChime(audioMuted);
+      setStage("RELIQUARY");
+    } finally {
+      setIsMinting(false);
+    }
   };
 
   const handleWarmDetourReturn = () => {
@@ -230,11 +256,13 @@ export const BrainChamberOverlay: React.FC<BrainChamberOverlayProps> = ({
 
   const handleExitToDriveIn = () => {
     brainChamberAudio.stop();
+    midnightPastureAudio.stop();
     onBackToDriveIn();
   };
 
   const handleExitToEvoCrush = () => {
     brainChamberAudio.stop();
+    midnightPastureAudio.stop();
     onPlayEvoCrush();
   };
 
@@ -309,6 +337,17 @@ export const BrainChamberOverlay: React.FC<BrainChamberOverlayProps> = ({
 
           <div className="flex flex-wrap items-center gap-2">
             {LangSwitch}
+
+            {mintedShard && stage !== "PASTURE" && (
+              <button
+                type="button"
+                onClick={() => setStage("PASTURE")}
+                className="inline-flex items-center gap-1.5 min-h-[38px] px-3 py-1.5 rounded-lg bg-amber-950/75 hover:bg-amber-900/80 border border-amber-400/65 text-amber-200 text-xs font-bold cursor-pointer whitespace-nowrap"
+              >
+                <Sparkles className="w-3.5 h-3.5 text-amber-300" />
+                {pastureCopy.replayRanchBtn}
+              </button>
+            )}
 
             {mintedShard && stage !== "RELIQUARY" && (
               <button
@@ -987,7 +1026,21 @@ export const BrainChamberOverlay: React.FC<BrainChamberOverlayProps> = ({
       )}
 
       {/* ================================================================= */}
-      {/* PART C: BRAIN SHARD II RELIQUARY & CROSS-DOMAIN BRIDGE CLUE #2    */}
+      {/* PART B2: LAYER 2 — THE MIDNIGHT PASTURE CALL-AND-HERD             */}
+      {/* ================================================================= */}
+      {stage === "PASTURE" && (
+        <MidnightPastureLayer
+          activeEngine="brain"
+          lang={lang}
+          calmLights={calmLights}
+          audioMuted={audioMuted}
+          onCompletePasture={handleCompletePasture}
+          onBackToChamber={() => setStage("BOOTH")}
+        />
+      )}
+
+      {/* ================================================================= */}
+      {/* PART C: CEDAR TACK-ROOM SHARD RELIQUARY & BRIDGE CLUE #2          */}
       {/* ================================================================= */}
       {stage === "RELIQUARY" && (
         <div className="max-w-4xl w-full mx-auto px-4 sm:px-6 py-8 flex flex-col gap-5">
@@ -1011,7 +1064,10 @@ export const BrainChamberOverlay: React.FC<BrainChamberOverlayProps> = ({
               />
               <div className="min-w-0 flex-1">
                 <p className="text-xs font-bold uppercase tracking-wider text-[#22D3EE]">
-                  {copy.reliquary.kicker}
+                  {lang === "es"
+                    ? "Relicario del Cuarto de Monturas"
+                    : "Cedar Tack-Room Reliquary"}{" "}
+                  · {copy.reliquary.kicker}
                 </p>
                 <h2 className="font-display text-2xl sm:text-3xl font-extrabold text-white mt-0.5">
                   {copy.reliquary.title}
@@ -1098,6 +1154,15 @@ export const BrainChamberOverlay: React.FC<BrainChamberOverlayProps> = ({
                 {copy.reliquary.visitSanctum}
                 <ExternalLink className="w-4 h-4" />
               </a>
+
+              <button
+                type="button"
+                onClick={() => setStage("PASTURE")}
+                className="inline-flex items-center gap-1.5 min-h-[46px] px-4 py-2.5 rounded-xl bg-amber-950/75 hover:bg-amber-900/80 border border-amber-400/65 text-amber-200 text-xs sm:text-sm font-bold transition-colors cursor-pointer whitespace-nowrap"
+              >
+                <Sparkles className="w-4 h-4 text-amber-300" />
+                {pastureCopy.replayRanchBtn}
+              </button>
 
               <button
                 type="button"
