@@ -42,6 +42,7 @@ import {
 import { BrainChamberOverlay } from "./BrainChamberOverlay";
 import { HandChamberOverlay } from "./HandChamberOverlay";
 import { HeartChamberOverlay } from "./HeartChamberOverlay";
+import { DriveInMarqueeIcon, RetroCrtTvIcon } from "./RetroBroadcastPrimitives";
 import { StarlightDriveInCanvas } from "./StarlightDriveInCanvas";
 
 export type StarlightOverlayView = "CURTAIN" | "DRIVE_IN";
@@ -516,8 +517,9 @@ export const StarlightQuestOverlay: React.FC<StarlightQuestOverlayProps> = ({
             {/* SECONDARY QUEST PORTAL (~25% WEIGHT): STARLIGHT LAB DRIVE-IN */}
             <div className="w-full evo-panel rounded-2xl border border-indigo-400/40 px-5 py-4 sm:px-6 sm:py-5 flex flex-col lg:flex-row items-start lg:items-center justify-between gap-4">
               <div className="flex flex-col gap-2 min-w-0 flex-1">
-                <h2 className="font-display text-sm sm:text-base font-extrabold tracking-wide text-amber-200 leading-snug">
-                  {curtainCopy.portalTitle}
+                <h2 className="font-display text-sm sm:text-base font-extrabold tracking-wide text-amber-200 leading-snug inline-flex items-center gap-2">
+                  <DriveInMarqueeIcon size={24} className="shrink-0" />
+                  <span>{curtainCopy.portalTitle}</span>
                 </h2>
                 <p className="text-xs text-slate-300 leading-relaxed max-w-2xl">
                   {curtainCopy.portalDesc}
@@ -553,9 +555,10 @@ export const StarlightQuestOverlay: React.FC<StarlightQuestOverlayProps> = ({
                 <button
                   type="button"
                   onClick={() => setView("DRIVE_IN")}
-                  className="evo-btn-tactile flex-1 lg:flex-initial min-h-[46px] px-5 py-2.5 rounded-xl bg-indigo-500/25 hover:bg-indigo-500/40 border border-indigo-300/65 text-indigo-100 text-xs sm:text-sm font-extrabold cursor-pointer whitespace-nowrap shadow-[0_0_20px_rgba(99,102,241,0.18)]"
+                  className="evo-btn-tactile inline-flex items-center justify-center gap-2 flex-1 lg:flex-initial min-h-[46px] px-5 py-2.5 rounded-xl bg-indigo-500/25 hover:bg-indigo-500/40 border border-indigo-300/65 text-indigo-100 text-xs sm:text-sm font-extrabold cursor-pointer whitespace-nowrap shadow-[0_0_20px_rgba(99,102,241,0.18)]"
                 >
-                  {curtainCopy.portalCta}
+                  <DriveInMarqueeIcon size={20} className="shrink-0" />
+                  <span>{curtainCopy.portalCta}</span>
                 </button>
                 <a
                   href={UNBROKEN_SANCTUM_URL}
@@ -677,13 +680,16 @@ export const StarlightQuestOverlay: React.FC<StarlightQuestOverlayProps> = ({
                   <ArrowLeft className="w-3.5 h-3.5" />
                   {copy.vestibule.backToCurtain}
                 </button>
-                <div className="min-w-0 hidden sm:block">
-                  <h2 className="font-display text-sm sm:text-base font-extrabold text-amber-200 truncate">
-                    {copy.vestibule.title}
-                  </h2>
-                  <p className="text-[11px] text-slate-400 truncate">
-                    {copy.vestibule.subtitle}
-                  </p>
+                <div className="min-w-0 hidden sm:flex items-center gap-2.5">
+                  <DriveInMarqueeIcon size={28} className="shrink-0" />
+                  <div className="min-w-0">
+                    <h2 className="font-display text-sm sm:text-base font-extrabold text-amber-200 truncate">
+                      {copy.vestibule.title}
+                    </h2>
+                    <p className="text-[11px] text-slate-400 truncate">
+                      {copy.vestibule.subtitle}
+                    </p>
+                  </div>
                 </div>
               </div>
 
@@ -763,8 +769,9 @@ export const StarlightQuestOverlay: React.FC<StarlightQuestOverlayProps> = ({
                 lang={lang}
               />
               <div className="flex flex-wrap items-center justify-between gap-2 px-1 text-xs">
-                <span className="text-slate-300">
-                  {copy.vestibule.cinemaCaption}
+                <span className="inline-flex items-center gap-1.5 text-slate-300">
+                  <RetroCrtTvIcon size={18} accent="amber" className="shrink-0" />
+                  <span>{copy.vestibule.cinemaCaption}</span>
                 </span>
                 <span
                   className={`font-semibold ${

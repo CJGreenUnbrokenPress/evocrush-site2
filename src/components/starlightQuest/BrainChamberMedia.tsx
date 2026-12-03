@@ -1,40 +1,425 @@
 /* Copyright (c) 2026 Unbroken Press LLC. All Rights Reserved. */
-import React, { useEffect, useRef } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { QuestLang } from "../../config/starlightQuestConfig";
-import { SanctumEngineMedallion } from "../SanctumEnginePrimitives";
+import {
+  computeVHoldRollProgress,
+  drawBakeliteCrtCabinet,
+  drawCurvedPhosphorGlassOverlay,
+  drawVHoldSmpteRoll,
+  prefersReducedMotion,
+  RetroCrtTvIcon,
+  TRACKING_COPY,
+} from "./RetroBroadcastPrimitives";
 
-/* ========================================================================= */
-/* 1. ROOFTOP RADIO BOOTH WINDOW & 0.65 Hz COBALT VACUUM-TUBE CANVAS        */
-/* ========================================================================= */
+const ROOFTOP_STARS = Array.from({ length: 46 }, (_, i) => ({
+  x: ((i * 73 + 17) % 100) / 100,
+  y: ((i * 41 + 9) % 58) / 100,
+  r: (i % 3) * 0.45 + 0.65,
+  phase: i * 0.85,
+}));
 
-interface RooftopWindowProps {
+/**
+ * Shared realistic Night-Vision Wildlife Field-Camera Broadcast renderer:
+ * Textured volcanic basalt rock formations, a detailed Sonoran desert pocket mouse,
+ * and a silently gliding barn owl silhouette overhead with authentic analog field-camera
+ * HUD lines (reticle, CAM-04 BASALT, IR-NV, battery bar, slow REC dot, live timecode).
+ * Zero stick-figures or jumping dancers; all motion strictly smooth < 0.5 Hz.
+ */
+function drawNightVisionWildlifeBroadcast(
+  ctx: CanvasRenderingContext2D,
+  sx: number,
+  sy: number,
+  sw: number,
+  sh: number,
+  t: number,
+  staticMode: boolean,
+  splicerAttuned: boolean,
+  lang: QuestLang,
+  compact: boolean
+) {
+  ctx.save();
+  ctx.beginPath();
+  ctx.rect(sx, sy, sw, sh);
+  ctx.clip();
+
+  // 1. P43 Phosphor Night-Vision IR Illuminator Backdrop
+  const nvBg = ctx.createRadialGradient(
+    sx + sw * 0.48,
+    sy + sh * 0.54,
+    sh * 0.08,
+    sx + sw * 0.5,
+    sy + sh * 0.52,
+    sw * 0.78
+  );
+  nvBg.addColorStop(0, splicerAttuned ? "#1D4D3D" : "#183C31");
+  nvBg.addColorStop(0.5, "#0D241E");
+  nvBg.addColorStop(1, "#040E0B");
+  ctx.fillStyle = nvBg;
+  ctx.fillRect(sx, sy, sw, sh);
+
+  // Subtle distant Sonoran mesa horizon under infrared starlight
+  ctx.fillStyle = "#081813";
+  ctx.beginPath();
+  ctx.moveTo(sx, sy + sh * 0.66);
+  ctx.lineTo(sx + sw * 0.2, sy + sh * 0.54);
+  ctx.lineTo(sx + sw * 0.44, sy + sh * 0.58);
+  ctx.lineTo(sx + sw * 0.68, sy + sh * 0.48);
+  ctx.lineTo(sx + sw, sy + sh * 0.56);
+  ctx.lineTo(sx + sw, sy + sh);
+  ctx.lineTo(sx, sy + sh);
+  ctx.closePath();
+  ctx.fill();
+
+  // Faint IR night sky stars
+  ctx.fillStyle = "rgba(167, 243, 208, 0.34)";
+  for (let i = 0; i < 14; i++) {
+    const px = sx + (((i * 61 + 13) % 92) + 4) * (sw / 100);
+    const py = sy + (((i * 29 + 7) % 42) + 6) * (sh / 100);
+    ctx.fillRect(px, py, 1.2, 1.2);
+  }
+
+  // 2. Silently Gliding Barn Owl Silhouette Overhead (smooth slow glide < 0.2 Hz)
+  const owlCycle = staticMode ? 0.38 : (t * 0.095) % 1;
+  const owlX = sx + sw * (0.14 + owlCycle * 0.74);
+  const owlY =
+    sy +
+    sh * 0.27 +
+    (staticMode ? 0 : Math.sin(owlCycle * Math.PI * 2) * sh * 0.045);
+  const wingDip = staticMode ? 0.15 : Math.sin(t * 1.9) * 0.22; // ~0.30 Hz serene wingbeat
+  const owlScale = Math.min(sw * 0.0029, sh * 0.0049);
+
+  ctx.save();
+  ctx.translate(owlX, owlY);
+  ctx.scale(owlScale, owlScale);
+
+  // Faint IR rim glow around barn owl wings
+  ctx.fillStyle = "#06140F";
+  ctx.strokeStyle = "rgba(110, 231, 183, 0.48)";
+  ctx.lineWidth = 1.2;
+
+  // Left broad cambered barn-owl wing with primary feather tips
+  ctx.beginPath();
+  ctx.moveTo(-4, 0);
+  ctx.bezierCurveTo(-24, -18 + wingDip * 20, -48, -12 + wingDip * 28, -62, 2 + wingDip * 30);
+  ctx.lineTo(-54, 7 + wingDip * 24);
+  ctx.lineTo(-47, 10 + wingDip * 20);
+  ctx.quadraticCurveTo(-24, 14 + wingDip * 8, -4, 7);
+  ctx.closePath();
+  ctx.fill();
+  ctx.stroke();
+
+  // Right broad cambered barn-owl wing
+  ctx.beginPath();
+  ctx.moveTo(4, 0);
+  ctx.bezierCurveTo(24, -20 + wingDip * 18, 48, -14 + wingDip * 26, 62, 0 + wingDip * 28);
+  ctx.lineTo(54, 6 + wingDip * 22);
+  ctx.lineTo(46, 9 + wingDip * 18);
+  ctx.quadraticCurveTo(24, 13 + wingDip * 8, 4, 7);
+  ctx.closePath();
+  ctx.fill();
+  ctx.stroke();
+
+  // Barn owl torso, spread tail fan, and glowing pale heart-shaped facial disc
+  ctx.beginPath();
+  ctx.ellipse(0, 4, 9.5, 6.2, 0, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.stroke();
+
+  // Tail fan
+  ctx.beginPath();
+  ctx.moveTo(-5, 9);
+  ctx.lineTo(-10, 20);
+  ctx.lineTo(10, 20);
+  ctx.lineTo(5, 9);
+  ctx.closePath();
+  ctx.fill();
+
+  // Pale IR-reflective heart facial disc & dark eyes
+  ctx.fillStyle = "rgba(187, 247, 208, 0.72)";
+  ctx.beginPath();
+  ctx.arc(0, -1.5, 4.8, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.fillStyle = "#040E0B";
+  ctx.beginPath();
+  ctx.arc(-1.8, -1.8, 1.1, 0, Math.PI * 2);
+  ctx.arc(1.8, -1.8, 1.1, 0, Math.PI * 2);
+  ctx.fill();
+
+  ctx.restore();
+
+  // 3. Textured Volcanic Basalt Rock Outcrop (Foreground & Midground)
+  const basaltGrad = ctx.createLinearGradient(sx, sy + sh * 0.56, sx, sy + sh);
+  basaltGrad.addColorStop(0, "#1C3A2F");
+  basaltGrad.addColorStop(0.32, "#10241D");
+  basaltGrad.addColorStop(1, "#040C09");
+  ctx.fillStyle = basaltGrad;
+  ctx.beginPath();
+  ctx.moveTo(sx, sy + sh);
+  ctx.lineTo(sx, sy + sh * 0.74);
+  ctx.lineTo(sx + sw * 0.14, sy + sh * 0.66);
+  ctx.lineTo(sx + sw * 0.3, sy + sh * 0.69);
+  ctx.lineTo(sx + sw * 0.46, sy + sh * 0.61);
+  ctx.lineTo(sx + sw * 0.64, sy + sh * 0.62);
+  ctx.lineTo(sx + sw * 0.78, sy + sh * 0.71);
+  ctx.lineTo(sx + sw * 0.91, sy + sh * 0.66);
+  ctx.lineTo(sx + sw, sy + sh * 0.73);
+  ctx.lineTo(sx + sw, sy + sh);
+  ctx.closePath();
+  ctx.fill();
+
+  // Angular Volcanic Basalt Facets, Mineral Cracks & IR Rim Highlights
+  const facets: [number, number, number, number, number, number, string][] = [
+    [0.06, 0.88, 0.14, 0.66, 0.28, 0.84, "rgba(110, 231, 183, 0.12)"],
+    [0.32, 0.94, 0.46, 0.61, 0.58, 0.88, "rgba(52, 211, 153, 0.14)"],
+    [0.58, 0.88, 0.64, 0.62, 0.78, 0.86, "rgba(6, 20, 15, 0.58)"],
+    [0.74, 0.96, 0.91, 0.66, 0.98, 0.9, "rgba(110, 231, 183, 0.1)"],
+  ];
+  for (const [x1, y1, x2, y2, x3, y3, fill] of facets) {
+    ctx.fillStyle = fill;
+    ctx.beginPath();
+    ctx.moveTo(sx + sw * x1, sy + sh * y1);
+    ctx.lineTo(sx + sw * x2, sy + sh * y2);
+    ctx.lineTo(sx + sw * x3, sy + sh * y3);
+    ctx.closePath();
+    ctx.fill();
+  }
+
+  // Sharp basalt ridge specular rim highlight & porous lava grain speckles
+  ctx.strokeStyle = "rgba(167, 243, 208, 0.34)";
+  ctx.lineWidth = 1.1;
+  ctx.beginPath();
+  ctx.moveTo(sx + sw * 0.14, sy + sh * 0.66);
+  ctx.lineTo(sx + sw * 0.3, sy + sh * 0.69);
+  ctx.lineTo(sx + sw * 0.46, sy + sh * 0.61);
+  ctx.lineTo(sx + sw * 0.64, sy + sh * 0.62);
+  ctx.stroke();
+
+  ctx.fillStyle = "rgba(5, 16, 12, 0.55)";
+  for (let g = 0; g < 28; g++) {
+    const gx = sx + (((g * 47 + 9) % 94) + 3) * (sw / 100);
+    const gy = sy + sh * (0.69 + ((g * 19) % 28) / 100);
+    ctx.fillRect(gx, gy, 2.2, 1.5);
+  }
+
+  // 4. Detailed Dark-Coated Sonoran Desert Pocket Mouse Perched on the Basalt Ledge
+  const mouseX = sx + sw * 0.52;
+  const mouseY = sy + sh * 0.62;
+  const mouseScale = Math.min(sw * 0.0031, sh * 0.0054);
+  const breathe = staticMode ? 1 : 1 + 0.025 * Math.sin(t * 2.1); // ~0.33 Hz calm breathing
+  const earTwitch = staticMode ? 0 : Math.sin(t * 1.4) * 0.08;
+
+  ctx.save();
+  ctx.translate(mouseX, mouseY);
+  ctx.scale(mouseScale, mouseScale);
+
+  // Soft cast shadow beneath pocket mouse on volcanic rock
+  ctx.fillStyle = "rgba(2, 10, 7, 0.72)";
+  ctx.beginPath();
+  ctx.ellipse(-2, 4, 24, 5.5, 0, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Long gracefully arched tufted tail trailing left across the dark basalt
+  ctx.strokeStyle = "#183D30";
+  ctx.lineWidth = 2.6;
+  ctx.lineCap = "round";
+  ctx.beginPath();
+  ctx.moveTo(-16, -2);
+  ctx.bezierCurveTo(-36, -6, -48, 8, -66, 2);
+  ctx.stroke();
+  ctx.strokeStyle = "rgba(167, 243, 208, 0.38)";
+  ctx.lineWidth = 0.9;
+  ctx.beginPath();
+  ctx.moveTo(-17, -3);
+  ctx.bezierCurveTo(-36, -7, -48, 7, -66, 1);
+  ctx.stroke();
+  // Tiny tufted tail tip
+  ctx.fillStyle = "#2E6A54";
+  ctx.beginPath();
+  ctx.ellipse(-67, 1.8, 3.8, 1.8, -0.25, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Rounded dark-melanic fur body (camouflaged against dark volcanic basalt, catching faint IR rim)
+  const furGrad = ctx.createRadialGradient(-2, -16, 2, -2, -8, 22);
+  furGrad.addColorStop(0, "#3D7E66");
+  furGrad.addColorStop(0.45, "#17382C");
+  furGrad.addColorStop(1, "#071611");
+  ctx.fillStyle = furGrad;
+  ctx.beginPath();
+  ctx.ellipse(-4, -9 * breathe, 18, 11.5 * breathe, -0.08, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.strokeStyle = "rgba(167, 243, 208, 0.32)";
+  ctx.lineWidth = 0.9;
+  ctx.stroke();
+
+  // Hind haunch & tiny tucked paws
+  ctx.fillStyle = "#102A20";
+  ctx.beginPath();
+  ctx.ellipse(-11, -3, 7.5, 5.5, 0.1, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.fillStyle = "rgba(167, 243, 208, 0.45)";
+  ctx.beginPath();
+  ctx.ellipse(9, 1.5, 3.6, 1.6, 0, 0, Math.PI * 2);
+  ctx.ellipse(-10, 2.2, 4.4, 1.7, 0, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Sculpted head & snout facing right
+  ctx.fillStyle = furGrad;
+  ctx.beginPath();
+  ctx.ellipse(14, -12, 10.5, 7.2, 0.14, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.strokeStyle = "rgba(167, 243, 208, 0.34)";
+  ctx.lineWidth = 0.8;
+  ctx.stroke();
+
+  // Rounded delicate mouse ears (with gentle subtle tilt)
+  ctx.save();
+  ctx.translate(9, -18);
+  ctx.rotate(earTwitch);
+  ctx.fillStyle = "#1D4738";
+  ctx.strokeStyle = "rgba(167, 243, 208, 0.48)";
+  ctx.lineWidth = 0.9;
+  ctx.beginPath();
+  ctx.ellipse(0, -2, 4.8, 5.5, -0.25, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.stroke();
+  ctx.fillStyle = "#081712";
+  ctx.beginPath();
+  ctx.ellipse(0.6, -1.6, 2.5, 3, -0.25, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.restore();
+
+  // Gleaming nocturnal IR eye reflection & delicate whiskers
+  ctx.fillStyle = "#040C09";
+  ctx.beginPath();
+  ctx.arc(17.5, -13.2, 2.2, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.fillStyle = "#D1FAE5";
+  ctx.beginPath();
+  ctx.arc(18.2, -13.9, 0.85, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Nose tip & whiskers
+  ctx.fillStyle = "#A7F3D0";
+  ctx.beginPath();
+  ctx.arc(24.5, -10.8, 1.2, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.strokeStyle = "rgba(167, 243, 208, 0.55)";
+  ctx.lineWidth = 0.7;
+  ctx.beginPath();
+  ctx.moveTo(23, -10.5);
+  ctx.lineTo(32, -13);
+  ctx.moveTo(23, -10);
+  ctx.lineTo(33, -9.5);
+  ctx.moveTo(22.5, -9.2);
+  ctx.lineTo(31, -6.5);
+  ctx.stroke();
+
+  ctx.restore();
+
+  // 5. Authentic Analog Wildlife Field-Camera HUD Overlay (Crop brackets, crosshairs, REC, timecode)
+  const m = compact ? 7 : 10;
+  const brk = compact ? 8 : 12;
+  ctx.strokeStyle = "rgba(110, 231, 183, 0.58)";
+  ctx.lineWidth = 1.2;
+
+  // 4 Viewfinder corner L-brackets
+  ctx.beginPath();
+  // Top-left
+  ctx.moveTo(sx + m, sy + m + brk);
+  ctx.lineTo(sx + m, sy + m);
+  ctx.lineTo(sx + m + brk, sy + m);
+  // Top-right
+  ctx.moveTo(sx + sw - m - brk, sy + m);
+  ctx.lineTo(sx + sw - m, sy + m);
+  ctx.lineTo(sx + sw - m, sy + m + brk);
+  // Bottom-left
+  ctx.moveTo(sx + m, sy + sh - m - brk);
+  ctx.lineTo(sx + m, sy + sh - m);
+  ctx.lineTo(sx + m + brk, sy + sh - m);
+  // Bottom-right
+  ctx.moveTo(sx + sw - m - brk, sy + sh - m);
+  ctx.lineTo(sx + sw - m, sy + sh - m);
+  ctx.lineTo(sx + sw - m, sy + sh - m - brk);
+  ctx.stroke();
+
+  // Subtle center optical reticle crosshairs
+  const rcx = sx + sw * 0.5;
+  const rcy = sy + sh * 0.5;
+  ctx.strokeStyle = "rgba(110, 231, 183, 0.24)";
+  ctx.lineWidth = 0.8;
+  ctx.beginPath();
+  ctx.moveTo(rcx - 10, rcy);
+  ctx.lineTo(rcx - 4, rcy);
+  ctx.moveTo(rcx + 4, rcy);
+  ctx.lineTo(rcx + 10, rcy);
+  ctx.moveTo(rcx, rcy - 10);
+  ctx.lineTo(rcx, rcy - 4);
+  ctx.moveTo(rcx, rcy + 4);
+  ctx.lineTo(rcx, rcy + 10);
+  ctx.stroke();
+
+  // Top-left: Smooth slow-breathing REC indicator (< 0.45 Hz) + Camera ID
+  const recAlpha = staticMode ? 0.9 : 0.45 + 0.55 * (0.5 + 0.5 * Math.sin(t * 2.4));
+  ctx.fillStyle = `rgba(248, 113, 113, ${recAlpha.toFixed(2)})`;
+  ctx.beginPath();
+  ctx.arc(sx + m + 7, sy + m + 7, 2.6, 0, Math.PI * 2);
+  ctx.fill();
+
+  const hudFontSize = compact ? 7.5 : 8.5;
+  ctx.font = `700 ${hudFontSize}px monospace`;
+  ctx.fillStyle = "rgba(167, 243, 208, 0.92)";
+  ctx.textAlign = "left";
+  ctx.textBaseline = "middle";
+  ctx.fillText(
+    compact
+      ? "REC · IR-NV04"
+      : lang === "es"
+      ? "REC · CAM-04 BASALTO IR"
+      : "REC · CAM-04 BASALT IR",
+    sx + m + 13,
+    sy + m + 7.5
+  );
+
+  // Top-right: Battery level & IR signal indicator
+  ctx.textAlign = "right";
+  ctx.fillText(
+    splicerAttuned ? "104.0kHz LOCK" : "IR-850nm",
+    sx + sw - m - 4,
+    sy + m + 7.5
+  );
+
+  // Bottom-left: Archival wildlife field-cam live timecode
+  const totalSec = Math.floor(t);
+  const mm = String(14 + Math.floor(totalSec / 60)).padStart(2, "0");
+  const ss = String(totalSec % 60).padStart(2, "0");
+  ctx.textAlign = "left";
+  ctx.fillStyle = "rgba(167, 243, 208, 0.85)";
+  ctx.fillText(`02:${mm}:${ss} · 18°C`, sx + m + 4, sy + sh - m - 6);
+
+  if (!compact) {
+    ctx.textAlign = "right";
+    ctx.fillStyle = "rgba(110, 231, 183, 0.8)";
+    ctx.fillText(
+      lang === "es" ? "CAMPO SONORA" : "SONORAN FIELD",
+      sx + sw - m - 4,
+      sy + sh - m - 6
+    );
+  }
+
+  drawCurvedPhosphorGlassOverlay(ctx, sx, sy, sw, sh, "nightvision");
+  ctx.restore();
+}
+
+/**
+ * 1. Panoramic Rooftop Radio Booth Window (DPR-scaled):
+ * Sonoran desert sky, distant Drive-In cinema tower glow, glowing cobalt vacuum tubes
+ * breathing strictly smoothly (< 0.55 Hz, WCAG 2.3.1 compliant).
+ */
+export const RooftopRadioWindowCanvas: React.FC<{
   calmLights: boolean;
   splicerAttuned: boolean;
   lang: QuestLang;
-}
-
-interface DesertStar {
-  x: number;
-  y: number;
-  r: number;
-  phase: number;
-  speed: number;
-}
-
-interface ShootingStar {
-  x: number;
-  y: number;
-  vx: number;
-  vy: number;
-  life: number;
-  maxLife: number;
-}
-
-export const RooftopRadioWindowCanvas: React.FC<RooftopWindowProps> = ({
-  calmLights,
-  splicerAttuned,
-  lang,
-}) => {
+}> = ({ calmLights, splicerAttuned, lang }) => {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
 
   useEffect(() => {
@@ -43,305 +428,260 @@ export const RooftopRadioWindowCanvas: React.FC<RooftopWindowProps> = ({
     const ctx = canvas.getContext("2d");
     if (!ctx) return;
 
-    const W = 720;
-    const H = 228;
-    const stars: DesertStar[] = Array.from({ length: 62 }, (_, i) => ({
-      x: ((i * 97 + 23) % (W - 24)) + 12,
-      y: ((i * 53 + 17) % 128) + 10,
-      r: (i % 3 === 0 ? 1.7 : 1.05),
-      phase: i * 0.71,
-      speed: 0.55 + (i % 5) * 0.16,
-    }));
-
-    let meteor: ShootingStar | null = null;
-    let nextMeteorAt = 2.6;
     let rafId = 0;
-    const startTs = performance.now();
+    let start = 0;
+    const calmMode = calmLights || prefersReducedMotion();
 
-    const drawFrame = (now: number) => {
-      const elapsed = calmLights ? 0 : (now - startTs) / 1000;
+    const draw = (now: number) => {
+      if (!start) start = now;
+      const t = (now - start) / 1000;
 
-      // 0.65 Hz smooth cobalt-cyan breathing wave (strictly < 3 Hz WCAG safe)
-      const tubeBreath = calmLights
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      const cssW = canvas.clientWidth || 720;
+      const cssH = canvas.clientHeight || 220;
+      const tw = Math.round(cssW * dpr);
+      const th = Math.round(cssH * dpr);
+      if (canvas.width !== tw || canvas.height !== th) {
+        canvas.width = tw;
+        canvas.height = th;
+      }
+
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      const W = cssW;
+      const H = cssH;
+
+      // Smooth 0.50 Hz cobalt vacuum-tube breath (strictly < 0.6 Hz)
+      const pulse = calmMode
         ? 0.72
-        : 0.45 + 0.55 * (0.5 + 0.5 * Math.sin(elapsed * Math.PI * 2 * 0.65));
+        : 0.56 + 0.44 * (0.5 + 0.5 * Math.sin(t * 2 * Math.PI * 0.5));
 
-      ctx.clearRect(0, 0, W, H);
-
-      // Panoramic Sonoran night sky gradient
+      // Night desert sky gradient
       const sky = ctx.createLinearGradient(0, 0, 0, H);
-      sky.addColorStop(0, "#040818");
-      sky.addColorStop(0.55, "#0B1734");
-      sky.addColorStop(1, "#13213E");
+      sky.addColorStop(0, "#050A1B");
+      sky.addColorStop(0.55, "#0B1633");
+      sky.addColorStop(1, "#132245");
       ctx.fillStyle = sky;
       ctx.fillRect(0, 0, W, H);
 
-      // Electric cobalt-cyan vacuum-tube halo from console below
-      const tubeGlow = ctx.createRadialGradient(
-        W * 0.5,
-        H * 0.96,
-        18,
-        W * 0.5,
-        H * 0.9,
-        W * 0.58
-      );
-      tubeGlow.addColorStop(
-        0,
-        splicerAttuned
-          ? `rgba(34, 211, 238, ${0.38 * tubeBreath})`
-          : `rgba(56, 189, 248, ${0.28 * tubeBreath})`
-      );
-      tubeGlow.addColorStop(
-        0.55,
-        `rgba(37, 99, 235, ${0.14 * tubeBreath})`
-      );
-      tubeGlow.addColorStop(1, "rgba(4, 8, 24, 0)");
-      ctx.fillStyle = tubeGlow;
-      ctx.fillRect(0, 0, W, H);
-
-      // Twinkling desert stars
-      for (const s of stars) {
-        const tw = calmLights
-          ? 0.85
-          : 0.48 + 0.52 * Math.sin(elapsed * s.speed + s.phase);
-        ctx.fillStyle = `rgba(224, 242, 254, ${0.32 + 0.62 * tw})`;
+      // Twinkling Sonoran stars
+      for (const s of ROOFTOP_STARS) {
+        const a = calmMode
+          ? 0.72
+          : 0.45 + 0.5 * (0.5 + 0.5 * Math.sin(t * 1.4 + s.phase));
+        ctx.fillStyle = `rgba(224, 242, 254, ${a.toFixed(3)})`;
         ctx.beginPath();
-        ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
+        ctx.arc(s.x * W, s.y * H, s.r, 0, Math.PI * 2);
         ctx.fill();
       }
 
-      // Periodic shooting star
-      if (!calmLights) {
-        if (!meteor && elapsed >= nextMeteorAt) {
-          meteor = {
-            x: 110 + Math.random() * 440,
-            y: 18 + Math.random() * 48,
-            vx: 220 + Math.random() * 110,
-            vy: 60 + Math.random() * 45,
-            life: 0,
-            maxLife: 0.72,
-          };
-          nextMeteorAt = elapsed + 5.0 + Math.random() * 4.5;
-        }
-        if (meteor) {
-          meteor.life += 1 / 60;
-          const p = meteor.life / meteor.maxLife;
-          const mx = meteor.x + meteor.vx * meteor.life;
-          const my = meteor.y + meteor.vy * meteor.life;
-          const alpha = Math.max(0, Math.sin(p * Math.PI));
-          const grad = ctx.createLinearGradient(
-            mx,
-            my,
-            mx - meteor.vx * 0.22,
-            my - meteor.vy * 0.22
-          );
-          grad.addColorStop(0, `rgba(165, 243, 252, ${alpha})`);
-          grad.addColorStop(1, "rgba(56, 189, 248, 0)");
-          ctx.strokeStyle = grad;
-          ctx.lineWidth = 2;
-          ctx.beginPath();
-          ctx.moveTo(mx, my);
-          ctx.lineTo(mx - meteor.vx * 0.22, my - meteor.vy * 0.22);
-          ctx.stroke();
-          if (meteor.life >= meteor.maxLife) {
-            meteor = null;
-          }
-        }
-      }
-
-      // Distant volcanic basalt mesas & drive-in screen silhouette below the rooftop
-      ctx.fillStyle = "#081022";
+      // Crescent desert moon
+      ctx.fillStyle = "#E0F2FE";
       ctx.beginPath();
-      ctx.moveTo(0, H);
-      ctx.lineTo(0, 152);
-      ctx.lineTo(86, 134);
-      ctx.lineTo(150, 146);
-      ctx.lineTo(245, 136);
-      ctx.lineTo(315, 150);
-      ctx.lineTo(430, 140);
-      ctx.lineTo(540, 128);
-      ctx.lineTo(635, 144);
-      ctx.lineTo(W, 138);
+      ctx.arc(W * 0.84, H * 0.22, 14, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = "#081129";
+      ctx.beginPath();
+      ctx.arc(W * 0.84 + 5, H * 0.22 - 3, 12.5, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Distant volcanic basalt mesas
+      ctx.fillStyle = "#0C152B";
+      ctx.beginPath();
+      ctx.moveTo(0, H * 0.72);
+      ctx.lineTo(W * 0.14, H * 0.56);
+      ctx.lineTo(W * 0.28, H * 0.56);
+      ctx.lineTo(W * 0.36, H * 0.68);
+      ctx.lineTo(W * 0.58, H * 0.68);
+      ctx.lineTo(W * 0.68, H * 0.52);
+      ctx.lineTo(W * 0.82, H * 0.52);
+      ctx.lineTo(W * 0.9, H * 0.66);
+      ctx.lineTo(W, H * 0.64);
       ctx.lineTo(W, H);
+      ctx.lineTo(0, H);
       ctx.closePath();
       ctx.fill();
 
-      // Drive-In outdoor screen silhouette on left-center horizon
-      ctx.fillStyle = "#0D1A34";
-      ctx.fillRect(108, 114, 92, 46);
-      ctx.strokeStyle = "rgba(125, 211, 252, 0.35)";
-      ctx.lineWidth = 1.5;
-      ctx.strokeRect(108, 114, 92, 46);
-      // Faint moonlight cinema screen glow
-      ctx.fillStyle = `rgba(186, 230, 253, ${0.14 + 0.08 * tubeBreath})`;
-      ctx.fillRect(114, 120, 80, 34);
+      // Distant Starlight Drive-In cinema screen glow on the desert floor
+      const screenGlow = ctx.createRadialGradient(
+        W * 0.48,
+        H * 0.65,
+        4,
+        W * 0.48,
+        H * 0.65,
+        74
+      );
+      screenGlow.addColorStop(0, "rgba(253, 224, 71, 0.32)");
+      screenGlow.addColorStop(1, "rgba(253, 224, 71, 0)");
+      ctx.fillStyle = screenGlow;
+      ctx.fillRect(W * 0.34, H * 0.42, W * 0.28, H * 0.42);
+      ctx.fillStyle = "#F8FAFC";
+      ctx.fillRect(W * 0.48 - 18, H * 0.63 - 10, 36, 16);
+      ctx.strokeStyle = "#475569";
+      ctx.lineWidth = 2;
+      ctx.strokeRect(W * 0.48 - 18, H * 0.63 - 10, 36, 16);
 
-      // Silhouetted saguaro cactus on right ridge
-      ctx.strokeStyle = "#050915";
-      ctx.lineWidth = 5;
-      ctx.lineCap = "round";
-      ctx.beginPath();
-      ctx.moveTo(604, 166);
-      ctx.lineTo(604, 118);
-      ctx.moveTo(604, 142);
-      ctx.lineTo(593, 142);
-      ctx.lineTo(593, 127);
-      ctx.moveTo(604, 136);
-      ctx.lineTo(615, 136);
-      ctx.lineTo(615, 123);
-      ctx.stroke();
-
-      // Rooftop radio mast lattice silhouette on right
-      ctx.strokeStyle = "rgba(56, 189, 248, 0.32)";
-      ctx.lineWidth = 1.4;
-      ctx.beginPath();
-      ctx.moveTo(652, 162);
-      ctx.lineTo(668, 42);
-      ctx.lineTo(684, 162);
-      ctx.moveTo(656, 130);
-      ctx.lineTo(680, 130);
-      ctx.moveTo(660, 96);
-      ctx.lineTo(676, 96);
-      ctx.moveTo(664, 68);
-      ctx.lineTo(672, 68);
-      ctx.stroke();
-
-      // Gentle 0.65 Hz cobalt beacon atop radio mast (no strobe)
-      ctx.fillStyle = `rgba(34, 211, 238, ${0.42 + 0.52 * tubeBreath})`;
-      ctx.beginPath();
-      ctx.arc(668, 40, 4.5, 0, Math.PI * 2);
-      ctx.fill();
-
-      // Console ledge + 5 glowing vacuum tubes + brass frequency dials
-      ctx.fillStyle = "#0C1326";
-      ctx.fillRect(0, 164, W, H - 164);
-      ctx.fillStyle = "#B45309";
-      ctx.fillRect(0, 162, W, 3);
-
-      // 5 Glass Vacuum Tubes glowing in electric cobalt-cyan (0.65 Hz)
-      const tubeXs = [86, 146, 206, 514, 574];
-      for (const tx of tubeXs) {
-        // Glass dome
-        ctx.fillStyle = "rgba(15, 23, 42, 0.9)";
-        ctx.strokeStyle = "rgba(125, 211, 252, 0.55)";
-        ctx.lineWidth = 1.4;
-        ctx.beginPath();
-        ctx.roundRect(tx - 11, 174, 22, 34, [10, 10, 3, 3]);
-        ctx.fill();
-        ctx.stroke();
-
-        // Inner cobalt filament glow
-        const fGrad = ctx.createRadialGradient(tx, 191, 1, tx, 191, 14);
-        fGrad.addColorStop(0, `rgba(165, 243, 252, ${0.65 + 0.35 * tubeBreath})`);
-        fGrad.addColorStop(0.55, `rgba(14, 165, 233, ${0.45 * tubeBreath})`);
-        fGrad.addColorStop(1, "rgba(14, 165, 233, 0)");
-        ctx.fillStyle = fGrad;
-        ctx.beginPath();
-        ctx.arc(tx, 191, 14, 0, Math.PI * 2);
-        ctx.fill();
-
-        // Brass socket collar
-        ctx.fillStyle = "#D97706";
-        ctx.fillRect(tx - 13, 206, 26, 6);
-      }
-
-      // Center Brass AM Frequency Dial Window
-      ctx.fillStyle = "#081427";
-      ctx.strokeStyle = "#F59E0B";
+      // Rooftop Broadcast Mast silhouette on right + slow beacon (< 0.5 Hz)
+      const mastX = W * 0.77;
+      ctx.strokeStyle = "#334155";
       ctx.lineWidth = 2;
       ctx.beginPath();
-      ctx.roundRect(262, 174, 196, 40, 8);
-      ctx.fill();
+      ctx.moveTo(mastX - 10, H * 0.78);
+      ctx.lineTo(mastX, H * 0.2);
+      ctx.lineTo(mastX + 10, H * 0.78);
       ctx.stroke();
 
-      // Tick marks along frequency scale
-      ctx.strokeStyle = "rgba(125, 211, 252, 0.55)";
-      ctx.lineWidth = 1;
-      for (let i = 0; i <= 16; i++) {
-        const x = 276 + i * 10.5;
-        const tall = i % 4 === 0;
+      const beaconAlpha = calmMode
+        ? 0.82
+        : 0.48 + 0.52 * (0.5 + 0.5 * Math.sin(t * 2 * Math.PI * 0.45));
+      ctx.fillStyle = `rgba(34, 211, 238, ${beaconAlpha.toFixed(3)})`;
+      ctx.beginPath();
+      ctx.arc(mastX, H * 0.2, 4, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Smooth concentric radio rings radiating gently when attuned
+      const waveCount = splicerAttuned ? 3 : 2;
+      for (let i = 0; i < waveCount; i++) {
+        const phase = calmMode ? (i + 1) / 3 : ((t * 0.28 + i / waveCount) % 1);
+        const rad = 10 + phase * 58;
+        ctx.strokeStyle = `rgba(34, 211, 238, ${((1 - phase) * 0.38).toFixed(3)})`;
+        ctx.lineWidth = 1.4;
         ctx.beginPath();
-        ctx.moveTo(x, 182);
-        ctx.lineTo(x, tall ? 196 : 190);
+        ctx.arc(mastX, H * 0.2, rad, 0, Math.PI * 2);
         ctx.stroke();
       }
 
-      // Frequency needle (locks cleanly at center when attuned)
-      const needleX = splicerAttuned
-        ? 360
-        : 360 + Math.sin(elapsed * 0.8) * 34;
-      ctx.strokeStyle = splicerAttuned ? "#22D3EE" : "#FBBF24";
-      ctx.lineWidth = 2.4;
+      // Window Mullions & Brass Console Sill
+      ctx.strokeStyle = "#1E293B";
+      ctx.lineWidth = 5;
       ctx.beginPath();
-      ctx.moveTo(needleX, 177);
-      ctx.lineTo(needleX, 209);
+      ctx.moveTo(W * 0.33, 0);
+      ctx.lineTo(W * 0.33, H * 0.78);
+      ctx.moveTo(W * 0.66, 0);
+      ctx.lineTo(W * 0.66, H * 0.78);
       ctx.stroke();
 
-      ctx.fillStyle = splicerAttuned ? "#67E8F9" : "#FDE68A";
-      ctx.font = "bold 10px monospace";
-      ctx.textAlign = "center";
+      ctx.fillStyle = "#0F172A";
+      ctx.fillRect(0, H * 0.77, W, H * 0.23);
+      ctx.fillStyle = "#B45309";
+      ctx.fillRect(0, H * 0.77, W, 3);
+
+      // 5 Breathing Electric Cobalt-Cyan Vacuum Tubes along the console sill
+      const tubePositions = [0.14, 0.28, 0.5, 0.72, 0.86];
+      for (let idx = 0; idx < tubePositions.length; idx++) {
+        const tx = W * tubePositions[idx];
+        const ty = H * 0.77;
+        const tubeGlow = ctx.createRadialGradient(
+          tx,
+          ty - 20,
+          2,
+          tx,
+          ty - 20,
+          40
+        );
+        const intensity = splicerAttuned ? pulse * 0.72 : pulse * 0.48;
+        tubeGlow.addColorStop(0, `rgba(34, 211, 238, ${intensity.toFixed(3)})`);
+        tubeGlow.addColorStop(0.6, `rgba(14, 165, 233, ${(intensity * 0.35).toFixed(3)})`);
+        tubeGlow.addColorStop(1, "rgba(14, 165, 233, 0)");
+        ctx.fillStyle = tubeGlow;
+        ctx.beginPath();
+        ctx.arc(tx, ty - 20, 40, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.fillStyle = "#78350F";
+        ctx.fillRect(tx - 10, ty - 6, 20, 8);
+        ctx.fillStyle = "#D97706";
+        ctx.fillRect(tx - 10, ty - 6, 20, 2);
+
+        ctx.fillStyle = "rgba(186, 230, 253, 0.16)";
+        ctx.strokeStyle = "rgba(125, 211, 252, 0.62)";
+        ctx.lineWidth = 1.4;
+        ctx.beginPath();
+        ctx.roundRect(tx - 8, ty - 34, 16, 28, [8, 8, 2, 2]);
+        ctx.fill();
+        ctx.stroke();
+
+        ctx.strokeStyle = `rgba(103, 232, 249, ${(0.55 + pulse * 0.45).toFixed(3)})`;
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(tx - 3, ty - 10);
+        ctx.lineTo(tx, ty - 26);
+        ctx.lineTo(tx + 3, ty - 10);
+        ctx.stroke();
+      }
+
+      ctx.fillStyle = "rgba(186, 230, 253, 0.85)";
+      ctx.font = "700 11px monospace";
+      ctx.textAlign = "left";
+      ctx.fillText(
+        lang === "es"
+          ? "AZOTEA STARLIGHT · TUBOS COBALTO 0.50 Hz"
+          : "STARLIGHT ROOFTOP · COBALT TUBES 0.50 Hz",
+        14,
+        H - 12
+      );
+      ctx.textAlign = "right";
+      ctx.fillStyle = splicerAttuned ? "#34D399" : "#38BDF8";
       ctx.fillText(
         splicerAttuned
           ? lang === "es"
-            ? "104.0 kHz · BLOQUEADA"
-            : "104.0 kHz · LOCKED"
+            ? "104.0 kHz · PORTADORA BLOQUEADA"
+            : "104.0 kHz · CARRIER LOCKED"
           : lang === "es"
-          ? "BUSCANDO PORTADORA..."
-          : "SCANNING CARRIER...",
-        360,
-        208
+          ? "104.0 kHz · CALIBRANDO"
+          : "104.0 kHz · TUNING",
+        W - 14,
+        H - 12
       );
 
-      // Rooftop window iron mullions
-      ctx.strokeStyle = "#1E293B";
-      ctx.lineWidth = 4;
-      ctx.beginPath();
-      ctx.moveTo(240, 0);
-      ctx.lineTo(240, 162);
-      ctx.moveTo(480, 0);
-      ctx.lineTo(480, 162);
-      ctx.stroke();
-
-      if (!calmLights) {
-        rafId = requestAnimationFrame(drawFrame);
-      }
+      rafId = window.requestAnimationFrame(draw);
     };
 
-    rafId = requestAnimationFrame(drawFrame);
-    return () => cancelAnimationFrame(rafId);
+    rafId = window.requestAnimationFrame(draw);
+    return () => {
+      if (rafId) window.cancelAnimationFrame(rafId);
+    };
   }, [calmLights, lang, splicerAttuned]);
 
   return (
-    <canvas
-      ref={canvasRef}
-      width={720}
-      height={228}
-      className="w-full h-auto rounded-2xl border border-cyan-500/35 bg-[#040818] block shadow-[0_0_30px_rgba(6,182,212,0.16)]"
-      aria-label={
-        lang === "es"
-          ? "Ventana panorámica de la cabina de radio en la azotea con tubos de vacío cobalto y cielo estrellado"
-          : "Panoramic rooftop radio booth window with cobalt vacuum tubes and desert night sky"
-      }
-    />
+    <div className="w-full overflow-hidden rounded-xl border border-cyan-500/35 bg-[#050A1B] shadow-[0_12px_32px_rgba(0,0,0,0.5)]">
+      <canvas
+        ref={canvasRef}
+        className="w-full h-[185px] sm:h-[220px] block"
+        role="img"
+        aria-label={
+          lang === "es"
+            ? "Ventana panorámica de la cabina de radio en la azotea con tubos de vacío cobalto y cielo del desierto"
+            : "Panoramic rooftop radio booth window with glowing cobalt vacuum tubes overlooking the desert night"
+        }
+      />
+    </div>
   );
 };
 
-/* ========================================================================= */
-/* 2. RACK-MOUNTED B&W CRT OSCILLOSCOPE TV (1930 CARTOON VIGNETTE)           */
-/* ========================================================================= */
-
-interface OscilloscopeCrtProps {
+/**
+ * 2. Brain Chamber II Rack-Mounted Bakelite CRT Field Monitor (DPR-scaled):
+ * Realistic night-vision wildlife field-camera broadcast showing textured volcanic basalt rock,
+ * a detailed desert pocket mouse, and a gliding barn owl silhouette with authentic analog camera
+ * HUD lines + clickable/periodic upward-rolling 75% SMPTE NTSC Color Bars & chroma shift.
+ * ZERO stick-figure jumping dancers!
+ */
+export const OscilloscopeCrtCanvas: React.FC<{
   calmLights: boolean;
   splicerAttuned: boolean;
   lang: QuestLang;
-}
-
-export const OscilloscopeCrtCanvas: React.FC<OscilloscopeCrtProps> = ({
-  calmLights,
-  splicerAttuned,
-  lang,
-}) => {
+}> = ({ calmLights, splicerAttuned, lang }) => {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
+  const elapsedRef = useRef<number>(0);
+  const manualRollStartRef = useRef<number | null>(null);
+  const [trackingPulse, setTrackingPulse] = useState<boolean>(false);
+
+  const trackingCopy = TRACKING_COPY[lang];
+
+  const handleAdjustTracking = () => {
+    manualRollStartRef.current = elapsedRef.current;
+    setTrackingPulse(true);
+    window.setTimeout(() => setTrackingPulse(false), 2850);
+  };
 
   useEffect(() => {
     const canvas = canvasRef.current;
@@ -349,197 +689,143 @@ export const OscilloscopeCrtCanvas: React.FC<OscilloscopeCrtProps> = ({
     const ctx = canvas.getContext("2d");
     if (!ctx) return;
 
-    const W = 320;
-    const H = 200;
     let rafId = 0;
-    const startTs = performance.now();
+    let start = 0;
+    const calmMode = calmLights || prefersReducedMotion();
 
     const draw = (now: number) => {
-      const t = calmLights ? 1.1 : (now - startTs) / 1000;
-      ctx.clearRect(0, 0, W, H);
+      if (!start) start = now;
+      const t = (now - start) / 1000;
+      elapsedRef.current = t;
 
-      // Monochrome CRT phosphor glass backdrop
-      const bg = ctx.createRadialGradient(W / 2, H / 2, 16, W / 2, H / 2, 175);
-      bg.addColorStop(0, "#242A32");
-      bg.addColorStop(0.7, "#11151B");
-      bg.addColorStop(1, "#06080B");
-      ctx.fillStyle = bg;
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      const cssW = canvas.clientWidth || 340;
+      const cssH = canvas.clientHeight || 205;
+      const tw = Math.round(cssW * dpr);
+      const th = Math.round(cssH * dpr);
+      if (canvas.width !== tw || canvas.height !== th) {
+        canvas.width = tw;
+        canvas.height = th;
+      }
+
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      const W = cssW;
+      const H = cssH;
+
+      // Dark rack chassis background
+      ctx.fillStyle = "#080D1B";
       ctx.fillRect(0, 0, W, H);
 
-      // Subtle oscilloscope graticule grid
-      ctx.strokeStyle = "rgba(226, 232, 240, 0.08)";
-      ctx.lineWidth = 1;
-      for (let gx = 32; gx < W; gx += 32) {
-        ctx.beginPath();
-        ctx.moveTo(gx, 14);
-        ctx.lineTo(gx, H - 14);
-        ctx.stroke();
-      }
-      for (let gy = 25; gy < H; gy += 25) {
-        ctx.beginPath();
-        ctx.moveTo(14, gy);
-        ctx.lineTo(W - 14, gy);
-        ctx.stroke();
-      }
-
-      // 1930 rubber-hose cartoon ground line
-      ctx.strokeStyle = "rgba(226, 232, 240, 0.55)";
-      ctx.lineWidth = 2;
-      ctx.beginPath();
-      ctx.moveTo(22, 162);
-      ctx.lineTo(W - 22, 162);
-      ctx.stroke();
-
-      // Left side: Bouncy 1930 Cartoon Radio Tower (rubber-hose sway)
-      const sway = Math.sin(t * 2.4) * 5;
-      ctx.strokeStyle = "#E2E8F0";
-      ctx.lineWidth = 2.6;
-      ctx.lineCap = "round";
-      ctx.beginPath();
-      // Left leg
-      ctx.moveTo(64, 162);
-      ctx.quadraticCurveTo(72 + sway * 0.4, 112, 82 + sway, 56);
-      // Right leg
-      ctx.moveTo(100, 162);
-      ctx.quadraticCurveTo(92 + sway * 0.4, 112, 82 + sway, 56);
-      // Cross braces
-      ctx.moveTo(71, 134);
-      ctx.lineTo(93, 134);
-      ctx.moveTo(75, 106);
-      ctx.lineTo(89 + sway * 0.4, 106);
-      ctx.moveTo(78 + sway * 0.6, 80);
-      ctx.lineTo(86 + sway * 0.6, 80);
-      ctx.stroke();
-
-      // Tower finial bulb
-      ctx.fillStyle = "#F8FAFC";
-      ctx.beginPath();
-      ctx.arc(82 + sway, 52, 5.5, 0, Math.PI * 2);
-      ctx.fill();
-
-      // Expanding monochrome cartoon broadcast rings
-      for (let r = 0; r < 3; r++) {
-        const phase = ((t * 0.75 + r * 0.33) % 1);
-        const radius = 10 + phase * 38;
-        ctx.strokeStyle = `rgba(241, 245, 249, ${(1 - phase) * 0.65})`;
-        ctx.lineWidth = 1.6;
-        ctx.beginPath();
-        ctx.arc(82 + sway, 52, radius, -Math.PI * 0.35, Math.PI * 0.35);
-        ctx.stroke();
-      }
-
-      // Center-Right: Dancing Sine-Wave Silhouette Character
-      const freq = splicerAttuned ? 0.065 : 0.048;
-      const amp = splicerAttuned ? 22 : 16;
-      ctx.strokeStyle = "#F8FAFC";
-      ctx.lineWidth = 2.8;
-      ctx.beginPath();
-      for (let x = 122; x <= 292; x += 3) {
-        const y = 106 + Math.sin((x - 122) * freq - t * 4.2) * amp;
-        if (x === 122) ctx.moveTo(x, y);
-        else ctx.lineTo(x, y);
-      }
-      ctx.stroke();
-
-      // Cheerful 1930 cartoon musical-note / sine-wave silhouette dancer riding the wave
-      const dancerX = 212 + Math.sin(t * 1.4) * 18;
-      const dancerWaveY = 106 + Math.sin((dancerX - 122) * freq - t * 4.2) * amp;
-      const bounce = Math.abs(Math.sin(t * 4.2)) * 8;
-      const dx = dancerX;
-      const dy = dancerWaveY - 22 - bounce;
-
-      // Head silhouette (classic pie-cut eye vibe without trademarked ears)
-      ctx.fillStyle = "#F8FAFC";
-      ctx.beginPath();
-      ctx.arc(dx, dy - 14, 9, 0, Math.PI * 2);
-      ctx.fill();
-      // Antenna curl on head
-      ctx.strokeStyle = "#F8FAFC";
-      ctx.lineWidth = 2;
-      ctx.beginPath();
-      ctx.moveTo(dx, dy - 23);
-      ctx.quadraticCurveTo(dx + 8, dy - 33, dx + 13, dy - 27);
-      ctx.stroke();
-      // Pie-cut dark eyes
-      ctx.fillStyle = "#0F172A";
-      ctx.beginPath();
-      ctx.arc(dx - 3, dy - 15, 1.8, 0, Math.PI * 2);
-      ctx.arc(dx + 3, dy - 15, 1.8, 0, Math.PI * 2);
-      ctx.fill();
-
-      // Rubber-hose torso, waving arms & tapping feet
-      ctx.strokeStyle = "#F8FAFC";
-      ctx.lineWidth = 3;
-      ctx.beginPath();
-      ctx.moveTo(dx, dy - 5);
-      ctx.quadraticCurveTo(dx + Math.sin(t * 4.2) * 4, dy + 6, dx, dy + 14);
-      // Arms
-      ctx.moveTo(dx, dy + 1);
-      ctx.quadraticCurveTo(dx - 13, dy - 6 + Math.sin(t * 4.2) * 5, dx - 17, dy - 12);
-      ctx.moveTo(dx, dy + 1);
-      ctx.quadraticCurveTo(dx + 13, dy - 6 - Math.sin(t * 4.2) * 5, dx + 17, dy - 12);
-      // Legs
-      ctx.moveTo(dx, dy + 14);
-      ctx.lineTo(dx - 8, dy + 24);
-      ctx.moveTo(dx, dy + 14);
-      ctx.lineTo(dx + 8, dy + 22 + Math.cos(t * 4.2) * 3);
-      ctx.stroke();
-
-      // Vintage CRT scanlines
-      ctx.fillStyle = "rgba(0, 0, 0, 0.24)";
-      for (let sy = 0; sy < H; sy += 4) {
-        ctx.fillRect(0, sy, W, 1.4);
-      }
-
-      // Corner label
-      ctx.fillStyle = "rgba(226, 232, 240, 0.72)";
-      ctx.font = "bold 9px monospace";
-      ctx.fillText(
-        splicerAttuned ? "SYNC · 1930 OSC" : "CH-03 · 1930 OSC",
-        14,
-        22
+      // Detailed Retro Charcoal Bakelite CRT Field Monitor Cabinet
+      const { sx, sy, sw, sh } = drawBakeliteCrtCabinet(
+        ctx,
+        8,
+        18,
+        W - 16,
+        H - 24,
+        {
+          ledColor: splicerAttuned ? "#34D399" : "#22D3EE",
+          cabinetTint: "charcoal",
+          withAntennas: true,
+        }
       );
 
-      if (!calmLights) {
-        rafId = requestAnimationFrame(draw);
+      // Realistic Night-Vision Wildlife Field-Camera Broadcast (Basalt, Pocket Mouse, Barn Owl, Analog HUD)
+      drawNightVisionWildlifeBroadcast(
+        ctx,
+        sx,
+        sy,
+        sw,
+        sh,
+        t,
+        calmMode,
+        splicerAttuned,
+        lang,
+        false
+      );
+
+      // Periodic (~24s) or click-triggered Upward 75% SMPTE NTSC Color Bars V-HOLD Roll
+      const rollProgress = computeVHoldRollProgress(
+        t,
+        24,
+        manualRollStartRef.current,
+        calmMode
+      );
+      if (rollProgress !== null) {
+        drawVHoldSmpteRoll(
+          ctx,
+          sx,
+          sy,
+          sw,
+          sh,
+          rollProgress,
+          trackingCopy.rollingStatus
+        );
       }
+
+      rafId = window.requestAnimationFrame(draw);
     };
 
-    rafId = requestAnimationFrame(draw);
-    return () => cancelAnimationFrame(rafId);
-  }, [calmLights, splicerAttuned]);
+    rafId = window.requestAnimationFrame(draw);
+    return () => {
+      if (rafId) window.cancelAnimationFrame(rafId);
+    };
+  }, [calmLights, lang, splicerAttuned, trackingCopy.rollingStatus]);
 
   return (
-    <canvas
-      ref={canvasRef}
-      width={320}
-      height={200}
-      className="w-full h-auto rounded-xl border-2 border-slate-600 bg-[#0A0D12] block shadow-inner"
-      aria-label={
-        lang === "es"
-          ? "Osciloscopio CRT blanco y negro con torre de radio de 1930 y onda senoidal"
-          : "Monochrome CRT oscilloscope television with 1930 cartoon radio tower and dancing sine wave"
-      }
-    />
+    <div className="relative w-full overflow-hidden rounded-xl border border-cyan-500/40 bg-[#080D1B] shadow-[0_10px_28px_rgba(0,0,0,0.45)]">
+      <canvas
+        ref={canvasRef}
+        onClick={handleAdjustTracking}
+        className="w-full h-[185px] sm:h-[205px] block cursor-pointer"
+        role="img"
+        aria-label={
+          lang === "es"
+            ? "Monitor CRT de cámara nocturna de vida silvestre mostrando roca basáltica volcánica, un ratón de bolsillo del desierto y un búho planeando con interfaz analógica. Toca para ajustar señal."
+            : "Bakelite CRT night-vision wildlife field-camera monitor showing volcanic basalt rock, a desert pocket mouse, and a gliding barn owl silhouette with analog HUD. Click to adjust V-HOLD tracking."
+        }
+      />
+
+      <button
+        type="button"
+        onClick={handleAdjustTracking}
+        aria-label={trackingCopy.trackingAria}
+        className="absolute bottom-2 right-2 inline-flex items-center gap-1.5 px-2 py-0.5 rounded-lg bg-[#05110E]/92 hover:bg-[#0B231D] border border-emerald-400/50 text-emerald-200 text-[10px] font-bold shadow-md backdrop-blur-sm transition-colors cursor-pointer"
+      >
+        <RetroCrtTvIcon size={14} accent="emerald" />
+        <span>
+          {trackingPulse
+            ? trackingCopy.rollingStatus
+            : trackingCopy.adjustTracking}
+        </span>
+      </button>
+    </div>
   );
 };
 
-/* ========================================================================= */
-/* 3. DETOUR CANVAS: TRANSMITTER RELAY SHACK & GENERATOR FENCE               */
-/* ========================================================================= */
-
-interface TransmitterDetourCanvasProps {
+/**
+ * 3. Two-Door Transmitter-Blinds Detour Scene (DPR-scaled):
+ * Smooth WCAG-safe alternating red & blue cruiser lights (< 0.5 Hz) through frosted Venetian blinds
+ * + detailed Bakelite security CRT showing the night-vision wildlife field camera (basalt rock,
+ * desert pocket mouse, barn owl) with clickable/periodic upward SMPTE NTSC V-HOLD roll.
+ */
+export const TransmitterBlindsDetourCanvas: React.FC<{
   calmLights: boolean;
   scene: "SHACK" | "FENCE";
   lang: QuestLang;
-}
-
-const RADIO_CALL_LETTERS = ["K-EVO", "1040 AM", "CQ-AZ", "4X-LAB"];
-
-export const TransmitterBlindsDetourCanvas: React.FC<
-  TransmitterDetourCanvasProps
-> = ({ calmLights, scene, lang }) => {
+}> = ({ calmLights, scene, lang }) => {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
+  const elapsedRef = useRef<number>(0);
+  const manualRollStartRef = useRef<number | null>(null);
+  const [trackingPulse, setTrackingPulse] = useState<boolean>(false);
+
+  const trackingCopy = TRACKING_COPY[lang];
+
+  const handleAdjustTracking = () => {
+    manualRollStartRef.current = elapsedRef.current;
+    setTrackingPulse(true);
+    window.setTimeout(() => setTrackingPulse(false), 2850);
+  };
 
   useEffect(() => {
     const canvas = canvasRef.current;
@@ -547,367 +833,254 @@ export const TransmitterBlindsDetourCanvas: React.FC<
     const ctx = canvas.getContext("2d");
     if (!ctx) return;
 
-    const W = 720;
-    const H = 220;
     let rafId = 0;
-    const startTs = performance.now();
+    let start = 0;
+    const calmMode = calmLights || prefersReducedMotion();
 
     const draw = (now: number) => {
-      const elapsed = calmLights ? 0 : (now - startTs) / 1000;
-      ctx.clearRect(0, 0, W, H);
+      if (!start) start = now;
+      const t = (now - start) / 1000;
+      elapsedRef.current = t;
 
-      // Smooth 0.55 Hz alternating red-and-blue highway cruiser sine wave (< 3 Hz WCAG safe)
-      const wave = calmLights
-        ? 0
-        : Math.sin(elapsed * Math.PI * 2 * 0.55);
-      const redAmt = calmLights ? 0.22 : 0.14 + Math.max(0, wave) * 0.42;
-      const blueAmt = calmLights ? 0.26 : 0.14 + Math.max(0, -wave) * 0.46;
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      const cssW = canvas.clientWidth || 720;
+      const cssH = canvas.clientHeight || 215;
+      const tw = Math.round(cssW * dpr);
+      const th = Math.round(cssH * dpr);
+      if (canvas.width !== tw || canvas.height !== th) {
+        canvas.width = tw;
+        canvas.height = th;
+      }
+
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      const W = cssW;
+      const H = cssH;
+
+      // Smooth alternating red & blue patrol light cycle (~0.45 Hz, strictly < 0.6 Hz)
+      const sweep = calmMode
+        ? 0.5
+        : 0.5 + 0.5 * Math.sin(t * 2 * Math.PI * 0.45);
+      const redAlpha = (0.1 + 0.28 * sweep).toFixed(3);
+      const blueAlpha = (0.1 + 0.28 * (1 - sweep)).toFixed(3);
+
+      ctx.fillStyle = "#080D1B";
+      ctx.fillRect(0, 0, W, H);
 
       if (scene === "SHACK") {
-        // Dim transmitter relay shack wall
-        ctx.fillStyle = "#090E1B";
-        ctx.fillRect(0, 0, W, H);
+        // Left: Frosted Venetian blinds window
+        const wx = 18;
+        const wy = 16;
+        const ww = Math.min(W * 0.54, 410);
+        const wh = H - 32;
 
-        // Frosted Venetian blinds window on left 60%
-        const wx = 26;
-        const wy = 20;
-        const ww = 410;
-        const wh = 176;
-
-        // Backlit cruiser wash behind blinds
-        const redGlow = ctx.createRadialGradient(
-          wx + ww * 0.28,
-          wy + wh * 0.45,
-          10,
-          wx + ww * 0.28,
-          wy + wh * 0.45,
-          210
-        );
-        redGlow.addColorStop(0, `rgba(239, 68, 68, ${redAmt})`);
-        redGlow.addColorStop(1, "rgba(239, 68, 68, 0)");
-        ctx.fillStyle = redGlow;
+        const winGrad = ctx.createLinearGradient(wx, wy, wx + ww, wy + wh);
+        winGrad.addColorStop(0, `rgba(239, 68, 68, ${redAlpha})`);
+        winGrad.addColorStop(0.5, "rgba(15, 23, 42, 0.92)");
+        winGrad.addColorStop(1, `rgba(56, 189, 248, ${blueAlpha})`);
+        ctx.fillStyle = winGrad;
         ctx.fillRect(wx, wy, ww, wh);
 
-        const blueGlow = ctx.createRadialGradient(
-          wx + ww * 0.72,
-          wy + wh * 0.45,
-          10,
-          wx + ww * 0.72,
-          wy + wh * 0.45,
-          210
-        );
-        blueGlow.addColorStop(0, `rgba(59, 130, 246, ${blueAmt})`);
-        blueGlow.addColorStop(1, "rgba(59, 130, 246, 0)");
-        ctx.fillStyle = blueGlow;
-        ctx.fillRect(wx, wy, ww, wh);
-
-        // Venetian blind slats
-        for (let sy = wy + 6; sy < wy + wh - 4; sy += 13) {
-          ctx.fillStyle = "rgba(15, 23, 42, 0.78)";
-          ctx.fillRect(wx, sy, ww, 8);
-          ctx.fillStyle = `rgba(226, 232, 240, ${0.12 + 0.08 * Math.abs(wave)})`;
-          ctx.fillRect(wx, sy, ww, 1.5);
+        const slats = 13;
+        const slatH = wh / slats;
+        for (let i = 0; i < slats; i++) {
+          const sy = wy + i * slatH;
+          ctx.fillStyle = "rgba(8, 12, 24, 0.78)";
+          ctx.fillRect(wx, sy, ww, slatH * 0.64);
+          ctx.fillStyle =
+            i % 2 === 0
+              ? `rgba(248, 113, 113, ${(Number(redAlpha) * 0.78).toFixed(3)})`
+              : `rgba(56, 189, 248, ${(Number(blueAlpha) * 0.78).toFixed(3)})`;
+          ctx.fillRect(wx, sy + slatH * 0.64, ww, slatH * 0.16);
         }
-        // Vertical blind pull cords
-        ctx.strokeStyle = "rgba(148, 163, 184, 0.35)";
-        ctx.lineWidth = 1.5;
-        ctx.beginPath();
-        ctx.moveTo(wx + 66, wy);
-        ctx.lineTo(wx + 66, wy + wh);
-        ctx.moveTo(wx + ww - 66, wy);
-        ctx.lineTo(wx + ww - 66, wy + wh);
-        ctx.stroke();
 
         ctx.strokeStyle = "#334155";
-        ctx.lineWidth = 4;
+        ctx.lineWidth = 3;
         ctx.strokeRect(wx, wy, ww, wh);
 
-        // Right side: Static-heavy B&W CRT flashing vintage radio call-letters
-        const cx = 468;
-        const cy = 28;
-        const cw = 224;
-        const ch = 158;
-        ctx.fillStyle = "#1E293B";
-        ctx.beginPath();
-        ctx.roundRect(cx - 10, cy - 10, cw + 20, ch + 26, 12);
-        ctx.fill();
+        // Right: Detailed Bakelite Security CRT broadcasting Night-Vision Wildlife Field Cam
+        const tvW = Math.min(W - (wx + ww) - 28, 250);
+        const tvH = Math.min(H - 36, 162);
+        const tvX = wx + ww + (W - (wx + ww) - tvW) / 2;
+        const tvY = (H - tvH) / 2 + 8;
 
-        ctx.fillStyle = "#0C1016";
-        ctx.fillRect(cx, cy, cw, ch);
+        const { sx, sy, sw, sh } = drawBakeliteCrtCabinet(ctx, tvX, tvY, tvW, tvH, {
+          ledColor: "#22D3EE",
+          cabinetTint: "charcoal",
+          withAntennas: true,
+        });
 
-        // Soft phosphor grain
-        ctx.fillStyle = "rgba(226, 232, 240, 0.12)";
-        const seed = calmLights ? 7 : Math.floor(elapsed * 8);
-        for (let i = 0; i < 65; i++) {
-          const sx = cx + ((i * 37 + seed * 19) % cw);
-          const sy = cy + ((i * 53 + seed * 11) % ch);
-          ctx.fillRect(sx, sy, 3, 2);
-        }
-
-        // Vintage radio call letters (gentle smooth cycle, zero rapid strobe)
-        const callIdx = calmLights
-          ? 0
-          : Math.floor(elapsed / 2.2) % RADIO_CALL_LETTERS.length;
-        const callAlpha = calmLights
-          ? 0.9
-          : 0.62 + 0.34 * Math.sin(elapsed * 1.4);
-
-        ctx.fillStyle = `rgba(226, 232, 240, ${callAlpha})`;
-        ctx.font = "bold 28px monospace";
-        ctx.textAlign = "center";
-        ctx.fillText(RADIO_CALL_LETTERS[callIdx], cx + cw / 2, cy + 78);
-
-        ctx.fillStyle = "rgba(148, 163, 184, 0.78)";
-        ctx.font = "bold 11px monospace";
-        ctx.fillText(
-          lang === "es" ? "RELÉ TRANSMISOR · B/N" : "RELAY MONITOR · B/W",
-          cx + cw / 2,
-          cy + 114
+        drawNightVisionWildlifeBroadcast(
+          ctx,
+          sx,
+          sy,
+          sw,
+          sh,
+          t,
+          calmMode,
+          false,
+          lang,
+          true
         );
 
-        // Scanlines on CRT
-        ctx.fillStyle = "rgba(0,0,0,0.28)";
-        for (let sl = cy; sl < cy + ch; sl += 4) {
-          ctx.fillRect(cx, sl, cw, 1.5);
+        const rollProgress = computeVHoldRollProgress(
+          t,
+          20,
+          manualRollStartRef.current,
+          calmMode
+        );
+        if (rollProgress !== null) {
+          drawVHoldSmpteRoll(
+            ctx,
+            sx,
+            sy,
+            sw,
+            sh,
+            rollProgress,
+            trackingCopy.rollingStatus
+          );
         }
       } else {
-        // FENCE SCENE: Misty Generator Fence crossroad
-        const sky = ctx.createLinearGradient(0, 0, 0, H);
-        sky.addColorStop(0, "#050915");
-        sky.addColorStop(0.65, "#0F1A30");
-        sky.addColorStop(1, "#182438");
-        ctx.fillStyle = sky;
+        // Generator Fence Scene in cool misty desert twilight
+        const mist = ctx.createLinearGradient(0, 0, W, H);
+        mist.addColorStop(0, `rgba(239, 68, 68, ${(Number(redAlpha) * 0.55).toFixed(3)})`);
+        mist.addColorStop(0.5, "#0B152A");
+        mist.addColorStop(1, `rgba(56, 189, 248, ${(Number(blueAlpha) * 0.6).toFixed(3)})`);
+        ctx.fillStyle = mist;
         ctx.fillRect(0, 0, W, H);
 
-        // Subtle cruiser haze on far horizon
-        const haze = ctx.createRadialGradient(W * 0.5, 130, 20, W * 0.5, 130, 320);
-        haze.addColorStop(0, `rgba(59, 130, 246, ${blueAmt * 0.55})`);
-        haze.addColorStop(0.6, `rgba(239, 68, 68, ${redAmt * 0.35})`);
-        haze.addColorStop(1, "rgba(15, 23, 42, 0)");
-        ctx.fillStyle = haze;
-        ctx.fillRect(0, 0, W, H);
-
-        // Generator transformer housing silhouette
-        ctx.fillStyle = "#0B1324";
-        ctx.fillRect(265, 86, 190, 96);
-        ctx.strokeStyle = "#334155";
-        ctx.lineWidth = 2;
-        ctx.strokeRect(265, 86, 190, 96);
-
-        // Ceramic insulator stacks glowing softly in cobalt
-        const insXs = [302, 360, 418];
-        for (const ix of insXs) {
-          ctx.fillStyle = "#475569";
-          ctx.fillRect(ix - 5, 58, 10, 28);
-          ctx.fillStyle = `rgba(56, 189, 248, ${0.42 + 0.35 * Math.abs(wave)})`;
-          ctx.beginPath();
-          ctx.arc(ix, 55, 5, 0, Math.PI * 2);
-          ctx.fill();
-        }
-
-        // Chain-link perimeter fence silhouette
-        ctx.strokeStyle = "rgba(148, 163, 184, 0.24)";
+        // Chain-link perimeter diamond mesh
+        ctx.strokeStyle = "rgba(148, 163, 184, 0.22)";
         ctx.lineWidth = 1;
-        for (let fx = 0; fx < W; fx += 24) {
+        for (let x = -H; x < W + H; x += 26) {
           ctx.beginPath();
-          ctx.moveTo(fx, 118);
-          ctx.lineTo(fx + 24, H);
-          ctx.moveTo(fx + 24, 118);
-          ctx.lineTo(fx, H);
+          ctx.moveTo(x, 20);
+          ctx.lineTo(x + H, H);
+          ctx.moveTo(x + H, 20);
+          ctx.lineTo(x, H);
           ctx.stroke();
         }
-        ctx.strokeStyle = "#475569";
-        ctx.lineWidth = 3;
-        ctx.beginPath();
-        ctx.moveTo(0, 118);
-        ctx.lineTo(W, 118);
-        ctx.stroke();
 
-        // Drifting desert ground mist
-        const mistShift = calmLights ? 0 : Math.sin(elapsed * 0.4) * 28;
-        const mist = ctx.createLinearGradient(0, 148, 0, H);
-        mist.addColorStop(0, "rgba(148, 163, 184, 0)");
-        mist.addColorStop(1, "rgba(148, 163, 184, 0.22)");
-        ctx.fillStyle = mist;
-        ctx.fillRect(mistShift - 30, 148, W + 60, H - 148);
+        // Fence posts & transformer tower silhouette
+        ctx.fillStyle = "#1E293B";
+        for (let i = 0; i < 6; i++) {
+          ctx.fillRect(i * (W / 5) - 3, 16, 6, H - 16);
+        }
+
+        ctx.fillStyle = "#0F172A";
+        ctx.fillRect(W * 0.65, H * 0.36, 92, H * 0.64);
+        ctx.strokeStyle = "#334155";
+        ctx.lineWidth = 2;
+        ctx.strokeRect(W * 0.65, H * 0.36, 92, H * 0.64);
+
+        ctx.fillStyle = "rgba(226, 232, 240, 0.85)";
+        ctx.font = "700 11px monospace";
+        ctx.textAlign = "left";
+        ctx.fillText(
+          lang === "es"
+            ? "CERCA DEL GENERADOR · PERÍMETRO DEL MÁSTIL"
+            : "GENERATOR FENCE · PERIMETER MAST",
+          18,
+          H - 14
+        );
       }
 
-      if (!calmLights) {
-        rafId = requestAnimationFrame(draw);
-      }
+      rafId = window.requestAnimationFrame(draw);
     };
 
-    rafId = requestAnimationFrame(draw);
-    return () => cancelAnimationFrame(rafId);
-  }, [calmLights, lang, scene]);
+    rafId = window.requestAnimationFrame(draw);
+    return () => {
+      if (rafId) window.cancelAnimationFrame(rafId);
+    };
+  }, [calmLights, lang, scene, trackingCopy.rollingStatus]);
 
   return (
-    <canvas
-      ref={canvasRef}
-      width={720}
-      height={220}
-      className="w-full h-auto rounded-2xl border border-slate-700/80 bg-[#070B16] block"
-      aria-label={
-        scene === "SHACK"
-          ? lang === "es"
-            ? "Caseta del relé transmisor con persianas venecianas y CRT de siglas de radio"
-            : "Transmitter relay shack with frosted Venetian blinds and vintage call-letter CRT"
-          : lang === "es"
-          ? "Cerca del generador con bruma nocturna del desierto"
-          : "Misty generator fence perimeter under desert night sky"
-      }
-    />
+    <div className="relative w-full overflow-hidden rounded-xl border border-slate-700/80 bg-[#080D1B] shadow-[0_12px_32px_rgba(0,0,0,0.5)]">
+      <canvas
+        ref={canvasRef}
+        onClick={scene === "SHACK" ? handleAdjustTracking : undefined}
+        className={`w-full h-[185px] sm:h-[215px] block ${
+          scene === "SHACK" ? "cursor-pointer" : ""
+        }`}
+        role="img"
+        aria-label={
+          scene === "SHACK"
+            ? lang === "es"
+              ? "Caseta del relé con persianas venecianas iluminadas suavemente y monitor CRT nocturno de vida silvestre mostrando roca basáltica, ratón de bolsillo y búho"
+              : "Transmitter relay shack with frosted Venetian blinds under gentle cruiser lights and a Bakelite security CRT showing a night-vision basalt pocket mouse and barn owl camera"
+            : lang === "es"
+            ? "Cerca del generador con bruma nocturna del desierto"
+            : "Generator fence silhouette in cool nocturnal desert mist"
+        }
+      />
+
+      {scene === "SHACK" && (
+        <button
+          type="button"
+          onClick={handleAdjustTracking}
+          aria-label={trackingCopy.trackingAria}
+          className="absolute bottom-2 right-2 inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-[#05110E]/92 hover:bg-[#0B231D] border border-emerald-400/50 text-emerald-200 text-[10.5px] font-bold shadow-md backdrop-blur-sm transition-colors cursor-pointer"
+        >
+          <RetroCrtTvIcon size={15} accent="emerald" />
+          <span>
+            {trackingPulse
+              ? trackingCopy.rollingStatus
+              : trackingCopy.adjustTracking}
+          </span>
+        </button>
+      )}
+    </div>
   );
 };
 
-/* ========================================================================= */
-/* 4. CUSTOM SVGs: WHITEBOARD SLATE, RADIO-HEADPHONE DUCK & DOOR CRESTS      */
-/* ========================================================================= */
-
+/**
+ * Easter Egg #1: Hey Clanker Science Bench Whiteboard SVG
+ */
 export const ClankerWhiteboardSvg: React.FC<{ size?: number }> = ({
-  size = 48,
+  size = 46,
 }) => (
   <svg
     width={size}
     height={size}
     viewBox="0 0 64 64"
     fill="none"
+    xmlns="http://www.w3.org/2000/svg"
     aria-hidden="true"
   >
-    <rect
-      x="6"
-      y="10"
-      width="52"
-      height="38"
-      rx="5"
-      fill="#F1F5F9"
-      stroke="#38BDF8"
-      strokeWidth="3"
-    />
-    <rect x="10" y="48" width="44" height="5" rx="2" fill="#475569" />
-    <path
-      d="M14 21H42M14 29H48M14 37H35"
-      stroke="#0284C7"
-      strokeWidth="2.8"
-      strokeLinecap="round"
-    />
-    <circle cx="48" cy="36" r="4.5" fill="#0EA5E9" opacity="0.3" />
-    <path
-      d="M46 36L48 38L51 34"
-      stroke="#0369A1"
-      strokeWidth="2"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-    />
+    <rect x="6" y="10" width="52" height="38" rx="4" fill="#F8FAFC" stroke="#0EA5E9" strokeWidth="3" />
+    <path d="M12 20H40M12 28H48M12 36H34" stroke="#0369A1" strokeWidth="2.4" strokeLinecap="round" />
+    <circle cx="48" cy="36" r="4.5" fill="#38BDF8" stroke="#0C4A6E" strokeWidth="1.5" />
+    <rect x="16" y="48" width="32" height="4" rx="2" fill="#64748B" />
+    <rect x="20" y="45" width="9" height="3" rx="1" fill="#0284C7" />
+    <rect x="33" y="45" width="9" height="3" rx="1" fill="#F59E0B" />
   </svg>
 );
 
+/**
+ * Easter Egg #2: Lab Rubber Duck wearing Vintage AM Radio Headphones SVG
+ */
 export const RadioHeadphoneDuckSvg: React.FC<{ size?: number }> = ({
-  size = 50,
+  size = 46,
 }) => (
   <svg
     width={size}
     height={size}
     viewBox="0 0 64 64"
     fill="none"
+    xmlns="http://www.w3.org/2000/svg"
     aria-hidden="true"
   >
-    {/* Vintage radio headphone band */}
     <path
-      d="M18 25C18 12 46 12 46 25"
-      stroke="#38BDF8"
-      strokeWidth="3.5"
-      strokeLinecap="round"
-    />
-    {/* Duck body */}
-    <path
-      d="M14 43C14 36 20 34 26 34H39C46 34 51 38 51 44C51 50 44 54 32 54C20 54 14 50 14 43Z"
+      d="M15 44C15 36 22 33 32 33C42 33 49 36 49 44C49 50 43 54 32 54C21 54 15 50 15 44Z"
       fill="#FACC15"
       stroke="#CA8A04"
       strokeWidth="2"
     />
-    {/* Duck head */}
-    <circle
-      cx="32"
-      cy="26"
-      r="11"
-      fill="#FDE047"
-      stroke="#CA8A04"
-      strokeWidth="2"
-    />
-    {/* Beak */}
-    <path
-      d="M42 25L51 27.5L42 30.5Z"
-      fill="#F97316"
-      stroke="#C2410C"
-      strokeWidth="1.4"
-      strokeLinejoin="round"
-    />
-    {/* Eye */}
-    <circle cx="36" cy="24" r="2" fill="#0F172A" />
-    {/* Vintage Bakelite Headphone Earcups */}
-    <rect
-      x="15"
-      y="20"
-      width="7"
-      height="12"
-      rx="3.5"
-      fill="#1E293B"
-      stroke="#38BDF8"
-      strokeWidth="1.6"
-    />
-    <rect
-      x="40"
-      y="20"
-      width="6"
-      height="11"
-      rx="3"
-      fill="#1E293B"
-      stroke="#38BDF8"
-      strokeWidth="1.6"
-    />
-    {/* Wing */}
-    <path
-      d="M23 41C27 39 34 40 37 44C32 47 25 46 23 41Z"
-      fill="#EAB308"
-    />
-  </svg>
-);
-
-export const SynapseCrownCrestSvg: React.FC<{ size?: number }> = ({
-  size = 44,
-}) => <SanctumEngineMedallion id="brain" lit={true} size={size} />;
-
-export const FracturedHybridCrestSvg: React.FC<{ size?: number }> = ({
-  size = 44,
-}) => (
-  <svg
-    width={size}
-    height={size}
-    viewBox="0 0 64 64"
-    fill="none"
-    aria-hidden="true"
-  >
-    <circle
-      cx="32"
-      cy="32"
-      r="27"
-      fill="#1E293B"
-      stroke="#64748B"
-      strokeWidth="2.5"
-    />
-    <path
-      d="M22 14L35 28L26 36L40 50"
-      stroke="#94A3B8"
-      strokeWidth="3"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-    />
-    <path
-      d="M18 32H25M39 32H46"
-      stroke="#64748B"
-      strokeWidth="2.5"
-      strokeLinecap="round"
-    />
+    <circle cx="34" cy="24" r="11" fill="#FDE047" stroke="#CA8A04" strokeWidth="2" />
+    <path d="M44 24L53 27L44 30Z" fill="#F97316" stroke="#C2410C" strokeWidth="1.5" />
+    <circle cx="38" cy="22" r="2" fill="#0F172A" />
+    <path d="M22 23C22 13 27 9 34 9C41 9 46 13 46 23" stroke="#0EA5E9" strokeWidth="3.5" strokeLinecap="round" />
+    <rect x="18" y="19" width="6" height="11" rx="3" fill="#0284C7" stroke="#E0F2FE" strokeWidth="1.2" />
+    <rect x="44" y="19" width="6" height="11" rx="3" fill="#0284C7" stroke="#E0F2FE" strokeWidth="1.2" />
+    <path d="M22 42C26 39 34 39 38 43" stroke="#EAB308" strokeWidth="2.4" strokeLinecap="round" />
   </svg>
 );

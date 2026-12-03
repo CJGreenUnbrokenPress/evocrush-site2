@@ -36,6 +36,7 @@ import {
 } from "./BrainChamberMedia";
 import { BrassLabRingTower } from "./BrassLabRingTower";
 import { MidnightPastureLayer } from "./MidnightPastureLayer";
+import { RetroCrtTvIcon } from "./RetroBroadcastPrimitives";
 import { MIDNIGHT_PASTURE_COPY } from "../../config/midnightPastureConfig";
 import { midnightPastureAudio } from "../../utils/midnightPastureAudio";
 import {
@@ -430,8 +431,9 @@ export const BrainChamberOverlay: React.FC<BrainChamberOverlayProps> = ({
             {/* Right 4 cols: Rack-Mounted B&W CRT Oscilloscope TV + Bench Curios */}
             <div className="lg:col-span-4 rounded-2xl bg-[#0D162C] border border-cyan-500/30 p-4 flex flex-col gap-3">
               <div>
-                <p className="text-[11px] font-bold uppercase tracking-wider text-cyan-300">
-                  {copy.media.crtTitle}
+                <p className="text-[11px] font-bold uppercase tracking-wider text-cyan-300 flex items-center gap-1.5">
+                  <RetroCrtTvIcon size={18} accent="emerald" className="shrink-0" />
+                  <span>{copy.media.crtTitle}</span>
                 </p>
                 <div className="mt-2">
                   <OscilloscopeCrtCanvas
@@ -947,8 +949,9 @@ export const BrainChamberOverlay: React.FC<BrainChamberOverlayProps> = ({
             />
 
             {stage === "DETOUR_SHACK" ? (
-              <p className="text-xs text-slate-400 px-1">
-                {copy.detour.shackMonitorCaption}
+              <p className="text-xs text-slate-300 px-1 flex items-center gap-1.5">
+                <RetroCrtTvIcon size={18} accent="emerald" className="shrink-0" />
+                <span>{copy.detour.shackMonitorCaption}</span>
               </p>
             ) : (
               <div className="rounded-xl bg-[#081020] border border-cyan-500/40 p-4 flex items-start gap-3">

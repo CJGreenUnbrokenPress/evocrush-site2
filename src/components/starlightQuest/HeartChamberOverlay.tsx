@@ -40,6 +40,7 @@ import {
 } from "./HeartChamberMedia";
 import { MidnightPastureLayer } from "./MidnightPastureLayer";
 import { ParlorCheckersGame } from "./ParlorCheckersGame";
+import { RetroCrtTvIcon } from "./RetroBroadcastPrimitives";
 import { MIDNIGHT_PASTURE_COPY } from "../../config/midnightPastureConfig";
 import { midnightPastureAudio } from "../../utils/midnightPastureAudio";
 
@@ -241,14 +242,14 @@ export const HeartChamberOverlay: React.FC<HeartChamberOverlayProps> = ({
 
   return (
     <div className="min-h-screen w-full flex flex-col bg-[#0A0712] text-slate-100">
-      {/* WCAG 2.3.1 Safe 0.7 Hz Crimson Booth Neon Smooth Breathe */}
+      {/* WCAG 2.3.1 Safe 0.45 Hz Crimson Booth Neon Smooth Breathe */}
       <style>{`
         @keyframes hc-crimson-neon-07hz {
           0%, 100% { box-shadow: 0 0 18px rgba(225, 29, 72, 0.22); border-color: rgba(244, 63, 94, 0.55); }
           50% { box-shadow: 0 0 32px rgba(244, 63, 94, 0.45); border-color: rgba(251, 113, 133, 0.92); }
         }
         .hc-crimson-breathe {
-          animation: hc-crimson-neon-07hz 1.43s ease-in-out infinite;
+          animation: hc-crimson-neon-07hz 2.2s ease-in-out infinite;
         }
         @media (prefers-reduced-motion: reduce) {
           .hc-crimson-breathe {
@@ -380,11 +381,14 @@ export const HeartChamberOverlay: React.FC<HeartChamberOverlayProps> = ({
 
             <div className="md:col-span-7 flex flex-col gap-2">
               <RubberHoseMonitorCanvas calmLights={calmLights} lang={lang} />
-              <p className="text-[11px] text-slate-300 px-1">
-                <strong className="text-amber-200">
-                  {copy.media.platterTitle}:
-                </strong>{" "}
-                {copy.media.platterCaption}
+              <p className="text-[11px] text-slate-300 px-1 flex items-center gap-1.5">
+                <RetroCrtTvIcon size={18} accent="rose" className="shrink-0" />
+                <span>
+                  <strong className="text-amber-200">
+                    {copy.media.platterTitle}:
+                  </strong>{" "}
+                  {copy.media.platterCaption}
+                </span>
               </p>
             </div>
           </section>
@@ -816,8 +820,9 @@ export const HeartChamberOverlay: React.FC<HeartChamberOverlayProps> = ({
               lang={lang}
             />
             {stage === "DETOUR_ALLEY" && (
-              <p className="text-[11px] text-slate-400 px-1">
-                {copy.detour.alleyMonitorCaption}
+              <p className="text-[11px] text-slate-300 px-1 flex items-center gap-1.5">
+                <RetroCrtTvIcon size={18} accent="rose" className="shrink-0" />
+                <span>{copy.detour.alleyMonitorCaption}</span>
               </p>
             )}
           </div>

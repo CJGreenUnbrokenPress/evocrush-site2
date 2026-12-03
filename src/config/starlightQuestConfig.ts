@@ -305,7 +305,7 @@ export const QUEST_COPY: Record<QuestLang, StarlightQuestCopy> = {
       audioMuted: "🔇 Mute",
       audioPlaying: "🔊 Drive-In Audio",
       cinemaCaption:
-        "Now Showing (1902 Public-Domain Tribute): A Trip to the Moon · Procedural Silent Cinema",
+        "Now Showing (1902 Engraved Lunar Tribute): Cratered Moon & Brass Rocket · Click Screen to Adjust Tracking",
       boothPowered: "Projection Booth Powered — Exit Doors Lit",
       boothStandby: "Booth Standby — Line Up the 5 Lab Ducks Below",
       counterTitle: "Concession Counter & Curios",
@@ -443,7 +443,7 @@ export const QUEST_COPY: Record<QuestLang, StarlightQuestCopy> = {
       audioMuted: "🔇 Silencio",
       audioPlaying: "🔊 Audio del Autocine",
       cinemaCaption:
-        "En Cartelera (Homenaje de Dominio Público 1902): Viaje a la Luna · Cine Mudo Procedural",
+        "En Cartelera (Grabado Lunar 1902): Luna con Cráteres y Cohete de Latón · Toca la Pantalla para Ajustar Señal",
       boothPowered: "Cabina Encendida — Puertas de Salida Iluminadas",
       boothStandby: "Cabina en Espera — Alinea los 5 Patitos Abajo",
       counterTitle: "Mostrador de Dulcería y Reliquias",

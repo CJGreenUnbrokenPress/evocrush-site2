@@ -42,6 +42,7 @@ import {
   HighwayScalesDetourCanvas,
 } from "./HandChamberMedia";
 import { MidnightPastureLayer } from "./MidnightPastureLayer";
+import { RetroCrtTvIcon } from "./RetroBroadcastPrimitives";
 import { MIDNIGHT_PASTURE_COPY } from "../../config/midnightPastureConfig";
 import { midnightPastureAudio } from "../../utils/midnightPastureAudio";
 
@@ -299,14 +300,14 @@ export const HandChamberOverlay: React.FC<HandChamberOverlayProps> = ({
 
   return (
     <div className="min-h-screen w-full flex flex-col bg-[#0D0B09] text-slate-100">
-      {/* WCAG 2.3.1 Safe 0.7 Hz Forged-Amber Smooth Breathe */}
+      {/* WCAG 2.3.1 Safe 0.45 Hz Forged-Amber Smooth Breathe */}
       <style>{`
         @keyframes hnd-amber-07hz {
           0%, 100% { box-shadow: 0 0 18px rgba(245, 158, 11, 0.2); border-color: rgba(245, 158, 11, 0.58); }
           50% { box-shadow: 0 0 32px rgba(251, 191, 36, 0.45); border-color: rgba(253, 224, 71, 0.92); }
         }
         .hnd-amber-breathe {
-          animation: hnd-amber-07hz 1.43s ease-in-out infinite;
+          animation: hnd-amber-07hz 2.2s ease-in-out infinite;
         }
         @media (prefers-reduced-motion: reduce) {
           .hnd-amber-breathe {
@@ -438,11 +439,14 @@ export const HandChamberOverlay: React.FC<HandChamberOverlayProps> = ({
 
             <div className="md:col-span-6 flex flex-col gap-2">
               <CargoCraneCrtCanvas calmLights={calmLights} lang={lang} />
-              <p className="text-[11px] text-slate-300 px-1">
-                <strong className="text-amber-200">
-                  {copy.media.crtTitle}:
-                </strong>{" "}
-                {copy.media.crtCaption}
+              <p className="text-[11px] text-slate-300 px-1 flex items-center gap-1.5">
+                <RetroCrtTvIcon size={18} accent="amber" className="shrink-0" />
+                <span>
+                  <strong className="text-amber-200">
+                    {copy.media.crtTitle}:
+                  </strong>{" "}
+                  {copy.media.crtCaption}
+                </span>
               </p>
             </div>
           </section>
@@ -1014,8 +1018,9 @@ export const HandChamberOverlay: React.FC<HandChamberOverlayProps> = ({
               lang={lang}
             />
             {stage === "DETOUR_OFFICE" && (
-              <p className="text-[11px] text-slate-400 px-1">
-                {copy.detour.officeMonitorCaption}
+              <p className="text-[11px] text-slate-300 px-1 flex items-center gap-1.5">
+                <RetroCrtTvIcon size={18} accent="amber" className="shrink-0" />
+                <span>{copy.detour.officeMonitorCaption}</span>
               </p>
             )}
           </div>

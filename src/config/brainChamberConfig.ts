@@ -167,10 +167,10 @@ export const BRAIN_CHAMBER_COPY: Record<QuestLang, BrainChamberCopy> = {
     },
     media: {
       rooftopCaption:
-        "Breathing Electric Cobalt-Cyan Vacuum Tubes (0.65 Hz) & Rooftop Sonoran Starfield",
-      crtTitle: "Rack-Mounted B&W CRT Oscilloscope TV",
+        "Breathing Electric Cobalt-Cyan Vacuum Tubes (0.50 Hz) & Rooftop Sonoran Starfield",
+      crtTitle: "Night-Vision Wildlife Field-Camera CRT",
       crtCaption:
-        "1930 Vintage Radio-Tower & Dancing Sine-Wave Silhouette Vignette · Procedural CRT",
+        "Volcanic Basalt Outcrop, Desert Pocket Mouse & Gliding Barn Owl · Analog IR Field Cam (Click to Adjust Tracking)",
       propsHeading: "Radio Booth Bench Curios",
       whiteboardLabel: "Hey Clanker Science Bench",
       whiteboardTitle: "Hey Clanker Science Bench · Whiteboard Slate",
@@ -278,9 +278,9 @@ export const BRAIN_CHAMBER_COPY: Record<QuestLang, BrainChamberCopy> = {
       shackKicker: "Detour Recovery Room · Behind the Radio Mast",
       shackTitle: "The Transmitter Relay Shack",
       shackSubtitle:
-        "Frosted Venetian blinds shimmer beneath smooth alternating red-and-blue highway cruiser lights while a snowy CRT flashes vintage desert radio call-letters. Follow the warm Electric-Cobalt crest back to the Splicer.",
+        "Frosted Venetian blinds shimmer beneath smooth alternating red-and-blue highway cruiser lights while a Bakelite relay CRT streams a night-vision wildlife camera over the volcanic basalt ridge. Follow the warm Electric-Cobalt crest back to the Splicer.",
       shackMonitorCaption:
-        "Relay CRT · Vintage Monochrome Radio Call-Letter & Static Loop",
+        "Bakelite Relay CRT · Night-Vision Wildlife Cam (Volcanic Basalt, Pocket Mouse & Barn Owl · Click to Adjust Tracking)",
       fenceKicker: "Outer Loop Crossroad · Perimeter Mast",
       fenceTitle: "Generator Fence",
       fenceSubtitle:
@@ -334,10 +334,10 @@ export const BRAIN_CHAMBER_COPY: Record<QuestLang, BrainChamberCopy> = {
     },
     media: {
       rooftopCaption:
-        "Tubos de Vacío Cobalto-Cian Eléctricos (Pulso Suave 0.65 Hz) y Cielo Estrellado de Sonora",
-      crtTitle: "Televisor CRT Osciloscopio B/N en Bastidor",
+        "Tubos de Vacío Cobalto-Cian Eléctricos (Pulso Suave 0.50 Hz) y Cielo Estrellado de Sonora",
+      crtTitle: "Monitor CRT Nocturno de Vida Silvestre",
       crtCaption:
-        "Viñeta Procedural de Torre de Radio y Onda Senoidal Danzante de 1930 · CRT Monocromo",
+        "Roca Basáltica Volcánica, Ratón de Bolsillo del Desierto y Búho Planeando · Cámara IR Analógica (Toca para Ajustar Señal)",
       propsHeading: "Reliquias de la Mesa de Radio",
       whiteboardLabel: "Mesa de Ciencias Hey Clanker",
       whiteboardTitle: "Mesa de Ciencias Hey Clanker · Pizarrón Blanco",
@@ -447,9 +447,9 @@ export const BRAIN_CHAMBER_COPY: Record<QuestLang, BrainChamberCopy> = {
       shackKicker: "Sala de Recuperación · Detrás del Mástil de Radio",
       shackTitle: "La Caseta del Relé Transmisor",
       shackSubtitle:
-        "Las persianas venecianas reflejan barridos suaves alternados de luces rojas y azules de patrulla mientras un CRT nevado parpadea siglas de radio vintage. Sigue el emblema cálido Cobalto Eléctrico de regreso al Empalmador.",
+        "Las persianas venecianas reflejan barridos suaves alternados de luces rojas y azules de patrulla mientras un CRT de baquelita transmite una cámara nocturna de vida silvestre sobre la cresta de basalto. Sigue el emblema cálido Cobalto Eléctrico de regreso al Empalmador.",
       shackMonitorCaption:
-        "CRT del Relé · Bucle Monocromo de Siglas de Radio y Estática",
+        "CRT del Relé en Baquelita · Cámara Nocturna de Vida Silvestre (Basalto, Ratón de Bolsillo y Búho · Toca para Ajustar Señal)",
       fenceKicker: "Cruce del Bucle Exterior · Perímetro del Mástil",
       fenceTitle: "Cerca del Generador",
       fenceSubtitle:

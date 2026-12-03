@@ -164,10 +164,10 @@ export const HAND_CHAMBER_COPY: Record<QuestLang, HandChamberCopy> = {
     },
     media: {
       clerestoryCaption:
-        "Brass-Caged Edison Filaments (0.7 Hz Smooth Pulse) & Sonoran Clerestory Stars",
-      crtTitle: "Workbench B&W CRT Television",
+        "Brass-Caged Edison Filaments (Smooth Warm Pulse) & Sonoran Clerestory Stars",
+      crtTitle: "Workbench Bakelite CRT Television",
       crtCaption:
-        "1928 Vintage Riverboat Cargo-Crane & Hand-Crank Loop · Procedural Monochrome CRT",
+        "Vintage Grain-Mill Waterwheel, Brass Balance Scales & Lantern Harbor Dock · Click to Adjust Tracking",
       propsHeading: "Workshop Counter Relics",
       strongboxLabel: "The Gilded Ledger Strongbox",
       strongboxTitle: "Brass Merchant's Strongbox · The Gilded Ledger",
@@ -293,9 +293,9 @@ export const HAND_CHAMBER_COPY: Record<QuestLang, HandChamberCopy> = {
       officeKicker: "Detour Recovery Room · Behind the Drive-In Fence",
       officeTitle: "The Highway Scales Back-Office",
       officeSubtitle:
-        "Frosted Venetian blinds shimmer beneath slow alternating red-and-blue cruiser sweeps while a snowy security CRT swings a 1920s balance pendulum. Follow the warm Forged-Amber crest back to the workshop.",
+        "Frosted Venetian blinds shimmer beneath slow alternating red-and-blue cruiser sweeps while a Bakelite security CRT broadcasts a shaded grain-mill waterwheel and lantern harbor dock. Follow the warm Forged-Amber crest back to the workshop.",
       officeMonitorCaption:
-        "Security CRT · 1920s Monochrome Balance-Pendulum Silhouette Loop",
+        "Bakelite Security CRT · Grain-Mill Waterwheel, Brass Balance Scales & Lantern Dock (Click to Adjust Tracking)",
       annexKicker: "Outer Loop Crossroad · Concession Storage",
       annexTitle: "Popcorn Kettle Annex",
       annexSubtitle:
@@ -348,10 +348,10 @@ export const HAND_CHAMBER_COPY: Record<QuestLang, HandChamberCopy> = {
     },
     media: {
       clerestoryCaption:
-        "Bombillas Edison en Jaulas de Latón (Pulso Suave 0.7 Hz) y Ventana Estrellada de Sonora",
-      crtTitle: "Televisor CRT B/N de Mesa",
+        "Bombillas Edison en Jaulas de Latón (Pulso Suave) y Ventana Estrellada de Sonora",
+      crtTitle: "Televisor CRT de Baquelita de Mesa",
       crtCaption:
-        "Bucle Procedural de Grúa de Carga y Manivela de 1928 · CRT Monocromo",
+        "Molino de Agua de Grano, Balanza de Latón y Muelle Portuario con Farol · Toca para Ajustar Señal",
       propsHeading: "Reliquias del Mostrador",
       strongboxLabel: "Cofre de The Gilded Ledger",
       strongboxTitle: "Cofre de Latón del Mercader · The Gilded Ledger",
@@ -477,9 +477,9 @@ export const HAND_CHAMBER_COPY: Record<QuestLang, HandChamberCopy> = {
       officeKicker: "Sala de Recuperación · Detrás de la Cerca del Autocine",
       officeTitle: "La Oficina de Básculas de Carretera",
       officeSubtitle:
-        "Las persianas venecianas reflejan barridos lentos de luces rojas y azules mientras un CRT nevado muestra un péndulo de balanza de 1920. Sigue el emblema cálido Ámbar Forjado de regreso al taller.",
+        "Las persianas venecianas reflejan barridos lentos de luces rojas y azules mientras un CRT de baquelita muestra un molino de agua, una balanza de latón y un muelle iluminado. Sigue el emblema cálido Ámbar Forjado de regreso al taller.",
       officeMonitorCaption:
-        "Monitor CRT de Seguridad · Bucle de Péndulo de Balanza de 1920",
+        "CRT de Seguridad en Baquelita · Molino de Agua, Balanza de Latón y Muelle con Farol (Toca para Ajustar Señal)",
       annexKicker: "Cruce del Bucle Exterior · Depósito de Dulcería",
       annexTitle: "Anexo de la Olla de Palomitas",
       annexSubtitle:

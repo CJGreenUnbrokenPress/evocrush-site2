@@ -162,10 +162,10 @@ export const HEART_CHAMBER_COPY: Record<QuestLang, HeartChamberCopy> = {
     },
     media: {
       portholeCaption:
-        "Upstairs Projection Porthole · Sonoran Desert Night Sky & 0.7 Hz Crimson Booth Neon",
-      platterTitle: "Splicing Bench Preview Monitor",
+        "Upstairs Projection Porthole · Sonoran Desert Night Sky & Smooth Crimson Booth Neon",
+      platterTitle: "Splicing Bench Bakelite CRT Monitor",
       platterCaption:
-        "1928–1930 Public-Domain Rubber-Hose Riverboat Tribute · Procedural B&W Platter",
+        "Twilight Desert Cactus Bloom & Pollinating Moth · Sepia Field Broadcast (Click to Adjust Tracking)",
       benchHeading: "Projectionist's Splicing Bench Curios",
       canisterLabel: "Hey Clanker Book 3 Film Canister",
       canisterTitle:
@@ -272,7 +272,7 @@ export const HEART_CHAMBER_COPY: Record<QuestLang, HeartChamberCopy> = {
       alleySubtitle:
         "Rain streaks the frosted Venetian blinds while distant highway patrol lights sweep past in slow red-and-blue arcs. Trust the warm color and emblem of the Heart to find your way back.",
       alleyMonitorCaption:
-        "Security CRT · 1929 Public-Domain Dancing Bones Static Loop",
+        "Bakelite Security CRT · Twilight Cactus Bloom & Pollinating Moth Feed (Click to Adjust Tracking)",
       lotKicker: "Outer Loop Crossroad · Desert Mist",
       lotTitle: "Abandoned Speaker-Post Lot",
       lotSubtitle:
@@ -325,10 +325,10 @@ export const HEART_CHAMBER_COPY: Record<QuestLang, HeartChamberCopy> = {
     },
     media: {
       portholeCaption:
-        "Mirilla Superior de Proyección · Cielo Nocturno de Sonora y Neón Carmesí a 0.7 Hz",
-      platterTitle: "Monitor de Mesa de Empalme",
+        "Mirilla Superior de Proyección · Cielo Nocturno de Sonora y Neón Carmesí Suave",
+      platterTitle: "Monitor CRT de Baquelita",
       platterCaption:
-        "Homenaje de Dominio Público 1928–1930 · Barco de Rueda Procedural en Blanco y Negro",
+        "Flor de Cactus del Desierto y Polilla Polinizadora al Crepúsculo · Señal Sepia (Toca para Ajustar Señal)",
       benchHeading: "Reliquias en la Mesa de Empalme",
       canisterLabel: "Lata de Cine Hey Clanker Libro 3",
       canisterTitle:
@@ -435,7 +435,7 @@ export const HEART_CHAMBER_COPY: Record<QuestLang, HeartChamberCopy> = {
       alleySubtitle:
         "La lluvia recorre las persianas venecianas mientras las luces rojas y azules de una patrulla lejana barren la ventana en ondas suaves. Confía en el color cálido y el emblema del Corazón para regresar.",
       alleyMonitorCaption:
-        "Monitor CRT de Seguridad · Bucle Estático de Huesos Danzantes de 1929",
+        "CRT de Seguridad en Baquelita · Flor de Cactus y Polilla Nocturna (Toca para Ajustar Señal)",
       lotKicker: "Cruce del Bucle Exterior · Niebla del Desierto",
       lotTitle: "Estacionamiento de Postes Abandonados",
       lotSubtitle:

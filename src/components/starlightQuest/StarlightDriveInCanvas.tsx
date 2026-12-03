@@ -1,6 +1,14 @@
 /* Copyright (c) 2026 Unbroken Press LLC. All Rights Reserved. */
-import React, { useEffect, useRef } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { QuestLang } from "../../config/starlightQuestConfig";
+import {
+  computeVHoldRollProgress,
+  drawCurvedPhosphorGlassOverlay,
+  drawVHoldSmpteRoll,
+  prefersReducedMotion,
+  RetroCrtTvIcon,
+  TRACKING_COPY,
+} from "./RetroBroadcastPrimitives";
 
 interface StarlightDriveInCanvasProps {
   calmLights: boolean;
@@ -8,402 +16,390 @@ interface StarlightDriveInCanvasProps {
   lang: QuestLang;
 }
 
-interface StarDot {
+interface StarPoint {
   x: number;
   y: number;
   r: number;
   phase: number;
-  speed: number; // Strictly < 0.45 Hz for WCAG 2.3.1 safety
-  tint: string;
+  baseAlpha: number;
 }
 
-interface MeteorStreak {
-  x: number;
-  y: number;
-  vx: number;
-  vy: number;
-  life: number;
-  maxLife: number;
-  length: number;
+interface CraterSpec {
+  rx: number; // relative to moon radius (-1..1)
+  ry: number;
+  rad: number; // relative to moon radius
+  depth: number; // 0..1
+  hasRays?: boolean;
 }
 
-function createStarfield(count: number): StarDot[] {
-  const tints = ["#f8fafc", "#fef3c7", "#dbeafe", "#fde68a", "#e2e8f0"];
-  const stars: StarDot[] = [];
-  for (let i = 0; i < count; i++) {
-    stars.push({
-      x: Math.random(),
-      y: Math.random() * 0.68,
-      r: 0.65 + Math.random() * 1.5,
-      phase: Math.random() * Math.PI * 2,
-      speed: 0.25 + Math.random() * 0.6, // radians/sec => < 0.15 Hz full cycle
-      tint: tints[i % tints.length],
-    });
-  }
-  return stars;
-}
+const DESERT_STARS: StarPoint[] = Array.from({ length: 68 }, (_, i) => ({
+  x: ((i * 73 + 17) % 100) / 100,
+  y: ((i * 41 + 11) % 62) / 100,
+  r: 0.7 + ((i * 19) % 10) / 7,
+  phase: i * 0.9,
+  baseAlpha: 0.38 + ((i * 29) % 10) / 18,
+}));
+
+const LUNAR_CRATERS: CraterSpec[] = [
+  { rx: -0.34, ry: -0.26, rad: 0.21, depth: 0.72 },
+  { rx: -0.06, ry: -0.42, rad: 0.14, depth: 0.6 },
+  { rx: 0.24, ry: -0.28, rad: 0.18, depth: 0.78 },
+  { rx: -0.48, ry: 0.14, rad: 0.13, depth: 0.55 },
+  { rx: -0.14, ry: 0.08, rad: 0.23, depth: 0.82, hasRays: true },
+  { rx: 0.28, ry: 0.18, rad: 0.16, depth: 0.76 },
+  { rx: -0.22, ry: 0.46, rad: 0.15, depth: 0.7, hasRays: true },
+  { rx: 0.06, ry: 0.52, rad: 0.11, depth: 0.65 },
+  { rx: 0.46, ry: -0.02, rad: 0.12, depth: 0.68 },
+  { rx: -0.58, ry: -0.12, rad: 0.09, depth: 0.5 },
+  { rx: 0.12, ry: -0.06, rad: 0.09, depth: 0.58 },
+  { rx: -0.36, ry: 0.34, rad: 0.08, depth: 0.54 },
+];
 
 /**
- * Procedural 1902 Georges Méliès "A Trip to the Moon" inspired B&W silent-cinema loop.
- * 100% HTML5 canvas — zero external iframes, zero high-frequency strobes (WCAG 2.3.1 safe).
+ * Richly shaded 1902 engraved cratered Moon portrait with dramatic chiaroscuro craters,
+ * drifting silver-gelatin clouds, and a vintage brass bullet rocket silhouette.
+ * Zero cartoon faces or stick-figure motion; all animation strictly < 0.6 Hz.
  */
-function drawMeliesSilentFilm(
+function drawEngravedLunarBroadcast(
   ctx: CanvasRenderingContext2D,
   sx: number,
   sy: number,
   sw: number,
   sh: number,
-  timeSec: number,
-  calmLights: boolean,
+  t: number,
+  staticMode: boolean,
   lang: QuestLang
-): void {
+) {
   ctx.save();
   ctx.beginPath();
-  ctx.roundRect(sx, sy, sw, sh, 6);
+  ctx.rect(sx, sy, sw, sh);
   ctx.clip();
 
-  // Cycle length: 14 seconds (approach -> rocket lands in moon eye -> comic reaction -> vintage iris/title -> repeat)
-  const cycle = 14;
-  const phase = calmLights ? 6.2 : timeSec % cycle;
-
-  // Ultra-gentle <0.5 Hz warm silver-gelatin projector tone (strictly non-strobing)
-  const lampBreath = calmLights ? 1 : 0.965 + Math.sin(timeSec * 2.2) * 0.035;
-
-  // Vintage silver-nitrate night sky backdrop
+  // 1. Deep 1902 silver-gelatin nocturnal sky gradient
   const skyGrad = ctx.createRadialGradient(
-    sx + sw * 0.56,
-    sy + sh * 0.46,
-    sw * 0.05,
-    sx + sw * 0.5,
+    sx + sw * 0.44,
+    sy + sh * 0.48,
+    sh * 0.08,
+    sx + sw * 0.48,
     sy + sh * 0.5,
     sw * 0.72
   );
-  const hi = Math.round(52 * lampBreath);
-  const lo = Math.round(16 * lampBreath);
-  skyGrad.addColorStop(0, `rgb(${hi}, ${hi}, ${hi - 2})`);
-  skyGrad.addColorStop(1, `rgb(${lo}, ${lo}, ${lo - 1})`);
+  skyGrad.addColorStop(0, "#353B48");
+  skyGrad.addColorStop(0.45, "#1E222B");
+  skyGrad.addColorStop(1, "#0C0E14");
   ctx.fillStyle = skyGrad;
   ctx.fillRect(sx, sy, sw, sh);
 
-  // Theatrical painted 1902 paper stars
-  ctx.fillStyle = "rgba(235, 233, 224, 0.72)";
-  const filmStars = [
-    [0.14, 0.2],
-    [0.25, 0.14],
-    [0.34, 0.28],
-    [0.78, 0.18],
-    [0.86, 0.34],
-    [0.18, 0.72],
-    [0.82, 0.76],
-    [0.31, 0.8],
-  ];
-  filmStars.forEach(([fx, fy], idx) => {
-    const px = sx + sw * fx;
-    const py = sy + sh * fy;
-    const s = 2.6 + (idx % 3) * 1.1;
+  // Faint engraved celestial starfield dots (copperplate print aesthetic)
+  ctx.fillStyle = "rgba(232, 236, 244, 0.48)";
+  for (let i = 0; i < 26; i++) {
+    const px = sx + (((i * 67 + 19) % 94) + 3) * (sw / 100);
+    const py = sy + (((i * 43 + 11) % 86) + 7) * (sh / 100);
+    const pr = i % 5 === 0 ? 1.35 : 0.85;
     ctx.beginPath();
-    ctx.moveTo(px, py - s);
-    ctx.lineTo(px + s * 0.35, py - s * 0.35);
-    ctx.lineTo(px + s, py);
-    ctx.lineTo(px + s * 0.35, py + s * 0.35);
-    ctx.lineTo(px, py + s);
-    ctx.lineTo(px - s * 0.35, py + s * 0.35);
-    ctx.lineTo(px - s, py);
-    ctx.lineTo(px - s * 0.35, py - s * 0.35);
-    ctx.closePath();
-    ctx.fill();
-  });
-
-  // Theatrical billowing painted cloud banks at bottom
-  ctx.fillStyle = "rgba(205, 203, 194, 0.18)";
-  const cloudDrift = calmLights ? 0 : Math.sin(timeSec * 0.35) * 8;
-  for (let i = 0; i < 6; i++) {
-    ctx.beginPath();
-    ctx.arc(
-      sx + sw * (0.1 + i * 0.18) + cloudDrift,
-      sy + sh * 0.94,
-      sh * (0.16 + (i % 2) * 0.05),
-      0,
-      Math.PI * 2
-    );
+    ctx.arc(px, py, pr, 0, Math.PI * 2);
     ctx.fill();
   }
 
-  // Intertitle phase (11.6s -> 14.0s)
-  if (phase >= 11.6) {
-    ctx.fillStyle = "#141416";
-    ctx.fillRect(sx, sy, sw, sh);
-    ctx.strokeStyle = "rgba(232, 230, 220, 0.65)";
-    ctx.lineWidth = 1.5;
-    ctx.strokeRect(sx + 14, sy + 12, sw - 28, sh - 24);
-    ctx.strokeRect(sx + 18, sy + 16, sw - 36, sh - 32);
-
-    ctx.fillStyle = "#ebe8dc";
-    ctx.textAlign = "center";
-    ctx.font = `700 ${Math.max(12, Math.round(sh * 0.11))}px Georgia, serif`;
-    ctx.fillText(
-      lang === "es" ? "VIAJE A LA LUNA · 1902" : "A TRIP TO THE MOON · 1902",
-      sx + sw * 0.5,
-      sy + sh * 0.48
-    );
-    ctx.font = `italic ${Math.max(10, Math.round(sh * 0.072))}px Georgia, serif`;
-    ctx.fillStyle = "rgba(220, 217, 206, 0.82)";
-    ctx.fillText(
-      lang === "es"
-        ? "Homenaje Silente de Dominio Público"
-        : "Public-Domain Silent Cinema Tribute",
-      sx + sw * 0.5,
-      sy + sh * 0.64
-    );
-  } else {
-    // Moon position & scale (approaches gently as rocket closes in)
-    const approachT = Math.min(1, phase / 5.4);
-    const impactOccurred = phase >= 5.6;
-    const moonR = sh * (0.27 + approachT * 0.07);
-    const moonCx = sx + sw * 0.58;
-    const moonCy = sy + sh * 0.48;
-
-    // Soft lunar halo
-    const halo = ctx.createRadialGradient(
-      moonCx,
-      moonCy,
-      moonR * 0.7,
-      moonCx,
-      moonCy,
-      moonR * 1.48
-    );
-    halo.addColorStop(0, "rgba(236, 233, 220, 0.25)");
-    halo.addColorStop(1, "rgba(236, 233, 220, 0)");
-    ctx.fillStyle = halo;
+  // Soft back cloud bank behind the Moon
+  const cloudShiftBack = staticMode ? 0 : (t * 6.5) % (sw + 140);
+  for (let c = 0; c < 3; c++) {
+    const cx = sx + ((c * sw * 0.45 + cloudShiftBack) % (sw + 140)) - 70;
+    const cy = sy + sh * (0.24 + c * 0.25);
+    const cg = ctx.createRadialGradient(cx, cy, 4, cx, cy, sw * 0.24);
+    cg.addColorStop(0, "rgba(203, 213, 225, 0.14)");
+    cg.addColorStop(0.6, "rgba(148, 163, 184, 0.06)");
+    cg.addColorStop(1, "rgba(15, 23, 42, 0)");
+    ctx.fillStyle = cg;
     ctx.beginPath();
-    ctx.arc(moonCx, moonCy, moonR * 1.48, 0, Math.PI * 2);
+    ctx.ellipse(cx, cy, sw * 0.26, sh * 0.085, -0.05, 0, Math.PI * 2);
     ctx.fill();
+  }
 
-    // Moon disc with plaster-relief lighting
-    const moonGrad = ctx.createRadialGradient(
-      moonCx - moonR * 0.28,
-      moonCy - moonR * 0.25,
-      moonR * 0.1,
-      moonCx,
-      moonCy,
-      moonR
-    );
-    moonGrad.addColorStop(0, "#f2f0e6");
-    moonGrad.addColorStop(0.68, "#c7c4b8");
-    moonGrad.addColorStop(1, "#6f6d66");
-    ctx.fillStyle = moonGrad;
-    ctx.beginPath();
-    ctx.arc(moonCx, moonCy, moonR, 0, Math.PI * 2);
-    ctx.fill();
+  // 2. Engraved Cratered Moon Portrait with Dramatic Chiaroscuro Terminator
+  const moonX = sx + sw * 0.46;
+  const moonY = sy + sh * 0.51;
+  const moonR = Math.min(sw * 0.24, sh * 0.37);
 
-    // Sculpted lunar craters
-    ctx.fillStyle = "rgba(70, 68, 63, 0.28)";
-    const craters = [
-      [-0.48, -0.34, 0.16],
-      [0.44, -0.42, 0.14],
-      [-0.52, 0.36, 0.18],
-      [0.48, 0.4, 0.15],
-      [0.05, -0.62, 0.12],
-    ];
-    craters.forEach(([cxOff, cyOff, rScale]) => {
-      ctx.beginPath();
-      ctx.arc(
-        moonCx + moonR * cxOff,
-        moonCy + moonR * cyOff,
-        moonR * rScale,
-        0,
-        Math.PI * 2
-      );
-      ctx.fill();
-    });
+  // Subtle lunar atmospheric corona halo
+  const halo = ctx.createRadialGradient(
+    moonX - moonR * 0.18,
+    moonY - moonR * 0.16,
+    moonR * 0.72,
+    moonX,
+    moonY,
+    moonR * 1.65
+  );
+  halo.addColorStop(0, "rgba(241, 245, 249, 0.24)");
+  halo.addColorStop(0.55, "rgba(203, 213, 225, 0.08)");
+  halo.addColorStop(1, "rgba(15, 23, 42, 0)");
+  ctx.fillStyle = halo;
+  ctx.beginPath();
+  ctx.arc(moonX, moonY, moonR * 1.65, 0, Math.PI * 2);
+  ctx.fill();
 
-    // Iconic Man-in-the-Moon facial features
-    ctx.strokeStyle = "#2d2c28";
-    ctx.fillStyle = "#2d2c28";
-    ctx.lineWidth = Math.max(1.4, moonR * 0.045);
+  // Clip interior of the lunar sphere for chiaroscuro, maria, craters & copperplate hatchwork
+  ctx.save();
+  ctx.beginPath();
+  ctx.arc(moonX, moonY, moonR, 0, Math.PI * 2);
+  ctx.clip();
 
-    // Left eye (viewer's left)
-    const leftEyeX = moonCx - moonR * 0.28;
-    const rightEyeX = moonCx + moonR * 0.24;
-    const eyeY = moonCy - moonR * 0.12;
+  // Multi-stop sculptural chiaroscuro base sphere (bright upper-left sun, deep lower-right terminator)
+  const sphereGrad = ctx.createRadialGradient(
+    moonX - moonR * 0.38,
+    moonY - moonR * 0.34,
+    moonR * 0.08,
+    moonX + moonR * 0.12,
+    moonY + moonR * 0.14,
+    moonR * 1.18
+  );
+  sphereGrad.addColorStop(0, "#F8F6EE");
+  sphereGrad.addColorStop(0.32, "#E3DFD2");
+  sphereGrad.addColorStop(0.64, "#A7A49A");
+  sphereGrad.addColorStop(0.84, "#57585D");
+  sphereGrad.addColorStop(1, "#1D1F27");
+  ctx.fillStyle = sphereGrad;
+  ctx.fillRect(moonX - moonR, moonY - moonR, moonR * 2, moonR * 2);
 
-    ctx.beginPath();
-    ctx.ellipse(leftEyeX, eyeY, moonR * 0.11, moonR * 0.075, 0, 0, Math.PI * 2);
-    ctx.fillStyle = "#ebe8dc";
-    ctx.fill();
-    ctx.stroke();
-    ctx.beginPath();
-    ctx.arc(leftEyeX + moonR * 0.02, eyeY, moonR * 0.045, 0, Math.PI * 2);
-    ctx.fillStyle = "#23221f";
-    ctx.fill();
-
-    // Right eye (target of the 1902 capsule!)
-    if (!impactOccurred) {
-      ctx.beginPath();
-      ctx.ellipse(
-        rightEyeX,
-        eyeY,
-        moonR * 0.11,
-        moonR * 0.075,
-        0,
-        0,
-        Math.PI * 2
-      );
-      ctx.fillStyle = "#ebe8dc";
-      ctx.fill();
-      ctx.stroke();
-      ctx.beginPath();
-      ctx.arc(rightEyeX - moonR * 0.02, eyeY, moonR * 0.045, 0, Math.PI * 2);
-      ctx.fillStyle = "#23221f";
-      ctx.fill();
-    } else {
-      // Squinting comic grimace around the landed capsule
-      ctx.beginPath();
-      ctx.arc(rightEyeX, eyeY, moonR * 0.14, 0, Math.PI * 2);
-      ctx.fillStyle = "rgba(42, 41, 38, 0.55)";
-      ctx.fill();
-    }
-
-    // Expressive eyebrows
-    ctx.beginPath();
-    ctx.moveTo(leftEyeX - moonR * 0.13, eyeY - moonR * 0.15);
-    ctx.quadraticCurveTo(
-      leftEyeX,
-      eyeY - moonR * (impactOccurred ? 0.24 : 0.2),
-      leftEyeX + moonR * 0.12,
-      eyeY - moonR * 0.12
-    );
-    ctx.stroke();
-
-    // Sculpted nose & mouth (curious before impact, surprised grimace after)
-    ctx.beginPath();
-    ctx.moveTo(moonCx - moonR * 0.02, eyeY + moonR * 0.02);
-    ctx.lineTo(moonCx - moonR * 0.07, moonCy + moonR * 0.16);
-    ctx.lineTo(moonCx + moonR * 0.05, moonCy + moonR * 0.18);
-    ctx.stroke();
-
-    ctx.beginPath();
-    if (impactOccurred) {
-      ctx.arc(moonCx, moonCy + moonR * 0.44, moonR * 0.16, Math.PI * 1.12, Math.PI * 1.88);
-    } else {
-      ctx.arc(moonCx, moonCy + moonR * 0.28, moonR * 0.17, Math.PI * 0.15, Math.PI * 0.85);
-    }
-    ctx.stroke();
-
-    // Classic 1902 brass-bullet rocket capsule flying from bottom-left to Moon's right eye
-    const rocketProgress = Math.min(1, phase / 5.6);
-    const startX = sx + sw * 0.08;
-    const startY = sy + sh * 0.82;
-    const targetX = rightEyeX;
-    const targetY = eyeY;
-
-    const rx = startX + (targetX - startX) * rocketProgress;
-    const ry =
-      startY +
-      (targetY - startY) * rocketProgress -
-      Math.sin(rocketProgress * Math.PI) * sh * 0.12;
-    const angle = Math.atan2(targetY - startY, targetX - startX) + (1 - rocketProgress) * -0.18;
-
-    // Puffing smoke trail behind rocket
-    if (rocketProgress < 1) {
-      for (let p = 1; p <= 5; p++) {
-        const tp = Math.max(0, rocketProgress - p * 0.055);
-        const px = startX + (targetX - startX) * tp;
-        const py =
-          startY + (targetY - startY) * tp - Math.sin(tp * Math.PI) * sh * 0.12;
-        ctx.fillStyle = `rgba(235, 232, 220, ${(0.34 - p * 0.05).toFixed(2)})`;
-        ctx.beginPath();
-        ctx.arc(px, py, sh * (0.016 + p * 0.008), 0, Math.PI * 2);
-        ctx.fill();
-      }
-    }
-
-    // Impact lunar dust puff
-    if (impactOccurred) {
-      const puffT = Math.min(1, (phase - 5.6) / 1.4);
-      const puffAlpha = Math.max(0, 0.55 * (1 - puffT * 0.65));
-      ctx.fillStyle = `rgba(240, 238, 228, ${puffAlpha.toFixed(2)})`;
-      for (let k = 0; k < 5; k++) {
-        const a = (k / 5) * Math.PI * 2 + 0.3;
-        ctx.beginPath();
-        ctx.arc(
-          targetX + Math.cos(a) * moonR * (0.1 + puffT * 0.16),
-          targetY + Math.sin(a) * moonR * (0.1 + puffT * 0.16),
-          moonR * (0.09 + puffT * 0.05),
-          0,
-          Math.PI * 2
-        );
-        ctx.fill();
-      }
-    }
-
-    // Draw the bullet capsule
+  // Dark lunar basaltic Maria (Mare Imbrium, Mare Serenitatis, Mare Tranquillitatis)
+  const maria = [
+    { x: -0.28, y: -0.22, rx: 0.36, ry: 0.28, rot: -0.3, a: 0.24 },
+    { x: 0.18, y: -0.18, rx: 0.3, ry: 0.24, rot: 0.25, a: 0.28 },
+    { x: 0.22, y: 0.22, rx: 0.34, ry: 0.24, rot: -0.4, a: 0.3 },
+    { x: -0.35, y: 0.26, rx: 0.25, ry: 0.2, rot: 0.2, a: 0.2 },
+  ];
+  for (const m of maria) {
     ctx.save();
-    ctx.translate(rx, ry);
-    ctx.rotate(angle);
-    const len = sh * 0.16;
-    const rad = sh * 0.044;
-    ctx.fillStyle = "#e6e3d8";
-    ctx.strokeStyle = "#262522";
-    ctx.lineWidth = 1.4;
+    ctx.translate(moonX + m.x * moonR, moonY + m.y * moonR);
+    ctx.rotate(m.rot);
+    const mg = ctx.createRadialGradient(0, 0, 2, 0, 0, m.rx * moonR);
+    mg.addColorStop(0, `rgba(42, 46, 56, ${m.a})`);
+    mg.addColorStop(0.75, `rgba(60, 64, 74, ${m.a * 0.65})`);
+    mg.addColorStop(1, "rgba(60, 64, 74, 0)");
+    ctx.fillStyle = mg;
     ctx.beginPath();
-    ctx.moveTo(-len * 0.65, -rad);
-    ctx.lineTo(len * 0.15, -rad);
-    ctx.quadraticCurveTo(len * 0.72, 0, len * 0.15, rad);
-    ctx.lineTo(-len * 0.65, rad);
-    ctx.closePath();
-    ctx.fill();
-    ctx.stroke();
-
-    // Riveted hull band & porthole
-    ctx.beginPath();
-    ctx.moveTo(-len * 0.18, -rad);
-    ctx.lineTo(-len * 0.18, rad);
-    ctx.stroke();
-    ctx.fillStyle = "#3a3934";
-    ctx.beginPath();
-    ctx.arc(len * 0.06, 0, rad * 0.36, 0, Math.PI * 2);
+    ctx.ellipse(0, 0, m.rx * moonR, m.ry * moonR, 0, 0, Math.PI * 2);
     ctx.fill();
     ctx.restore();
+  }
 
-    // Iris-out transition right before intertitle (10.6s -> 11.6s)
-    if (phase > 10.6) {
-      const irisProgress = (phase - 10.6) / 1.0;
-      const irisRadius = Math.max(0, (1 - irisProgress) * sw * 0.68);
-      ctx.save();
-      ctx.fillStyle = "#101012";
+  // Sculpted Chiaroscuro Craters (bright sunlit far rim, deep shadowed inner wall, ejecta rays)
+  for (const c of LUNAR_CRATERS) {
+    const cx = moonX + c.rx * moonR;
+    const cy = moonY + c.ry * moonR;
+    const cr = c.rad * moonR;
+
+    // Subtle engraved ejecta rays on major craters (Tycho / Copernicus)
+    if (c.hasRays) {
+      ctx.strokeStyle = "rgba(248, 246, 238, 0.22)";
+      ctx.lineWidth = 0.85;
+      for (let ray = 0; ray < 7; ray++) {
+        const ang = (ray / 7) * Math.PI * 2 + 0.3;
+        ctx.beginPath();
+        ctx.moveTo(cx + Math.cos(ang) * cr * 1.05, cy + Math.sin(ang) * cr * 1.05);
+        ctx.lineTo(cx + Math.cos(ang) * cr * 2.5, cy + Math.sin(ang) * cr * 2.5);
+        ctx.stroke();
+      }
+    }
+
+    // Outer raised sunlit rim (bottom-right rim catches upper-left sunlight; outer top-left edge catches bright highlight)
+    ctx.fillStyle = `rgba(252, 250, 242, ${0.32 * c.depth})`;
+    ctx.beginPath();
+    ctx.ellipse(cx + cr * 0.1, cy + cr * 0.1, cr * 1.08, cr * 0.96, -0.25, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Inner recessed crater bowl with directional chiaroscuro gradient
+    const bowlGrad = ctx.createLinearGradient(
+      cx - cr,
+      cy - cr,
+      cx + cr,
+      cy + cr
+    );
+    bowlGrad.addColorStop(0, `rgba(26, 28, 36, ${0.72 * c.depth})`);
+    bowlGrad.addColorStop(0.52, `rgba(88, 90, 96, ${0.42 * c.depth})`);
+    bowlGrad.addColorStop(1, `rgba(240, 238, 228, ${0.38 * c.depth})`);
+    ctx.fillStyle = bowlGrad;
+    ctx.beginPath();
+    ctx.ellipse(cx, cy, cr, cr * 0.88, -0.25, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Crisp dark shadow crescent inside top-left rim wall
+    ctx.strokeStyle = `rgba(18, 20, 28, ${0.58 * c.depth})`;
+    ctx.lineWidth = Math.max(1, cr * 0.14);
+    ctx.beginPath();
+    ctx.arc(cx, cy, cr * 0.82, Math.PI * 0.82, Math.PI * 1.68);
+    ctx.stroke();
+
+    // Tiny central peak highlight in largest craters
+    if (c.rad >= 0.18) {
+      ctx.fillStyle = "rgba(248, 246, 238, 0.45)";
       ctx.beginPath();
-      ctx.rect(sx, sy, sw, sh);
-      ctx.arc(moonCx, moonCy, irisRadius, 0, Math.PI * 2, true);
-      ctx.fill("evenodd");
-      ctx.restore();
+      ctx.arc(cx + cr * 0.08, cy + cr * 0.06, Math.max(1.2, cr * 0.12), 0, Math.PI * 2);
+      ctx.fill();
     }
   }
 
-  // Subtle vintage vertical film scratches & dust (gentle, low opacity, non-strobing)
-  if (!calmLights) {
-    const scratchX = sx + ((timeSec * 37) % sw);
-    ctx.strokeStyle = "rgba(245, 243, 232, 0.11)";
-    ctx.lineWidth = 1;
+  // Fine 1902 Copperplate Engraving Hatch Lines along the shadow terminator
+  ctx.strokeStyle = "rgba(18, 20, 28, 0.24)";
+  ctx.lineWidth = 0.7;
+  for (let i = -8; i <= 14; i++) {
+    const hx = moonX + moonR * (0.14 + i * 0.065);
     ctx.beginPath();
-    ctx.moveTo(scratchX, sy);
-    ctx.lineTo(scratchX + 2, sy + sh);
+    ctx.arc(
+      moonX - moonR * 0.45,
+      moonY - moonR * 0.2,
+      Math.max(4, hx - (moonX - moonR * 0.45)),
+      -0.75,
+      1.15
+    );
     ctx.stroke();
   }
 
-  // Cinema gate vignette
-  const vig = ctx.createRadialGradient(
-    sx + sw * 0.5,
-    sy + sh * 0.5,
-    sw * 0.25,
-    sx + sw * 0.5,
-    sy + sh * 0.5,
-    sw * 0.66
+  // Deep terminator crescent shadow for dramatic theatrical contrast
+  const termGrad = ctx.createRadialGradient(
+    moonX - moonR * 0.52,
+    moonY - moonR * 0.32,
+    moonR * 0.45,
+    moonX + moonR * 0.18,
+    moonY + moonR * 0.16,
+    moonR * 1.1
   );
-  vig.addColorStop(0, "rgba(0,0,0,0)");
-  vig.addColorStop(1, "rgba(8,8,10,0.68)");
-  ctx.fillStyle = vig;
-  ctx.fillRect(sx, sy, sw, sh);
+  termGrad.addColorStop(0, "rgba(0,0,0,0)");
+  termGrad.addColorStop(0.68, "rgba(12, 14, 22, 0.18)");
+  termGrad.addColorStop(1, "rgba(8, 10, 18, 0.78)");
+  ctx.fillStyle = termGrad;
+  ctx.fillRect(moonX - moonR, moonY - moonR, moonR * 2, moonR * 2);
+
+  ctx.restore();
+
+  // Fine silver-engraved rim outline around the Moon
+  ctx.strokeStyle = "rgba(241, 245, 249, 0.34)";
+  ctx.lineWidth = 1;
+  ctx.beginPath();
+  ctx.arc(moonX, moonY, moonR, 0, Math.PI * 2);
+  ctx.stroke();
+
+  // 3. Vintage 1902 Brass Bullet Rocket Silhouette (smooth slow orbital traverse < 0.15 Hz)
+  const orbitPhase = staticMode ? 0.42 : (t * 0.075) % 1;
+  const rx = sx + sw * (0.12 + orbitPhase * 0.78);
+  const arcLift = Math.sin(orbitPhase * Math.PI) * sh * 0.22;
+  const ry = sy + sh * 0.64 - arcLift;
+  const tangentAngle = -0.34 + orbitPhase * 0.48;
+
+  ctx.save();
+  ctx.translate(rx, ry);
+  ctx.rotate(tangentAngle);
+
+  // Subtle silvery-brass exhaust contrail behind rocket
+  const plumeGrad = ctx.createLinearGradient(-46, 0, -10, 0);
+  plumeGrad.addColorStop(0, "rgba(251, 191, 36, 0)");
+  plumeGrad.addColorStop(0.55, "rgba(226, 232, 240, 0.24)");
+  plumeGrad.addColorStop(1, "rgba(253, 224, 71, 0.62)");
+  ctx.fillStyle = plumeGrad;
+  ctx.beginPath();
+  ctx.moveTo(-12, -3.2);
+  ctx.quadraticCurveTo(-28, -5.5, -48, 0);
+  ctx.quadraticCurveTo(-28, 5.5, -12, 3.2);
+  ctx.closePath();
+  ctx.fill();
+
+  // Tail brass stabilizer fins
+  ctx.fillStyle = "#92400E";
+  ctx.strokeStyle = "#FDE68A";
+  ctx.lineWidth = 0.8;
+  ctx.beginPath();
+  ctx.moveTo(-12, -4);
+  ctx.lineTo(-19, -11.5);
+  ctx.lineTo(-5, -5.2);
+  ctx.closePath();
+  ctx.fill();
+  ctx.stroke();
+
+  ctx.beginPath();
+  ctx.moveTo(-12, 4);
+  ctx.lineTo(-19, 11.5);
+  ctx.lineTo(-5, 5.2);
+  ctx.closePath();
+  ctx.fill();
+  ctx.stroke();
+
+  // Jules-Verne / Méliès riveted brass bullet capsule hull
+  const hullGrad = ctx.createLinearGradient(0, -7, 0, 7);
+  hullGrad.addColorStop(0, "#FEF3C7");
+  hullGrad.addColorStop(0.32, "#D97706");
+  hullGrad.addColorStop(0.75, "#78350F");
+  hullGrad.addColorStop(1, "#3B1B08");
+  ctx.fillStyle = hullGrad;
+  ctx.beginPath();
+  ctx.moveTo(22, 0);
+  ctx.quadraticCurveTo(13, -7.2, -12, -5.8);
+  ctx.lineTo(-14, 0);
+  ctx.lineTo(-12, 5.8);
+  ctx.quadraticCurveTo(13, 7.2, 22, 0);
+  ctx.closePath();
+  ctx.fill();
+  ctx.strokeStyle = "#FDE68A";
+  ctx.lineWidth = 0.9;
+  ctx.stroke();
+
+  // Riveted hull band & glowing brass porthole
+  ctx.strokeStyle = "rgba(59, 27, 8, 0.65)";
+  ctx.lineWidth = 1;
+  ctx.beginPath();
+  ctx.moveTo(2, -5.6);
+  ctx.lineTo(2, 5.6);
+  ctx.moveTo(-6, -5.8);
+  ctx.lineTo(-6, 5.8);
+  ctx.stroke();
+
+  ctx.fillStyle = "#FEF9C3";
+  ctx.beginPath();
+  ctx.arc(8.5, -0.5, 2.2, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.strokeStyle = "#78350F";
+  ctx.lineWidth = 0.7;
+  ctx.stroke();
+
+  ctx.restore();
+
+  // 4. Drifting Foreground Silver-Gelatin Clouds gliding smoothly across bottom of Moon
+  const cloudShiftFront = staticMode ? 0 : (t * 11) % (sw + 180);
+  for (let i = 0; i < 4; i++) {
+    const cx =
+      sx + sw + 90 - ((i * sw * 0.34 + cloudShiftFront) % (sw + 180));
+    const cy = sy + sh * (0.68 + (i % 2) * 0.11);
+    const rw = sw * (0.2 + (i % 3) * 0.05);
+    const rh = sh * 0.075;
+    const fgCloud = ctx.createRadialGradient(cx, cy, 2, cx, cy, rw);
+    fgCloud.addColorStop(0, "rgba(226, 232, 240, 0.22)");
+    fgCloud.addColorStop(0.55, "rgba(148, 163, 184, 0.1)");
+    fgCloud.addColorStop(1, "rgba(15, 23, 42, 0)");
+    ctx.fillStyle = fgCloud;
+    ctx.beginPath();
+    ctx.ellipse(cx, cy, rw, rh, 0, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  // 5. Archival 1902 Title Plate Subtitle Bar
+  ctx.fillStyle = "rgba(8, 11, 18, 0.76)";
+  ctx.fillRect(sx + 10, sy + sh - 22, sw - 20, 16);
+  ctx.strokeStyle = "rgba(251, 191, 36, 0.35)";
+  ctx.lineWidth = 0.8;
+  ctx.strokeRect(sx + 10, sy + sh - 22, sw - 20, 16);
+  ctx.fillStyle = "#E2E8F0";
+  ctx.font = "600 9.5px Georgia, serif";
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+  ctx.fillText(
+    lang === "es"
+      ? "« VIAJE A LA LUNA · GRABADO LUNAR 1902 · PROYECCIÓN STARLIGHT »"
+      : "« A TRIP TO THE MOON · 1902 LUNAR ENGRAVING · STARLIGHT PROJECTION »",
+    sx + sw / 2,
+    sy + sh - 14
+  );
+
+  // Subtle curved cinema glass / film-gate vignette & scanlines
+  drawCurvedPhosphorGlassOverlay(ctx, sx, sy, sw, sh, "silver");
 
   ctx.restore();
 }
@@ -414,9 +410,17 @@ export const StarlightDriveInCanvas: React.FC<StarlightDriveInCanvasProps> = ({
   lang,
 }) => {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
-  const starsRef = useRef<StarDot[]>(createStarfield(88));
-  const meteorsRef = useRef<MeteorStreak[]>([]);
-  const nextMeteorRef = useRef<number>(1.8);
+  const elapsedRef = useRef<number>(0);
+  const manualRollStartRef = useRef<number | null>(null);
+  const [trackingPulse, setTrackingPulse] = useState<boolean>(false);
+
+  const trackingCopy = TRACKING_COPY[lang];
+
+  const handleAdjustTracking = () => {
+    manualRollStartRef.current = elapsedRef.current;
+    setTrackingPulse(true);
+    window.setTimeout(() => setTrackingPulse(false), 2850);
+  };
 
   useEffect(() => {
     const canvas = canvasRef.current;
@@ -425,304 +429,325 @@ export const StarlightDriveInCanvas: React.FC<StarlightDriveInCanvasProps> = ({
     if (!ctx) return;
 
     let rafId = 0;
-    let lastTs = performance.now();
-    let elapsedSec = 0;
+    let startTime = 0;
+    const reducedMotion = prefersReducedMotion();
+    const calmMode = calmLights || reducedMotion;
 
-    const renderFrame = (nowTs: number) => {
-      const dt = Math.min(0.05, (nowTs - lastTs) / 1000);
-      lastTs = nowTs;
-      if (!calmLights) {
-        elapsedSec += dt;
-      }
+    const render = (now: number) => {
+      if (!startTime) startTime = now;
+      const t = (now - startTime) / 1000;
+      elapsedRef.current = t;
 
-      const rect = canvas.getBoundingClientRect();
       const dpr = Math.min(window.devicePixelRatio || 1, 2);
-      const targetW = Math.max(320, Math.round(rect.width * dpr));
-      const targetH = Math.max(180, Math.round(rect.height * dpr));
+      const cssW = canvas.clientWidth || 860;
+      const cssH = canvas.clientHeight || 300;
+      const targetW = Math.round(cssW * dpr);
+      const targetH = Math.round(cssH * dpr);
       if (canvas.width !== targetW || canvas.height !== targetH) {
         canvas.width = targetW;
         canvas.height = targetH;
       }
 
-      ctx.save();
-      ctx.scale(dpr, dpr);
-      const w = rect.width;
-      const h = rect.height;
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      const W = cssW;
+      const H = cssH;
 
-      // 1. Deep Arizona Desert Twilight Sky Gradient
-      const sky = ctx.createLinearGradient(0, 0, 0, h);
-      sky.addColorStop(0, "#050816");
-      sky.addColorStop(0.46, "#101633");
-      sky.addColorStop(0.74, "#271b38");
-      sky.addColorStop(0.92, "#4a2730");
-      sky.addColorStop(1, "#1a1119");
+      // 1. Nocturnal Arizona Desert Sky Gradient
+      const sky = ctx.createLinearGradient(0, 0, 0, H);
+      sky.addColorStop(0, "#050712");
+      sky.addColorStop(0.55, "#101633");
+      sky.addColorStop(0.84, "#241d3c");
+      sky.addColorStop(1, "#120d1f");
       ctx.fillStyle = sky;
-      ctx.fillRect(0, 0, w, h);
+      ctx.fillRect(0, 0, W, H);
 
-      // Warm distant Tucson/Sonoran horizon glow
-      const horizonGlow = ctx.createRadialGradient(
-        w * 0.5,
-        h * 0.85,
-        w * 0.05,
-        w * 0.5,
-        h * 0.85,
-        w * 0.62
-      );
-      horizonGlow.addColorStop(
-        0,
-        boothPowered ? "rgba(245, 158, 11, 0.22)" : "rgba(217, 119, 6, 0.14)"
-      );
-      horizonGlow.addColorStop(1, "rgba(217, 119, 6, 0)");
-      ctx.fillStyle = horizonGlow;
-      ctx.fillRect(0, 0, w, h);
-
-      // 2. Twinkling Starfield (strictly < 0.25 Hz gentle shimmer, static in Calm Lights)
-      starsRef.current.forEach((star) => {
-        const twinkle = calmLights
-          ? 0.78
-          : 0.45 + 0.55 * (0.5 + 0.5 * Math.sin(elapsedSec * star.speed + star.phase));
-        ctx.globalAlpha = twinkle;
-        ctx.fillStyle = star.tint;
+      // 2. Desert Starfield (gentle < 0.35 Hz twinkle)
+      for (const s of DESERT_STARS) {
+        const twinkle = calmMode
+          ? s.baseAlpha
+          : s.baseAlpha * (0.72 + 0.28 * Math.sin(t * 1.4 + s.phase));
+        ctx.fillStyle = `rgba(254, 249, 231, ${twinkle.toFixed(3)})`;
         ctx.beginPath();
-        ctx.arc(star.x * w, star.y * h, star.r, 0, Math.PI * 2);
+        ctx.arc(s.x * W, s.y * H, s.r, 0, Math.PI * 2);
         ctx.fill();
-      });
-      ctx.globalAlpha = 1;
-
-      // 3. Periodic Smooth Shooting-Star Meteor Streaks Behind the Drive-In Frame
-      if (!calmLights) {
-        nextMeteorRef.current -= dt;
-        if (nextMeteorRef.current <= 0) {
-          nextMeteorRef.current = 3.2 + Math.random() * 3.8;
-          meteorsRef.current.push({
-            x: w * (0.12 + Math.random() * 0.65),
-            y: h * (0.06 + Math.random() * 0.24),
-            vx: w * (0.28 + Math.random() * 0.16),
-            vy: h * (0.12 + Math.random() * 0.09),
-            life: 0,
-            maxLife: 1.05 + Math.random() * 0.45,
-            length: 48 + Math.random() * 44,
-          });
-        }
-
-        meteorsRef.current = meteorsRef.current.filter((m) => {
-          m.life += dt;
-          m.x += m.vx * dt;
-          m.y += m.vy * dt;
-          if (m.life >= m.maxLife) return false;
-          const t = m.life / m.maxLife;
-          const alpha = Math.sin(t * Math.PI) * 0.85;
-          const mag = Math.hypot(m.vx, m.vy) || 1;
-          const tailX = m.x - (m.vx / mag) * m.length;
-          const tailY = m.y - (m.vy / mag) * m.length;
-
-          const grad = ctx.createLinearGradient(m.x, m.y, tailX, tailY);
-          grad.addColorStop(0, `rgba(254, 243, 199, ${alpha.toFixed(2)})`);
-          grad.addColorStop(1, "rgba(254, 243, 199, 0)");
-          ctx.strokeStyle = grad;
-          ctx.lineWidth = 2;
-          ctx.lineCap = "round";
-          ctx.beginPath();
-          ctx.moveTo(m.x, m.y);
-          ctx.lineTo(tailX, tailY);
-          ctx.stroke();
-
-          ctx.fillStyle = `rgba(255, 255, 255, ${alpha.toFixed(2)})`;
-          ctx.beginPath();
-          ctx.arc(m.x, m.y, 1.8, 0, Math.PI * 2);
-          ctx.fill();
-          return true;
-        });
       }
 
-      // 4. Layered Arizona Red-Rock Mesas & Desert Floor
-      ctx.fillStyle = "#161022";
+      // 3. Distant Sonoran Mesas & Buttes
+      ctx.fillStyle = "#16142c";
       ctx.beginPath();
-      ctx.moveTo(0, h * 0.78);
-      ctx.lineTo(w * 0.11, h * 0.64);
-      ctx.lineTo(w * 0.22, h * 0.64);
-      ctx.lineTo(w * 0.27, h * 0.73);
-      ctx.lineTo(w * 0.68, h * 0.74);
-      ctx.lineTo(w * 0.76, h * 0.62);
-      ctx.lineTo(w * 0.9, h * 0.62);
-      ctx.lineTo(w, h * 0.74);
-      ctx.lineTo(w, h);
-      ctx.lineTo(0, h);
+      ctx.moveTo(0, H * 0.78);
+      ctx.lineTo(W * 0.08, H * 0.66);
+      ctx.lineTo(W * 0.2, H * 0.66);
+      ctx.lineTo(W * 0.26, H * 0.76);
+      ctx.lineTo(W * 0.62, H * 0.76);
+      ctx.lineTo(W * 0.7, H * 0.63);
+      ctx.lineTo(W * 0.84, H * 0.63);
+      ctx.lineTo(W * 0.91, H * 0.74);
+      ctx.lineTo(W, H * 0.71);
+      ctx.lineTo(W, H);
+      ctx.lineTo(0, H);
       ctx.closePath();
       ctx.fill();
 
-      // Saguaro Cactus Silhouettes (left & right desert edges)
+      // Foreground desert ridge + Saguaro cactus silhouettes
+      ctx.fillStyle = "#0b0d1b";
+      ctx.beginPath();
+      ctx.moveTo(0, H * 0.82);
+      ctx.quadraticCurveTo(W * 0.28, H * 0.77, W * 0.52, H * 0.82);
+      ctx.quadraticCurveTo(W * 0.78, H * 0.86, W, H * 0.8);
+      ctx.lineTo(W, H);
+      ctx.lineTo(0, H);
+      ctx.closePath();
+      ctx.fill();
+
       const drawSaguaro = (cx: number, baseY: number, scale: number) => {
-        ctx.fillStyle = "#0b0914";
-        ctx.strokeStyle = "#0b0914";
-        ctx.lineCap = "round";
-        ctx.lineWidth = 7 * scale;
+        ctx.fillStyle = "#080a16";
         ctx.beginPath();
-        ctx.moveTo(cx, baseY);
-        ctx.lineTo(cx, baseY - 46 * scale);
-        ctx.stroke();
-
-        ctx.lineWidth = 5 * scale;
+        ctx.roundRect(
+          cx - 3.5 * scale,
+          baseY - 46 * scale,
+          7 * scale,
+          46 * scale,
+          3.5 * scale
+        );
+        ctx.fill();
         ctx.beginPath();
-        ctx.moveTo(cx, baseY - 22 * scale);
-        ctx.lineTo(cx - 11 * scale, baseY - 22 * scale);
-        ctx.lineTo(cx - 11 * scale, baseY - 35 * scale);
-        ctx.stroke();
-
+        ctx.roundRect(
+          cx - 14 * scale,
+          baseY - 32 * scale,
+          11 * scale,
+          5 * scale,
+          2.5 * scale
+        );
+        ctx.roundRect(
+          cx - 14 * scale,
+          baseY - 44 * scale,
+          5.5 * scale,
+          16 * scale,
+          2.5 * scale
+        );
+        ctx.fill();
         ctx.beginPath();
-        ctx.moveTo(cx, baseY - 28 * scale);
-        ctx.lineTo(cx + 11 * scale, baseY - 28 * scale);
-        ctx.lineTo(cx + 11 * scale, baseY - 41 * scale);
-        ctx.stroke();
+        ctx.roundRect(
+          cx + 3 * scale,
+          baseY - 26 * scale,
+          11 * scale,
+          5 * scale,
+          2.5 * scale
+        );
+        ctx.roundRect(
+          cx + 8.5 * scale,
+          baseY - 39 * scale,
+          5.5 * scale,
+          18 * scale,
+          2.5 * scale
+        );
+        ctx.fill();
       };
-      drawSaguaro(w * 0.08, h * 0.87, Math.min(1.1, h / 280));
-      drawSaguaro(w * 0.91, h * 0.88, Math.min(1.0, h / 300));
-      drawSaguaro(w * 0.16, h * 0.83, Math.min(0.65, h / 420));
+      drawSaguaro(W * 0.08, H * 0.84, 0.92);
+      drawSaguaro(W * 0.16, H * 0.85, 0.65);
+      drawSaguaro(W * 0.89, H * 0.84, 0.95);
+      drawSaguaro(W * 0.94, H * 0.85, 0.6);
 
-      // 5. Outdoor Drive-In Screen Tower (timber & steel support truss)
-      const screenW = Math.min(w * 0.58, h * 1.15);
-      const screenH = screenW * 0.58;
-      const screenX = (w - screenW) * 0.5;
-      const screenY = Math.max(16, h * 0.11);
+      // 4. Giant Starlight Drive-In Outdoor Cinema Tower
+      const screenW = Math.min(W * 0.58, 470);
+      const screenH = Math.min(H * 0.64, 196);
+      const screenX = (W - screenW) / 2;
+      const screenY = Math.max(18, H * 0.09);
 
-      // Steel support legs
-      ctx.strokeStyle = "#262235";
-      ctx.lineWidth = 5;
+      // Support truss legs
+      ctx.strokeStyle = "#26304c";
+      ctx.lineWidth = 4;
+      const legPositions = [0.12, 0.26, 0.74, 0.88];
+      for (const frac of legPositions) {
+        const lx = screenX + screenW * frac;
+        ctx.beginPath();
+        ctx.moveTo(lx, screenY + screenH);
+        ctx.lineTo(lx, H * 0.86);
+        ctx.stroke();
+      }
+      ctx.lineWidth = 1.6;
       ctx.beginPath();
-      ctx.moveTo(screenX + screenW * 0.16, screenY + screenH);
-      ctx.lineTo(screenX + screenW * 0.12, h * 0.86);
-      ctx.moveTo(screenX + screenW * 0.84, screenY + screenH);
-      ctx.lineTo(screenX + screenW * 0.88, h * 0.86);
-      ctx.moveTo(screenX + screenW * 0.5, screenY + screenH);
-      ctx.lineTo(screenX + screenW * 0.5, h * 0.86);
+      ctx.moveTo(screenX + screenW * 0.12, screenY + screenH + 14);
+      ctx.lineTo(screenX + screenW * 0.26, H * 0.84);
+      ctx.moveTo(screenX + screenW * 0.26, screenY + screenH + 14);
+      ctx.lineTo(screenX + screenW * 0.12, H * 0.84);
+      ctx.moveTo(screenX + screenW * 0.74, screenY + screenH + 14);
+      ctx.lineTo(screenX + screenW * 0.88, H * 0.84);
+      ctx.moveTo(screenX + screenW * 0.88, screenY + screenH + 14);
+      ctx.lineTo(screenX + screenW * 0.74, H * 0.84);
       ctx.stroke();
 
-      // Cross-bracing
-      ctx.lineWidth = 2;
-      ctx.strokeStyle = "#332e47";
+      // Projector beam cone (subtle volumetric cone)
+      const beamAlpha = calmMode
+        ? 0.08
+        : 0.075 + 0.025 * Math.sin(t * 2.2);
+      const beam = ctx.createLinearGradient(W * 0.5, H, W * 0.5, screenY);
+      beam.addColorStop(0, `rgba(253, 224, 71, ${beamAlpha * 1.45})`);
+      beam.addColorStop(1, `rgba(226, 232, 240, ${beamAlpha * 0.55})`);
+      ctx.fillStyle = beam;
       ctx.beginPath();
-      ctx.moveTo(screenX + screenW * 0.14, screenY + screenH + 8);
-      ctx.lineTo(screenX + screenW * 0.5, h * 0.82);
-      ctx.moveTo(screenX + screenW * 0.86, screenY + screenH + 8);
-      ctx.lineTo(screenX + screenW * 0.5, h * 0.82);
-      ctx.stroke();
+      ctx.moveTo(W * 0.5 - 10, H * 0.96);
+      ctx.lineTo(screenX + 10, screenY + screenH);
+      ctx.lineTo(screenX + screenW - 10, screenY + screenH);
+      ctx.lineTo(W * 0.5 + 10, H * 0.96);
+      ctx.closePath();
+      ctx.fill();
 
-      // Weathered Outer Screen Frame
-      ctx.fillStyle = "#1c1929";
-      ctx.strokeStyle = boothPowered ? "#f59e0b" : "#524b6b";
-      ctx.lineWidth = 2.5;
+      // Art-Deco Illuminated Marquee Crown above the Screen Tower
+      ctx.fillStyle = "#1E1631";
+      ctx.strokeStyle = boothPowered ? "#FBBF24" : "#926234";
+      ctx.lineWidth = 1.4;
       ctx.beginPath();
-      ctx.roundRect(screenX - 10, screenY - 12, screenW + 20, screenH + 22, 10);
+      ctx.moveTo(screenX + screenW * 0.26, screenY - 6);
+      ctx.quadraticCurveTo(
+        screenX + screenW * 0.5,
+        screenY - 22,
+        screenX + screenW * 0.74,
+        screenY - 6
+      );
+      ctx.closePath();
       ctx.fill();
       ctx.stroke();
 
-      // Warm marquee crown bulbs along top of screen frame (< 0.4 Hz gentle breath)
-      const bulbCount = 11;
-      const bulbGlow = calmLights
-        ? boothPowered
-          ? 0.92
-          : 0.5
-        : (boothPowered ? 0.78 : 0.42) + 0.18 * Math.sin(elapsedSec * 1.4);
-      for (let i = 0; i < bulbCount; i++) {
-        const bx = screenX + (screenW / (bulbCount - 1)) * i;
-        const by = screenY - 6;
+      // Marquee chase bulbs (smooth < 0.4 Hz gentle glow)
+      const bulbCount = 7;
+      for (let b = 0; b < bulbCount; b++) {
+        const u = (b + 0.5) / bulbCount;
+        const bx = screenX + screenW * (0.3 + u * 0.4);
+        const by = screenY - 9 - Math.sin(u * Math.PI) * 7.5;
+        const glow = calmMode
+          ? 0.85
+          : 0.65 + 0.35 * Math.sin(t * 1.8 + b * 0.7);
         ctx.fillStyle = boothPowered
-          ? `rgba(253, 224, 71, ${bulbGlow.toFixed(2)})`
-          : `rgba(251, 191, 36, ${(bulbGlow * 0.7).toFixed(2)})`;
+          ? `rgba(254, 240, 138, ${glow.toFixed(3)})`
+          : `rgba(251, 191, 36, ${(glow * 0.65).toFixed(3)})`;
         ctx.beginPath();
-        ctx.arc(bx, by, boothPowered ? 2.8 : 2.1, 0, Math.PI * 2);
+        ctx.arc(bx, by, 2.2, 0, Math.PI * 2);
         ctx.fill();
       }
 
-      // 6. Public-Domain B&W Silent Cinema Inside the Screen
-      drawMeliesSilentFilm(
+      // Outer cinema bezel housing
+      ctx.fillStyle = "#182038";
+      ctx.strokeStyle = boothPowered ? "#FBBF24" : "#64748B";
+      ctx.lineWidth = boothPowered ? 2.6 : 1.8;
+      ctx.beginPath();
+      ctx.roundRect(screenX - 8, screenY - 8, screenW + 16, screenH + 16, 10);
+      ctx.fill();
+      ctx.stroke();
+
+      // 5. Render Richly Shaded 1902 Engraved Cratered Moon Portrait Inside the Screen
+      drawEngravedLunarBroadcast(
         ctx,
         screenX,
         screenY,
         screenW,
         screenH,
-        elapsedSec,
-        calmLights,
+        t,
+        calmMode,
         lang
       );
 
-      // 7. Subtle Volumetric Projection Beam from Lower Booth toward Screen
-      const beamAlpha = boothPowered ? 0.11 : 0.055;
-      const beamGrad = ctx.createLinearGradient(
-        w * 0.5,
-        h,
-        w * 0.5,
-        screenY + screenH * 0.5
+      // 6. Occasional Upward-Rolling 75% SMPTE NTSC Color Bars & Chroma Shift (every ~21s or on click)
+      const rollProgress = computeVHoldRollProgress(
+        t,
+        21,
+        manualRollStartRef.current,
+        calmMode
       );
-      beamGrad.addColorStop(0, `rgba(254, 243, 199, ${(beamAlpha * 1.4).toFixed(3)})`);
-      beamGrad.addColorStop(1, "rgba(254, 243, 199, 0)");
-      ctx.fillStyle = beamGrad;
-      ctx.beginPath();
-      ctx.moveTo(w * 0.48, h);
-      ctx.lineTo(w * 0.52, h);
-      ctx.lineTo(screenX + screenW, screenY + screenH);
-      ctx.lineTo(screenX, screenY + screenH);
-      ctx.closePath();
-      ctx.fill();
-
-      // 8. Drive-In Desert Lot Ground & Parked Vintage Car Silhouettes
-      ctx.fillStyle = "#090812";
-      ctx.fillRect(0, h * 0.84, w, h * 0.16);
-
-      const drawParkedCar = (cx: number, cy: number, cw: number) => {
-        ctx.fillStyle = "#11101d";
-        // Body
-        ctx.beginPath();
-        ctx.roundRect(cx - cw * 0.5, cy - cw * 0.2, cw, cw * 0.24, 6);
-        ctx.fill();
-        // Cabin roof
-        ctx.beginPath();
-        ctx.roundRect(cx - cw * 0.32, cy - cw * 0.36, cw * 0.64, cw * 0.2, 7);
-        ctx.fill();
-        // Warm red taillights
-        ctx.fillStyle = "rgba(244, 63, 94, 0.82)";
-        ctx.beginPath();
-        ctx.arc(cx - cw * 0.38, cy - cw * 0.08, 2.6, 0, Math.PI * 2);
-        ctx.arc(cx + cw * 0.38, cy - cw * 0.08, 2.6, 0, Math.PI * 2);
-        ctx.fill();
-        // Vintage window speaker post beside car
-        ctx.strokeStyle = "#3f3a52";
-        ctx.lineWidth = 2;
-        ctx.beginPath();
-        ctx.moveTo(cx + cw * 0.62, cy + cw * 0.04);
-        ctx.lineTo(cx + cw * 0.62, cy - cw * 0.28);
-        ctx.stroke();
-        ctx.fillStyle = "#64748b";
-        ctx.fillRect(cx + cw * 0.58, cy - cw * 0.32, 6, 7);
-      };
-
-      const carScale = Math.min(84, w * 0.11);
-      drawParkedCar(w * 0.26, h * 0.93, carScale);
-      drawParkedCar(w * 0.5, h * 0.95, carScale * 1.08);
-      drawParkedCar(w * 0.74, h * 0.93, carScale);
-
-      ctx.restore();
-
-      if (!calmLights) {
-        rafId = window.requestAnimationFrame(renderFrame);
+      if (rollProgress !== null) {
+        drawVHoldSmpteRoll(
+          ctx,
+          screenX,
+          screenY,
+          screenW,
+          screenH,
+          rollProgress,
+          trackingCopy.rollingStatus
+        );
       }
+
+      // 7. Three Iconic Desert Speaker Posts & Booth Lamp Glow Along the Foreground Lot
+      const postColor = boothPowered ? "#FBBF24" : "#64748B";
+      const posts = [0.22, 0.36, 0.64, 0.78];
+      for (const pf of posts) {
+        const px = W * pf;
+        const py = H * 0.84;
+        ctx.strokeStyle = "#334155";
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.moveTo(px, py);
+        ctx.lineTo(px, H * 0.96);
+        ctx.stroke();
+
+        ctx.fillStyle = "#1E293B";
+        ctx.strokeStyle = postColor;
+        ctx.lineWidth = 1.2;
+        ctx.beginPath();
+        ctx.roundRect(px - 7, py - 8, 14, 10, 3);
+        ctx.fill();
+        ctx.stroke();
+      }
+
+      // Warm three-engine ambient reflection across the gravel lot (smooth < 0.5 Hz)
+      const breath = calmMode ? 0.22 : 0.16 + 0.08 * Math.sin(t * 2.4);
+      const glowStops: [number, string][] = [
+        [0.24, `rgba(225, 29, 72, ${boothPowered ? breath * 1.4 : breath * 0.45})`],
+        [0.5, `rgba(245, 158, 11, ${boothPowered ? breath * 1.5 : breath * 0.45})`],
+        [0.76, `rgba(14, 165, 233, ${boothPowered ? breath * 1.4 : breath * 0.45})`],
+      ];
+      for (const [fx, col] of glowStops) {
+        const rg = ctx.createRadialGradient(
+          W * fx,
+          H * 0.96,
+          4,
+          W * fx,
+          H * 0.96,
+          W * 0.16
+        );
+        rg.addColorStop(0, col);
+        rg.addColorStop(1, "rgba(0,0,0,0)");
+        ctx.fillStyle = rg;
+        ctx.fillRect(W * fx - W * 0.16, H * 0.76, W * 0.32, H * 0.24);
+      }
+
+      rafId = window.requestAnimationFrame(render);
     };
 
-    rafId = window.requestAnimationFrame(renderFrame);
+    rafId = window.requestAnimationFrame(render);
     return () => {
       if (rafId) window.cancelAnimationFrame(rafId);
     };
-  }, [boothPowered, calmLights, lang]);
+  }, [boothPowered, calmLights, lang, trackingCopy.rollingStatus]);
 
   return (
-    <canvas
-      ref={canvasRef}
-      className="w-full h-[220px] sm:h-[290px] md:h-[330px] block rounded-xl border border-slate-700/80"
-      aria-label={
-        lang === "es"
-          ? "Escena nocturna del Autocine Starlight proyectando Viaje a la Luna de 1902 bajo un cielo estrellado de Arizona"
-          : "Nocturnal Arizona desert Starlight Drive-In screening a procedural 1902 Trip to the Moon tribute under twinkling stars"
-      }
-    />
+    <div className="relative w-full overflow-hidden rounded-2xl border border-amber-400/35 bg-[#060916] shadow-[0_18px_45px_rgba(0,0,0,0.55)] group">
+      <canvas
+        ref={canvasRef}
+        onClick={handleAdjustTracking}
+        className="w-full h-[215px] sm:h-[275px] block cursor-pointer"
+        role="img"
+        aria-label={
+          lang === "es"
+            ? "Autocine Starlight en el desierto nocturno proyectando el retrato grabado de la Luna de 1902 con cohete de latón. Toca para ajustar señal V-HOLD."
+            : "Starlight Drive-In theater in the desert night projecting a shaded 1902 engraved cratered Moon portrait with vintage brass rocket. Click to adjust V-HOLD tracking."
+        }
+      />
+
+      {/* Clickable Bilingual V-HOLD Adjust Tracking Control */}
+      <button
+        type="button"
+        onClick={handleAdjustTracking}
+        aria-label={trackingCopy.trackingAria}
+        className="absolute bottom-2.5 right-2.5 inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-[#090E1D]/88 hover:bg-[#141D38] border border-amber-400/50 text-amber-200 text-[11px] font-bold shadow-md backdrop-blur-sm transition-colors cursor-pointer"
+      >
+        <RetroCrtTvIcon size={16} accent="amber" />
+        <span>
+          {trackingPulse
+            ? trackingCopy.rollingStatus
+            : trackingCopy.adjustTracking}
+        </span>
+      </button>
+    </div>
   );
 };

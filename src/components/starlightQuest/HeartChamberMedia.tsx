@@ -1,44 +1,411 @@
 /* Copyright (c) 2026 Unbroken Press LLC. All Rights Reserved. */
-import React, { useEffect, useRef } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { QuestLang } from "../../config/starlightQuestConfig";
+import {
+  computeVHoldRollProgress,
+  drawBakeliteCrtCabinet,
+  drawCurvedPhosphorGlassOverlay,
+  drawVHoldSmpteRoll,
+  prefersReducedMotion,
+  RetroCrtTvIcon,
+  TRACKING_COPY,
+} from "./RetroBroadcastPrimitives";
+
+const PORTHOLE_STARS = Array.from({ length: 34 }, (_, i) => ({
+  x: ((i * 59 + 13) % 92 + 4) / 100,
+  y: ((i * 37 + 9) % 58 + 6) / 100,
+  r: 0.7 + (i % 3) * 0.45,
+  phase: i * 0.85,
+}));
 
 /**
- * Circular brass-rimmed projection porthole showing the Arizona desert night sky,
- * periodic shooting stars, and a smooth 0.7 Hz crimson booth neon rim glow
- * (WCAG 2.3.1 strictly < 3 Hz, honors Calm Lights & prefers-reduced-motion).
+ * Shared richly shaded twilight desert cactus bloom & pollinating moth broadcast renderer
+ * in lush multi-stop grayscale/sepia tones with optical depth-of-field vignette.
+ * Used on both the Heart Chamber II Preview Monitor and Ticket Alley Security CRT.
+ * Zero stick-figures, zero cartoon boats, all motion smooth < 0.5 Hz.
+ */
+function drawDesertBloomMothBroadcast(
+  ctx: CanvasRenderingContext2D,
+  sx: number,
+  sy: number,
+  sw: number,
+  sh: number,
+  t: number,
+  staticMode: boolean,
+  lang: QuestLang,
+  compact: boolean
+) {
+  ctx.save();
+  ctx.beginPath();
+  ctx.rect(sx, sy, sw, sh);
+  ctx.clip();
+
+  // 1. Lush multi-stop sepia / silver-gelatin twilight sky backdrop with soft bokeh depth
+  const bg = ctx.createRadialGradient(
+    sx + sw * 0.36,
+    sy + sh * 0.42,
+    sh * 0.05,
+    sx + sw * 0.5,
+    sy + sh * 0.52,
+    sw * 0.82
+  );
+  bg.addColorStop(0, "#5C5248");
+  bg.addColorStop(0.38, "#342E28");
+  bg.addColorStop(0.74, "#1C1816");
+  bg.addColorStop(1, "#0C0A09");
+  ctx.fillStyle = bg;
+  ctx.fillRect(sx, sy, sw, sh);
+
+  // Soft twilight horizon haze & distant Sonoran ridge silhouette (out-of-focus depth layer)
+  ctx.fillStyle = "rgba(214, 200, 182, 0.08)";
+  ctx.beginPath();
+  ctx.ellipse(sx + sw * 0.35, sy + sh * 0.32, sw * 0.34, sh * 0.24, 0, 0, Math.PI * 2);
+  ctx.fill();
+
+  ctx.fillStyle = "rgba(18, 15, 13, 0.72)";
+  ctx.beginPath();
+  ctx.moveTo(sx, sy + sh * 0.78);
+  ctx.quadraticCurveTo(sx + sw * 0.26, sy + sh * 0.64, sx + sw * 0.54, sy + sh * 0.74);
+  ctx.quadraticCurveTo(sx + sw * 0.8, sy + sh * 0.62, sx + sw, sy + sh * 0.75);
+  ctx.lineTo(sx + sw, sy + sh);
+  ctx.lineTo(sx, sy + sh);
+  ctx.closePath();
+  ctx.fill();
+
+  // Soft optical depth-of-field bokeh orbs (distant desert moonlit dew / pollen mist)
+  const bokehs = [
+    { x: 0.18, y: 0.26, r: 0.09, a: 0.11 },
+    { x: 0.82, y: 0.22, r: 0.075, a: 0.09 },
+    { x: 0.68, y: 0.68, r: 0.11, a: 0.07 },
+    { x: 0.14, y: 0.66, r: 0.065, a: 0.08 },
+  ];
+  for (let i = 0; i < bokehs.length; i++) {
+    const bk = bokehs[i];
+    const drift = staticMode ? 0 : Math.sin(t * 0.7 + i * 1.4) * 2.5;
+    const bx = sx + sw * bk.x + drift;
+    const by = sy + sh * bk.y;
+    const br = sh * bk.r;
+    const bgOrb = ctx.createRadialGradient(bx, by, 1, bx, by, br);
+    bgOrb.addColorStop(0, `rgba(244, 234, 218, ${bk.a})`);
+    bgOrb.addColorStop(0.75, `rgba(214, 198, 178, ${bk.a * 0.45})`);
+    bgOrb.addColorStop(1, "rgba(214, 198, 178, 0)");
+    ctx.fillStyle = bgOrb;
+    ctx.beginPath();
+    ctx.arc(bx, by, br, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  // 2. Sculpted Foreground Saguaro / Night-Blooming Cactus Crown (Left-Center)
+  const cactusX = sx + sw * 0.34;
+  const cactusBaseY = sy + sh * 1.05;
+  const cactusTopY = sy + sh * 0.56;
+  const cactusW = Math.min(sw * 0.24, sh * 0.38);
+
+  // Shaded ribbed saguaro column
+  const stemGrad = ctx.createLinearGradient(
+    cactusX - cactusW * 0.55,
+    cactusTopY,
+    cactusX + cactusW * 0.55,
+    cactusTopY
+  );
+  stemGrad.addColorStop(0, "#12100E");
+  stemGrad.addColorStop(0.35, "#3E3831");
+  stemGrad.addColorStop(0.62, "#5F564B");
+  stemGrad.addColorStop(0.88, "#29241F");
+  stemGrad.addColorStop(1, "#0E0C0A");
+  ctx.fillStyle = stemGrad;
+  ctx.beginPath();
+  ctx.moveTo(cactusX - cactusW * 0.48, cactusBaseY);
+  ctx.quadraticCurveTo(
+    cactusX - cactusW * 0.54,
+    cactusTopY + 12,
+    cactusX - cactusW * 0.32,
+    cactusTopY
+  );
+  ctx.quadraticCurveTo(cactusX, cactusTopY - 8, cactusX + cactusW * 0.32, cactusTopY);
+  ctx.quadraticCurveTo(
+    cactusX + cactusW * 0.54,
+    cactusTopY + 12,
+    cactusX + cactusW * 0.48,
+    cactusBaseY
+  );
+  ctx.closePath();
+  ctx.fill();
+
+  // Vertical pleated ribs & fine sunlit spine tufts along the cactus crown
+  for (let rib = -2; rib <= 2; rib++) {
+    const rx = cactusX + rib * (cactusW * 0.16);
+    ctx.strokeStyle =
+      rib === 0 || rib === 1
+        ? "rgba(218, 206, 188, 0.24)"
+        : "rgba(12, 10, 9, 0.48)";
+    ctx.lineWidth = 1.1;
+    ctx.beginPath();
+    ctx.moveTo(rx, cactusTopY + 2);
+    ctx.quadraticCurveTo(rx + rib * 2.5, (cactusTopY + cactusBaseY) * 0.5, rx + rib * 4, cactusBaseY);
+    ctx.stroke();
+
+    // Delicate spine bursts along outer edges
+    if (!compact && (rib === -2 || rib === 2)) {
+      ctx.strokeStyle = "rgba(232, 222, 204, 0.32)";
+      ctx.lineWidth = 0.7;
+      for (let sp = 0; sp < 4; sp++) {
+        const syPos = cactusTopY + 12 + sp * (sh * 0.1);
+        const dir = rib < 0 ? -1 : 1;
+        ctx.beginPath();
+        ctx.moveTo(rx + dir * 2, syPos);
+        ctx.lineTo(rx + dir * 8, syPos - 3);
+        ctx.moveTo(rx + dir * 2, syPos);
+        ctx.lineTo(rx + dir * 7, syPos + 2);
+        ctx.stroke();
+      }
+    }
+  }
+
+  // 3. Detailed Luminous Desert Cactus Bloom (sculpted layered petals + radiant stamen cup)
+  const bloomX = cactusX + cactusW * 0.06;
+  const bloomY = cactusTopY - sh * 0.03;
+  const bloomScale = Math.min(sw * 0.0029, sh * 0.0052);
+  const breatheBloom = staticMode ? 1 : 1 + 0.028 * Math.sin(t * 1.4);
+
+  ctx.save();
+  ctx.translate(bloomX, bloomY);
+  ctx.scale(bloomScale * breatheBloom, bloomScale * breatheBloom);
+
+  // Soft floral moonlight halo behind the open bloom
+  const bloomGlow = ctx.createRadialGradient(0, -14, 6, 0, -10, 74);
+  bloomGlow.addColorStop(0, "rgba(250, 244, 232, 0.34)");
+  bloomGlow.addColorStop(0.55, "rgba(214, 200, 180, 0.12)");
+  bloomGlow.addColorStop(1, "rgba(214, 200, 180, 0)");
+  ctx.fillStyle = bloomGlow;
+  ctx.beginPath();
+  ctx.arc(0, -12, 74, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Back sepal petals (darker sepia shading)
+  const backAngles = [-1.22, -0.78, -0.25, 0.25, 0.78, 1.22];
+  for (const ang of backAngles) {
+    ctx.save();
+    ctx.rotate(ang);
+    const pg = ctx.createLinearGradient(0, 0, 0, -56);
+    pg.addColorStop(0, "#3D342C");
+    pg.addColorStop(0.55, "#8E8274");
+    pg.addColorStop(1, "#CFC4B4");
+    ctx.fillStyle = pg;
+    ctx.beginPath();
+    ctx.moveTo(0, 4);
+    ctx.bezierCurveTo(-14, -14, -12, -44, 0, -58);
+    ctx.bezierCurveTo(12, -44, 14, -14, 0, 4);
+    ctx.closePath();
+    ctx.fill();
+    ctx.strokeStyle = "rgba(28, 22, 18, 0.45)";
+    ctx.lineWidth = 1;
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  // Front sculpted luminous petals (ivory-silver chiaroscuro with midrib vein)
+  const frontAngles = [-0.92, -0.45, 0, 0.45, 0.92];
+  for (const ang of frontAngles) {
+    ctx.save();
+    ctx.rotate(ang);
+    const fg = ctx.createLinearGradient(-10, -4, 10, -52);
+    fg.addColorStop(0, "#6E6358");
+    fg.addColorStop(0.45, "#CFC5B6");
+    fg.addColorStop(0.88, "#F5EFE4");
+    fg.addColorStop(1, "#FFFFFF");
+    ctx.fillStyle = fg;
+    ctx.beginPath();
+    ctx.moveTo(0, 6);
+    ctx.bezierCurveTo(-16, -12, -13, -40, 0, -52);
+    ctx.bezierCurveTo(13, -40, 16, -12, 0, 6);
+    ctx.closePath();
+    ctx.fill();
+    // Delicate translucent petal vein
+    ctx.strokeStyle = "rgba(120, 108, 94, 0.35)";
+    ctx.lineWidth = 0.9;
+    ctx.beginPath();
+    ctx.moveTo(0, 2);
+    ctx.lineTo(0, -46);
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  // Radiant golden-sepia stamen crown & pollen anthers
+  for (let s = -4; s <= 4; s++) {
+    const a = s * 0.17;
+    const len = 26 + (4 - Math.abs(s)) * 3.2;
+    const tipX = Math.sin(a) * len;
+    const tipY = -Math.cos(a) * len - 4;
+    ctx.strokeStyle = "rgba(236, 224, 198, 0.8)";
+    ctx.lineWidth = 1.2;
+    ctx.beginPath();
+    ctx.moveTo(0, -2);
+    ctx.quadraticCurveTo(tipX * 0.5, tipY * 0.45, tipX, tipY);
+    ctx.stroke();
+
+    ctx.fillStyle = "#FEF3C7";
+    ctx.beginPath();
+    ctx.ellipse(tipX, tipY, 2.3, 1.4, a, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  // Calyx shadow cup at blossom base
+  ctx.fillStyle = "#241E1A";
+  ctx.beginPath();
+  ctx.ellipse(0, 6, 17, 7, 0, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.restore();
+
+  // 4. Pollinating Desert Hawkmoth / Yucca Moth Silhouette (smooth hover < 0.45 Hz)
+  const hoverX = staticMode ? 0 : Math.sin(t * 1.15) * (sw * 0.035);
+  const hoverY = staticMode ? 0 : Math.cos(t * 1.65) * (sh * 0.045);
+  const wingGlide = staticMode ? 0.85 : 0.72 + 0.28 * Math.sin(t * 2.6); // ~0.41 Hz smooth wing glide
+  const mothX = sx + sw * 0.66 + hoverX;
+  const mothY = sy + sh * 0.38 + hoverY;
+  const mothScale = Math.min(sw * 0.0028, sh * 0.0052);
+
+  ctx.save();
+  ctx.translate(mothX, mothY);
+  ctx.rotate(-0.28 + (staticMode ? 0 : Math.sin(t * 1.1) * 0.06));
+  ctx.scale(mothScale, mothScale);
+
+  // Delicate curved proboscis reaching toward the desert cactus bloom
+  ctx.strokeStyle = "rgba(240, 232, 218, 0.72)";
+  ctx.lineWidth = 1.3;
+  ctx.beginPath();
+  ctx.moveTo(-16, 4);
+  ctx.quadraticCurveTo(-46, 16, -68, 28);
+  ctx.stroke();
+
+  // Far Wing (behind body, darker shaded sepia silhouette)
+  ctx.save();
+  ctx.scale(1, 0.62 + wingGlide * 0.38);
+  const farWing = ctx.createLinearGradient(0, 0, 42, -52);
+  farWing.addColorStop(0, "#1C1714");
+  farWing.addColorStop(0.65, "#4E453D");
+  farWing.addColorStop(1, "#9E9282");
+  ctx.fillStyle = farWing;
+  ctx.beginPath();
+  ctx.moveTo(-4, -2);
+  ctx.bezierCurveTo(6, -34, 34, -56, 52, -40);
+  ctx.bezierCurveTo(46, -18, 28, -4, 4, 4);
+  ctx.closePath();
+  ctx.fill();
+  ctx.restore();
+
+  // Near Forewing & Hindwing with translucent sepia silver veins
+  ctx.save();
+  ctx.scale(1, 0.48 + wingGlide * 0.52);
+  const nearWing = ctx.createLinearGradient(-4, 0, 56, -38);
+  nearWing.addColorStop(0, "#241E1A");
+  nearWing.addColorStop(0.45, "#695E52");
+  nearWing.addColorStop(0.85, "#C7BCB0");
+  nearWing.addColorStop(1, "#EDE5D8");
+  ctx.fillStyle = nearWing;
+  ctx.beginPath();
+  ctx.moveTo(-6, 0);
+  ctx.bezierCurveTo(10, -30, 44, -46, 60, -24);
+  ctx.bezierCurveTo(50, -4, 30, 10, 6, 8);
+  ctx.closePath();
+  ctx.fill();
+  ctx.strokeStyle = "rgba(248, 243, 234, 0.42)";
+  ctx.lineWidth = 1;
+  ctx.stroke();
+
+  // Delicate forewing eye-spot & radial wing venation
+  ctx.strokeStyle = "rgba(28, 22, 18, 0.42)";
+  ctx.lineWidth = 0.85;
+  ctx.beginPath();
+  ctx.moveTo(0, 0);
+  ctx.lineTo(44, -22);
+  ctx.moveTo(2, 2);
+  ctx.lineTo(40, -10);
+  ctx.moveTo(4, 4);
+  ctx.lineTo(30, 2);
+  ctx.stroke();
+
+  // Hindwing scallop
+  ctx.fillStyle = "rgba(86, 77, 68, 0.88)";
+  ctx.beginPath();
+  ctx.moveTo(2, 4);
+  ctx.bezierCurveTo(22, 12, 34, 24, 20, 28);
+  ctx.bezierCurveTo(8, 26, -2, 16, -2, 6);
+  ctx.closePath();
+  ctx.fill();
+  ctx.restore();
+
+  // Sculpted Thorax, Head, Abdomen & Feathered Antennae
+  const bodyGrad = ctx.createLinearGradient(-16, -5, 22, 8);
+  bodyGrad.addColorStop(0, "#D6CBB9");
+  bodyGrad.addColorStop(0.45, "#595047");
+  bodyGrad.addColorStop(1, "#1C1714");
+  ctx.fillStyle = bodyGrad;
+  ctx.beginPath();
+  ctx.ellipse(2, 3, 18, 5.5, 0.16, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.beginPath();
+  ctx.arc(-13, 0, 5.2, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Feathered antennae
+  ctx.strokeStyle = "#E7DEC8";
+  ctx.lineWidth = 1.1;
+  ctx.beginPath();
+  ctx.moveTo(-16, -2);
+  ctx.quadraticCurveTo(-28, -14, -36, -11);
+  ctx.moveTo(-15, -4);
+  ctx.quadraticCurveTo(-22, -18, -30, -18);
+  ctx.stroke();
+
+  ctx.restore();
+
+  // 5. Gently Drifting Moonlit Pollen Motes between Bloom & Moth
+  for (let p = 0; p < (compact ? 6 : 11); p++) {
+    const phase = p * 0.95;
+    const driftX = staticMode ? 0 : Math.sin(t * 0.8 + phase) * 8;
+    const driftY = staticMode ? 0 : Math.cos(t * 0.65 + phase) * 5;
+    const px = sx + sw * (0.28 + ((p * 17) % 52) / 100) + driftX;
+    const py = sy + sh * (0.26 + ((p * 23) % 44) / 100) + driftY;
+    const alpha = 0.25 + (p % 3) * 0.16;
+    ctx.fillStyle = `rgba(250, 240, 215, ${alpha.toFixed(2)})`;
+    ctx.beginPath();
+    ctx.arc(px, py, compact ? 1.1 : 1.45, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  // Subtle archival field-reel stamp along bottom (non-compact mode)
+  if (!compact) {
+    ctx.fillStyle = "rgba(12, 10, 9, 0.72)";
+    ctx.fillRect(sx + 8, sy + sh - 20, sw - 16, 14);
+    ctx.fillStyle = "rgba(232, 222, 204, 0.86)";
+    ctx.font = "600 9px monospace";
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.fillText(
+      lang === "es"
+        ? "CARRETE 03 · FLOR DEL DESIERTO Y POLILLA · CREPÚSCULO"
+        : "REEL 03 · SONORAN CACTUS BLOOM & MOTH · TWILIGHT",
+      sx + sw / 2,
+      sy + sh - 13
+    );
+  }
+
+  // Curved glass reflection, subtle scanlines & depth-of-field edge vignette
+  drawCurvedPhosphorGlassOverlay(ctx, sx, sy, sw, sh, "sepia");
+
+  ctx.restore();
+}
+
+/**
+ * 1. Upstairs Projection Porthole Window looking out over the twilight Sonoran desert sky
+ * bathed in WCAG 2.3.1 safe smooth crimson booth neon (< 0.55 Hz).
  */
 export const ProjectionPortholeCanvas: React.FC<{
   calmLights: boolean;
   lang: QuestLang;
 }> = ({ calmLights, lang }) => {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
-  const starsRef = useRef(
-    Array.from({ length: 42 }, (_, idx) => ({
-      x: Math.random(),
-      y: Math.random() * 0.78,
-      r: 0.7 + (idx % 3) * 0.45,
-      phase: Math.random() * Math.PI * 2,
-    }))
-  );
-  const meteorRef = useRef<{
-    active: boolean;
-    x: number;
-    y: number;
-    vx: number;
-    vy: number;
-    life: number;
-    maxLife: number;
-    cooldown: number;
-  }>({
-    active: false,
-    x: 0,
-    y: 0,
-    vx: 0,
-    vy: 0,
-    life: 0,
-    maxLife: 1,
-    cooldown: 1.5,
-  });
 
   useEffect(() => {
     const canvas = canvasRef.current;
@@ -47,177 +414,145 @@ export const ProjectionPortholeCanvas: React.FC<{
     if (!ctx) return;
 
     let rafId = 0;
-    let lastTs = performance.now();
-    let elapsed = 0;
+    let start = 0;
+    const calmMode = calmLights || prefersReducedMotion();
 
     const draw = (now: number) => {
-      const dt = Math.min(0.05, (now - lastTs) / 1000);
-      lastTs = now;
-      if (!calmLights) elapsed += dt;
+      if (!start) start = now;
+      const t = (now - start) / 1000;
 
-      const rect = canvas.getBoundingClientRect();
       const dpr = Math.min(window.devicePixelRatio || 1, 2);
-      const cw = Math.max(180, Math.round(rect.width * dpr));
-      const ch = Math.max(180, Math.round(rect.height * dpr));
-      if (canvas.width !== cw || canvas.height !== ch) {
-        canvas.width = cw;
-        canvas.height = ch;
+      const cssW = canvas.clientWidth || 380;
+      const cssH = canvas.clientHeight || 190;
+      const tw = Math.round(cssW * dpr);
+      const th = Math.round(cssH * dpr);
+      if (canvas.width !== tw || canvas.height !== th) {
+        canvas.width = tw;
+        canvas.height = th;
       }
 
-      ctx.save();
-      ctx.scale(dpr, dpr);
-      const w = rect.width;
-      const h = rect.height;
-      const cx = w * 0.5;
-      const cy = h * 0.5;
-      const radius = Math.min(w, h) * 0.42;
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      const W = cssW;
+      const H = cssH;
 
-      // Booth wall background with smooth 0.7 Hz crimson neon breathe
-      // 0.7 Hz => angular frequency = 2 * PI * 0.7 ≈ 4.398 rad/s
-      const pulse = calmLights
-        ? 0.55
-        : 0.35 + 0.35 * (0.5 + 0.5 * Math.sin(elapsed * Math.PI * 2 * 0.7));
+      // Dark wood projection booth wall
+      ctx.fillStyle = "#120c18";
+      ctx.fillRect(0, 0, W, H);
 
-      ctx.fillStyle = "#120914";
-      ctx.fillRect(0, 0, w, h);
+      // Porthole viewport frame
+      const padX = 18;
+      const padY = 16;
+      const vw = W - padX * 2;
+      const vh = H - padY * 2;
 
-      const neonAura = ctx.createRadialGradient(
-        cx,
-        cy,
-        radius * 0.85,
-        cx,
-        cy,
-        Math.max(w, h) * 0.62
-      );
-      neonAura.addColorStop(0, `rgba(225, 29, 72, ${(0.42 * pulse).toFixed(3)})`);
-      neonAura.addColorStop(0.55, `rgba(159, 18, 57, ${(0.22 * pulse).toFixed(3)})`);
-      neonAura.addColorStop(1, "rgba(18, 9, 20, 0)");
-      ctx.fillStyle = neonAura;
-      ctx.fillRect(0, 0, w, h);
-
-      // Circular porthole clip
       ctx.save();
       ctx.beginPath();
-      ctx.arc(cx, cy, radius, 0, Math.PI * 2);
+      ctx.roundRect(padX, padY, vw, vh, 12);
       ctx.clip();
 
-      const sky = ctx.createLinearGradient(0, cy - radius, 0, cy + radius);
-      sky.addColorStop(0, "#050919");
-      sky.addColorStop(0.65, "#151836");
-      sky.addColorStop(1, "#3d1d2d");
+      // Twilight Sonoran Desert Sky
+      const sky = ctx.createLinearGradient(0, padY, 0, padY + vh);
+      sky.addColorStop(0, "#080b1c");
+      sky.addColorStop(0.55, "#1d1533");
+      sky.addColorStop(1, "#33162a");
       ctx.fillStyle = sky;
-      ctx.fillRect(cx - radius, cy - radius, radius * 2, radius * 2);
+      ctx.fillRect(padX, padY, vw, vh);
 
-      // Stars
-      starsRef.current.forEach((s) => {
-        const a = calmLights
-          ? 0.82
-          : 0.45 + 0.55 * (0.5 + 0.5 * Math.sin(elapsed * 1.1 + s.phase));
-        ctx.fillStyle = `rgba(254, 243, 199, ${a.toFixed(2)})`;
+      // Gentle stars
+      for (const st of PORTHOLE_STARS) {
+        const a = calmMode ? 0.65 : 0.48 + 0.35 * Math.sin(t * 1.4 + st.phase);
+        ctx.fillStyle = `rgba(255, 248, 232, ${a.toFixed(3)})`;
         ctx.beginPath();
-        ctx.arc(
-          cx - radius + s.x * radius * 2,
-          cy - radius + s.y * radius * 2,
-          s.r,
-          0,
-          Math.PI * 2
-        );
+        ctx.arc(padX + st.x * vw, padY + st.y * vh, st.r, 0, Math.PI * 2);
         ctx.fill();
-      });
-
-      // Periodic shooting star behind porthole glass
-      const m = meteorRef.current;
-      if (!calmLights) {
-        if (!m.active) {
-          m.cooldown -= dt;
-          if (m.cooldown <= 0) {
-            m.active = true;
-            m.x = cx - radius * 0.75;
-            m.y = cy - radius * (0.2 + Math.random() * 0.45);
-            m.vx = radius * 1.6;
-            m.vy = radius * 0.62;
-            m.life = 0;
-            m.maxLife = 0.85;
-            m.cooldown = 3.4 + Math.random() * 3.0;
-          }
-        } else {
-          m.life += dt;
-          m.x += m.vx * dt;
-          m.y += m.vy * dt;
-          const t = m.life / m.maxLife;
-          if (t >= 1) {
-            m.active = false;
-          } else {
-            const alpha = Math.sin(t * Math.PI) * 0.9;
-            const tailX = m.x - m.vx * 0.16;
-            const tailY = m.y - m.vy * 0.16;
-            const grad = ctx.createLinearGradient(m.x, m.y, tailX, tailY);
-            grad.addColorStop(0, `rgba(255, 251, 235, ${alpha.toFixed(2)})`);
-            grad.addColorStop(1, "rgba(255, 251, 235, 0)");
-            ctx.strokeStyle = grad;
-            ctx.lineWidth = 2;
-            ctx.beginPath();
-            ctx.moveTo(m.x, m.y);
-            ctx.lineTo(tailX, tailY);
-            ctx.stroke();
-          }
-        }
       }
 
-      // Distant desert mesa & drive-in rooftop silhouette inside porthole
-      ctx.fillStyle = "#090713";
+      // Distant glowing desert mesas & saguaro ridge
+      ctx.fillStyle = "#160d20";
       ctx.beginPath();
-      ctx.moveTo(cx - radius, cy + radius * 0.52);
-      ctx.lineTo(cx - radius * 0.32, cy + radius * 0.36);
-      ctx.lineTo(cx + radius * 0.12, cy + radius * 0.36);
-      ctx.lineTo(cx + radius * 0.36, cy + radius * 0.54);
-      ctx.lineTo(cx + radius, cy + radius * 0.44);
-      ctx.lineTo(cx + radius, cy + radius);
-      ctx.lineTo(cx - radius, cy + radius);
+      ctx.moveTo(padX, padY + vh * 0.78);
+      ctx.lineTo(padX + vw * 0.16, padY + vh * 0.64);
+      ctx.lineTo(padX + vw * 0.34, padY + vh * 0.64);
+      ctx.lineTo(padX + vw * 0.44, padY + vh * 0.76);
+      ctx.lineTo(padX + vw * 0.72, padY + vh * 0.74);
+      ctx.lineTo(padX + vw * 0.84, padY + vh * 0.61);
+      ctx.lineTo(padX + vw, padY + vh * 0.66);
+      ctx.lineTo(padX + vw, padY + vh);
+      ctx.lineTo(padX, padY + vh);
       ctx.closePath();
       ctx.fill();
 
-      // Subtle glass reflection arc
-      ctx.strokeStyle = "rgba(255,255,255,0.14)";
-      ctx.lineWidth = 3;
+      // Saguaro silhouette on left ridge
+      ctx.fillStyle = "#0c0713";
+      const sx = padX + vw * 0.22;
+      const sy = padY + vh * 0.85;
+      ctx.fillRect(sx - 3, sy - 30, 6, 30);
+      ctx.fillRect(sx - 10, sy - 20, 7, 4);
+      ctx.fillRect(sx - 10, sy - 28, 4, 10);
+      ctx.fillRect(sx + 3, sy - 16, 7, 4);
+      ctx.fillRect(sx + 6, sy - 25, 4, 11);
+
+      // Subtle diagonal projector light beam crossing downstairs desert air
+      const beamG = ctx.createLinearGradient(
+        padX,
+        padY + vh * 0.2,
+        padX + vw,
+        padY + vh * 0.82
+      );
+      beamG.addColorStop(0, "rgba(251, 191, 36, 0.24)");
+      beamG.addColorStop(1, "rgba(251, 191, 36, 0.02)");
+      ctx.fillStyle = beamG;
       ctx.beginPath();
-      ctx.arc(cx, cy, radius * 0.84, Math.PI * 1.12, Math.PI * 1.48);
-      ctx.stroke();
+      ctx.moveTo(padX, padY + vh * 0.16);
+      ctx.lineTo(padX + vw, padY + vh * 0.56);
+      ctx.lineTo(padX + vw, padY + vh * 0.88);
+      ctx.lineTo(padX, padY + vh * 0.34);
+      ctx.closePath();
+      ctx.fill();
+
+      // WCAG-safe smooth crimson neon reflection (~0.48 Hz, strictly < 0.6 Hz)
+      const crimsonPulse = calmMode
+        ? 0.22
+        : 0.14 + 0.18 * (0.5 + 0.5 * Math.sin(t * 2 * Math.PI * 0.48));
+      const neonWash = ctx.createRadialGradient(
+        padX + vw * 0.5,
+        padY + vh * 0.15,
+        8,
+        padX + vw * 0.5,
+        padY + vh * 0.5,
+        vw * 0.72
+      );
+      neonWash.addColorStop(0, `rgba(244, 63, 94, ${crimsonPulse.toFixed(3)})`);
+      neonWash.addColorStop(
+        1,
+        `rgba(136, 19, 55, ${(crimsonPulse * 0.2).toFixed(3)})`
+      );
+      ctx.fillStyle = neonWash;
+      ctx.fillRect(padX, padY, vw, vh);
 
       ctx.restore();
 
-      // Riveted Brass & Crimson Neon Porthole Frame
-      ctx.strokeStyle = "#d97706";
-      ctx.lineWidth = 5;
+      // Riveted brass porthole bezel
+      ctx.strokeStyle = "#b45309";
+      ctx.lineWidth = 3;
       ctx.beginPath();
-      ctx.arc(cx, cy, radius + 2, 0, Math.PI * 2);
+      ctx.roundRect(padX, padY, vw, vh, 12);
       ctx.stroke();
 
-      ctx.strokeStyle = `rgba(251, 113, 133, ${(0.55 + 0.4 * pulse).toFixed(2)})`;
-      ctx.lineWidth = 2;
-      ctx.beginPath();
-      ctx.arc(cx, cy, radius + 7.5, 0, Math.PI * 2);
-      ctx.stroke();
-
-      // 8 brass rivets around porthole collar
       ctx.fillStyle = "#fde68a";
-      for (let i = 0; i < 8; i++) {
-        const a = (i / 8) * Math.PI * 2;
+      const rivets = [
+        [padX + 8, padY + 8],
+        [padX + vw - 8, padY + 8],
+        [padX + 8, padY + vh - 8],
+        [padX + vw - 8, padY + vh - 8],
+      ];
+      for (const [rx, ry] of rivets) {
         ctx.beginPath();
-        ctx.arc(
-          cx + Math.cos(a) * (radius + 2),
-          cy + Math.sin(a) * (radius + 2),
-          1.8,
-          0,
-          Math.PI * 2
-        );
+        ctx.arc(rx, ry, 2.2, 0, Math.PI * 2);
         ctx.fill();
       }
 
-      ctx.restore();
-      if (!calmLights) {
-        rafId = window.requestAnimationFrame(draw);
-      }
+      rafId = window.requestAnimationFrame(draw);
     };
 
     rafId = window.requestAnimationFrame(draw);
@@ -227,29 +562,43 @@ export const ProjectionPortholeCanvas: React.FC<{
   }, [calmLights]);
 
   return (
-    <canvas
-      ref={canvasRef}
-      className="w-full h-[185px] sm:h-[205px] block rounded-xl border border-rose-500/40"
-      aria-label={
-        lang === "es"
-          ? "Mirilla circular de la cabina mostrando el cielo nocturno del desierto y neón carmesí"
-          : "Circular booth porthole showing the desert night sky, shooting stars, and crimson neon"
-      }
-    />
+    <div className="w-full overflow-hidden rounded-2xl border border-rose-500/40 bg-[#120c18] shadow-[0_14px_34px_rgba(0,0,0,0.45)]">
+      <canvas
+        ref={canvasRef}
+        className="w-full h-[175px] sm:h-[195px] block"
+        role="img"
+        aria-label={
+          lang === "es"
+            ? "Mirilla de proyección nocturna hacia el desierto de Sonora con brillo carmesí suave"
+            : "Projection booth porthole looking out over the nocturnal Sonoran desert bathed in smooth crimson neon"
+        }
+      />
+    </div>
   );
 };
 
 /**
- * Spinning B&W Film Platter Monitor on the splicing bench:
- * 100% procedural 1928–1930 public-domain rubber-hose cartoon riverboat loop
- * (paddlewheel, puffing stacks, steering pilot silhouette, dancing musical notes,
- * gentle projector gate weave & sepia-gray grain — zero trademarked names/iframes).
+ * 2. Heart Chamber II Splicing-Bench Bakelite CRT Preview Monitor:
+ * Richly shaded twilight desert cactus bloom & pollinating moth silhouette in lush multi-stop
+ * sepia/grayscale tones with depth-of-field vignette + occasional upward-rolling 75% SMPTE
+ * NTSC Color Bars & chroma shift (every ~19s or click to Adjust Tracking / Ajustar Señal).
  */
 export const RubberHoseMonitorCanvas: React.FC<{
   calmLights: boolean;
   lang: QuestLang;
 }> = ({ calmLights, lang }) => {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
+  const elapsedRef = useRef<number>(0);
+  const manualRollStartRef = useRef<number | null>(null);
+  const [trackingPulse, setTrackingPulse] = useState<boolean>(false);
+
+  const trackingCopy = TRACKING_COPY[lang];
+
+  const handleAdjustTracking = () => {
+    manualRollStartRef.current = elapsedRef.current;
+    setTrackingPulse(true);
+    window.setTimeout(() => setTrackingPulse(false), 2850);
+  };
 
   useEffect(() => {
     const canvas = canvasRef.current;
@@ -258,270 +607,113 @@ export const RubberHoseMonitorCanvas: React.FC<{
     if (!ctx) return;
 
     let rafId = 0;
-    let lastTs = performance.now();
-    let t = 0;
+    let start = 0;
+    const calmMode = calmLights || prefersReducedMotion();
 
-    const render = (now: number) => {
-      const dt = Math.min(0.05, (now - lastTs) / 1000);
-      lastTs = now;
-      if (!calmLights) t += dt;
+    const draw = (now: number) => {
+      if (!start) start = now;
+      const t = (now - start) / 1000;
+      elapsedRef.current = t;
 
-      const rect = canvas.getBoundingClientRect();
       const dpr = Math.min(window.devicePixelRatio || 1, 2);
-      const cw = Math.max(240, Math.round(rect.width * dpr));
-      const ch = Math.max(150, Math.round(rect.height * dpr));
-      if (canvas.width !== cw || canvas.height !== ch) {
-        canvas.width = cw;
-        canvas.height = ch;
+      const cssW = canvas.clientWidth || 440;
+      const cssH = canvas.clientHeight || 195;
+      const tw = Math.round(cssW * dpr);
+      const th = Math.round(cssH * dpr);
+      if (canvas.width !== tw || canvas.height !== th) {
+        canvas.width = tw;
+        canvas.height = th;
       }
 
-      ctx.save();
-      ctx.scale(dpr, dpr);
-      const w = rect.width;
-      const h = rect.height;
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      const W = cssW;
+      const H = cssH;
 
-      // Subtle projector gate weave (gentle <0.8 Hz drift, static in Calm Lights)
-      const weaveX = calmLights ? 0 : Math.sin(t * 2.1) * 1.1;
-      const weaveY = calmLights ? 0 : Math.cos(t * 1.7) * 0.9;
+      // Splicing bench backdrop
+      const desk = ctx.createLinearGradient(0, 0, 0, H);
+      desk.addColorStop(0, "#15101B");
+      desk.addColorStop(1, "#0B0810");
+      ctx.fillStyle = desk;
+      ctx.fillRect(0, 0, W, H);
 
-      // Sepia-gray silver-film base
-      ctx.fillStyle = "#191815";
-      ctx.fillRect(0, 0, w, h);
+      // Detailed Retro Bakelite CRT Cabinet (with rabbit-ear antennas, rotary VHF/UHF knobs & louvers)
+      const cabX = 12;
+      const cabY = 20;
+      const cabW = W - 24;
+      const cabH = H - 28;
+      const { sx, sy, sw, sh } = drawBakeliteCrtCabinet(ctx, cabX, cabY, cabW, cabH, {
+        ledColor: "#FB7185",
+        cabinetTint: "mahogany",
+        withAntennas: true,
+      });
 
-      ctx.save();
-      ctx.translate(weaveX, weaveY);
+      // Shaded Twilight Desert Cactus Bloom & Pollinating Moth Broadcast inside curved glass
+      drawDesertBloomMothBroadcast(ctx, sx, sy, sw, sh, t, calmMode, lang, false);
 
-      // Film gate frame
-      const gx = 10;
-      const gy = 10;
-      const gw = w - 20;
-      const gh = h - 20;
-      ctx.beginPath();
-      ctx.roundRect(gx, gy, gw, gh, 8);
-      ctx.clip();
-
-      const bg = ctx.createLinearGradient(0, gy, 0, gy + gh);
-      bg.addColorStop(0, "#d7d2c4");
-      bg.addColorStop(0.68, "#beb8a7");
-      bg.addColorStop(1, "#6f6a5f");
-      ctx.fillStyle = bg;
-      ctx.fillRect(gx, gy, gw, gh);
-
-      // Rolling ink riverbanks
-      ctx.fillStyle = "#918b7c";
-      ctx.beginPath();
-      ctx.moveTo(gx, gy + gh * 0.65);
-      for (let x = 0; x <= gw; x += 24) {
-        const hill = Math.sin((x + (calmLights ? 0 : t * 28)) * 0.032) * 8;
-        ctx.lineTo(gx + x, gy + gh * 0.62 + hill);
-      }
-      ctx.lineTo(gx + gw, gy + gh);
-      ctx.lineTo(gx, gy + gh);
-      ctx.closePath();
-      ctx.fill();
-
-      // Bouncy rubber-hose boat motion (1.6 Hz cheerful bob, well under 3 Hz)
-      const bounce = calmLights ? 0 : Math.sin(t * 4.2) * 3.5;
-      const boatCx = gx + gw * 0.48;
-      const boatCy = gy + gh * 0.68 + bounce;
-      const scale = Math.min(1.05, Math.min(gw / 300, gh / 165));
-
-      // Twin bouncy smokestacks puffing steam rings
-      const drawStack = (sx: number, phaseOffset: number) => {
-        const stretch = calmLights ? 1 : 1 + Math.sin(t * 4.2 + phaseOffset) * 0.1;
-        ctx.fillStyle = "#1d1b18";
-        ctx.fillRect(
-          boatCx + sx * scale,
-          boatCy - 52 * scale * stretch,
-          12 * scale,
-          28 * scale * stretch
-        );
-        ctx.fillRect(
-          boatCx + (sx - 2) * scale,
-          boatCy - 55 * scale * stretch,
-          16 * scale,
-          5 * scale
-        );
-
-        // Steam puff rings floating up-left
-        for (let p = 0; p < 3; p++) {
-          const cycle = ((calmLights ? 0.35 : t * 0.9) + p * 0.33 + phaseOffset) % 1;
-          const px = boatCx + (sx + 4) * scale - cycle * 44 * scale;
-          const py = boatCy - 58 * scale - cycle * 32 * scale;
-          const pr = (4 + cycle * 9) * scale;
-          ctx.strokeStyle = `rgba(38, 35, 30, ${((1 - cycle) * 0.65).toFixed(2)})`;
-          ctx.fillStyle = `rgba(245, 242, 232, ${((1 - cycle) * 0.72).toFixed(2)})`;
-          ctx.lineWidth = 1.6;
-          ctx.beginPath();
-          ctx.arc(px, py, pr, 0, Math.PI * 2);
-          ctx.fill();
-          ctx.stroke();
-        }
-      };
-      drawStack(-24, 0);
-      drawStack(-6, 1.4);
-
-      // Pilot wheelhouse + cheerful rubber-hose captain silhouette turning the wheel
-      ctx.fillStyle = "#ede8da";
-      ctx.strokeStyle = "#1d1b18";
-      ctx.lineWidth = 2;
-      ctx.fillRect(boatCx - 34 * scale, boatCy - 28 * scale, 64 * scale, 24 * scale);
-      ctx.strokeRect(boatCx - 34 * scale, boatCy - 28 * scale, 64 * scale, 24 * scale);
-
-      // Wheelhouse cabin window
-      ctx.fillStyle = "#f5f2e8";
-      ctx.fillRect(boatCx + 4 * scale, boatCy - 25 * scale, 22 * scale, 16 * scale);
-      ctx.strokeRect(boatCx + 4 * scale, boatCy - 25 * scale, 22 * scale, 16 * scale);
-
-      // Rubber-hose cartoon captain silhouette inside window
-      const capHeadY = boatCy - 18 * scale + (calmLights ? 0 : Math.abs(Math.sin(t * 4.2)) * -2);
-      ctx.fillStyle = "#1a1815";
-      ctx.beginPath();
-      ctx.arc(boatCx + 14 * scale, capHeadY, 4.6 * scale, 0, Math.PI * 2);
-      ctx.fill();
-      // Sailor cap brim
-      ctx.fillRect(boatCx + 9 * scale, capHeadY - 6 * scale, 11 * scale, 2.5 * scale);
-      // Tiny ship's wheel
-      ctx.strokeStyle = "#1a1815";
-      ctx.lineWidth = 1.4;
-      ctx.beginPath();
-      ctx.arc(boatCx + 22 * scale, boatCy - 14 * scale, 4.5 * scale, 0, Math.PI * 2);
-      ctx.stroke();
-
-      // Boat hull
-      ctx.fillStyle = "#26231e";
-      ctx.beginPath();
-      ctx.moveTo(boatCx - 48 * scale, boatCy - 4 * scale);
-      ctx.lineTo(boatCx + 52 * scale, boatCy - 4 * scale);
-      ctx.lineTo(boatCx + 38 * scale, boatCy + 14 * scale);
-      ctx.lineTo(boatCx - 42 * scale, boatCy + 14 * scale);
-      ctx.closePath();
-      ctx.fill();
-
-      // Spinning stern paddlewheel
-      const wheelX = boatCx - 46 * scale;
-      const wheelY = boatCy + 4 * scale;
-      const wheelR = 16 * scale;
-      const wheelAngle = calmLights ? 0.4 : t * 2.8;
-      ctx.save();
-      ctx.translate(wheelX, wheelY);
-      ctx.rotate(wheelAngle);
-      ctx.strokeStyle = "#1c1a17";
-      ctx.lineWidth = 2.2;
-      ctx.beginPath();
-      ctx.arc(0, 0, wheelR, 0, Math.PI * 2);
-      ctx.stroke();
-      for (let i = 0; i < 6; i++) {
-        const a = (i / 6) * Math.PI * 2;
-        ctx.beginPath();
-        ctx.moveTo(0, 0);
-        ctx.lineTo(Math.cos(a) * wheelR, Math.sin(a) * wheelR);
-        ctx.stroke();
-      }
-      ctx.restore();
-
-      // Dancing musical eighth-notes floating from the whistle
-      const drawNote = (nx: number, ny: number, noteScale: number) => {
-        ctx.fillStyle = "#181613";
-        ctx.strokeStyle = "#181613";
-        ctx.lineWidth = 1.8 * noteScale;
-        ctx.beginPath();
-        ctx.ellipse(nx, ny, 4.2 * noteScale, 3.1 * noteScale, -0.3, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.beginPath();
-        ctx.moveTo(nx + 3.5 * noteScale, ny);
-        ctx.lineTo(nx + 3.5 * noteScale, ny - 13 * noteScale);
-        ctx.lineTo(nx + 10 * noteScale, ny - 10 * noteScale);
-        ctx.stroke();
-      };
-      for (let n = 0; n < 3; n++) {
-        const phase = ((calmLights ? 0.25 : t * 0.65) + n * 0.34) % 1;
-        const nx = boatCx + 24 * scale + phase * 62 * scale;
-        const ny =
-          boatCy - 26 * scale - phase * 34 * scale + Math.sin(phase * Math.PI * 4) * 5;
-        ctx.globalAlpha = Math.sin(phase * Math.PI);
-        drawNote(nx, ny, scale * 0.9);
-      }
-      ctx.globalAlpha = 1;
-
-      // Bouncy ink river waves in foreground
-      ctx.strokeStyle = "#2b2823";
-      ctx.fillStyle = "#3f3b34";
-      ctx.lineWidth = 2;
-      ctx.beginPath();
-      ctx.moveTo(gx, gy + gh);
-      const waveShift = calmLights ? 0 : t * 44;
-      for (let x = 0; x <= gw + 16; x += 16) {
-        const wy = gy + gh * 0.8 + Math.sin((x + waveShift) * 0.08) * 4;
-        ctx.lineTo(gx + x, wy);
-      }
-      ctx.lineTo(gx + gw, gy + gh);
-      ctx.closePath();
-      ctx.fill();
-      ctx.stroke();
-
-      // Subtle sepia-gray vintage film scratches & corner vignette
-      if (!calmLights) {
-        const sx = gx + ((t * 49) % gw);
-        ctx.strokeStyle = "rgba(255, 250, 235, 0.18)";
-        ctx.lineWidth = 1;
-        ctx.beginPath();
-        ctx.moveTo(sx, gy);
-        ctx.lineTo(sx, gy + gh);
-        ctx.stroke();
-      }
-
-      const vig = ctx.createRadialGradient(
-        gx + gw * 0.5,
-        gy + gh * 0.5,
-        gw * 0.25,
-        gx + gw * 0.5,
-        gy + gh * 0.5,
-        gw * 0.65
+      // Periodic (~19s) or click-triggered Upward SMPTE NTSC Color Bar V-HOLD Roll
+      const rollProgress = computeVHoldRollProgress(
+        t,
+        19,
+        manualRollStartRef.current,
+        calmMode
       );
-      vig.addColorStop(0, "rgba(0,0,0,0)");
-      vig.addColorStop(1, "rgba(18, 16, 13, 0.65)");
-      ctx.fillStyle = vig;
-      ctx.fillRect(gx, gy, gw, gh);
-
-      ctx.restore();
-
-      // Spinning platter bezel corner bolts
-      ctx.strokeStyle = "#52525b";
-      ctx.lineWidth = 2;
-      ctx.strokeRect(4, 4, w - 8, h - 8);
-
-      ctx.restore();
-      if (!calmLights) {
-        rafId = window.requestAnimationFrame(render);
+      if (rollProgress !== null) {
+        drawVHoldSmpteRoll(
+          ctx,
+          sx,
+          sy,
+          sw,
+          sh,
+          rollProgress,
+          trackingCopy.rollingStatus
+        );
       }
+
+      rafId = window.requestAnimationFrame(draw);
     };
 
-    rafId = window.requestAnimationFrame(render);
+    rafId = window.requestAnimationFrame(draw);
     return () => {
       if (rafId) window.cancelAnimationFrame(rafId);
     };
-  }, [calmLights]);
+  }, [calmLights, lang, trackingCopy.rollingStatus]);
 
   return (
-    <canvas
-      ref={canvasRef}
-      className="w-full h-[185px] sm:h-[205px] block rounded-xl border border-stone-600/80"
-      aria-label={
-        lang === "es"
-          ? "Monitor en blanco y negro reproduciendo una caricatura procedural de barco de vapor de 1928"
-          : "Monochrome splicing bench monitor looping a procedural 1928 riverboat cartoon reel"
-      }
-    />
+    <div className="relative w-full overflow-hidden rounded-2xl border border-amber-500/35 bg-[#120d17] shadow-[0_14px_34px_rgba(0,0,0,0.45)]">
+      <canvas
+        ref={canvasRef}
+        onClick={handleAdjustTracking}
+        className="w-full h-[175px] sm:h-[195px] block cursor-pointer"
+        role="img"
+        aria-label={
+          lang === "es"
+            ? "Televisor CRT de baquelita mostrando flor de cactus del desierto y polilla polinizadora al crepúsculo en tonos sepia. Toca para ajustar señal V-HOLD."
+            : "Vintage Bakelite CRT monitor broadcasting a richly shaded twilight desert cactus bloom and pollinating moth in sepia tones. Click to adjust V-HOLD tracking."
+        }
+      />
+
+      <button
+        type="button"
+        onClick={handleAdjustTracking}
+        aria-label={trackingCopy.trackingAria}
+        className="absolute bottom-2 right-2 inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-[#120B18]/90 hover:bg-[#23142E] border border-rose-400/50 text-rose-100 text-[10.5px] font-bold shadow-md backdrop-blur-sm transition-colors cursor-pointer"
+      >
+        <RetroCrtTvIcon size={15} accent="rose" />
+        <span>
+          {trackingPulse
+            ? trackingCopy.rollingStatus
+            : trackingCopy.adjustTracking}
+        </span>
+      </button>
+    </div>
   );
 };
 
 /**
- * Part B Detour Labyrinth Canvas:
- * - "ALLEY": Rain-streaked frosted Venetian blinds swept by smooth alternating
- *   red-and-blue cruiser lights (0.6 Hz sine wave, strictly < 3 Hz WCAG 2.3.1 safe)
- *   + side B&W security CRT showing vintage 1929 dancing-bones cartoon static.
- * - "LOT": Misty Abandoned Speaker-Post Lot silhouettes under desert fog.
+ * 3. Two-Door Recovery Labyrinth Backdrop ("The Drive-In Ticket Alley" / "Abandoned Speaker-Post Lot"):
+ * Frosted Venetian blinds with smooth WCAG-safe alternating red & blue patrol light waves (< 0.5 Hz)
+ * + detailed Bakelite Security CRT broadcasting the twilight desert cactus bloom & pollinating moth
+ * with upward SMPTE NTSC V-HOLD roll on click or every ~23s. Zero dancing skeletons or stick figures!
  */
 export const DetourAlleyCanvas: React.FC<{
   variant: "ALLEY" | "LOT";
@@ -529,6 +721,17 @@ export const DetourAlleyCanvas: React.FC<{
   lang: QuestLang;
 }> = ({ variant, calmLights, lang }) => {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
+  const elapsedRef = useRef<number>(0);
+  const manualRollStartRef = useRef<number | null>(null);
+  const [trackingPulse, setTrackingPulse] = useState<boolean>(false);
+
+  const trackingCopy = TRACKING_COPY[lang];
+
+  const handleAdjustTracking = () => {
+    manualRollStartRef.current = elapsedRef.current;
+    setTrackingPulse(true);
+    window.setTimeout(() => setTrackingPulse(false), 2850);
+  };
 
   useEffect(() => {
     const canvas = canvasRef.current;
@@ -537,267 +740,220 @@ export const DetourAlleyCanvas: React.FC<{
     if (!ctx) return;
 
     let rafId = 0;
-    let lastTs = performance.now();
-    let t = 0;
+    let start = 0;
+    const calmMode = calmLights || prefersReducedMotion();
 
-    const render = (now: number) => {
-      const dt = Math.min(0.05, (now - lastTs) / 1000);
-      lastTs = now;
-      if (!calmLights) t += dt;
+    const draw = (now: number) => {
+      if (!start) start = now;
+      const t = (now - start) / 1000;
+      elapsedRef.current = t;
 
-      const rect = canvas.getBoundingClientRect();
       const dpr = Math.min(window.devicePixelRatio || 1, 2);
-      const cw = Math.max(280, Math.round(rect.width * dpr));
-      const ch = Math.max(170, Math.round(rect.height * dpr));
-      if (canvas.width !== cw || canvas.height !== ch) {
-        canvas.width = cw;
-        canvas.height = ch;
+      const cssW = canvas.clientWidth || 720;
+      const cssH = canvas.clientHeight || 215;
+      const tw = Math.round(cssW * dpr);
+      const th = Math.round(cssH * dpr);
+      if (canvas.width !== tw || canvas.height !== th) {
+        canvas.width = tw;
+        canvas.height = th;
       }
 
-      ctx.save();
-      ctx.scale(dpr, dpr);
-      const w = rect.width;
-      const h = rect.height;
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      const W = cssW;
+      const H = cssH;
 
-      // Smooth 0.6 Hz sine wave for red/blue cruiser sweep (strictly < 3 Hz, zero strobe)
-      const wave = calmLights ? 0.3 : Math.sin(t * Math.PI * 2 * 0.6);
-      const redWeight = Math.max(0, wave);
-      const blueWeight = Math.max(0, -wave);
+      // Dark alley wall backdrop
+      ctx.fillStyle = variant === "ALLEY" ? "#0b0f1d" : "#0a111f";
+      ctx.fillRect(0, 0, W, H);
 
-      ctx.fillStyle = "#080c17";
-      ctx.fillRect(0, 0, w, h);
+      // Smooth WCAG-safe red & blue alternating cruiser wave (~0.45 Hz, strictly < 0.6 Hz)
+      const patrolWave = calmMode
+        ? 0.5
+        : 0.5 + 0.5 * Math.sin(t * 2 * Math.PI * 0.45);
+      const redIntensity = 0.08 + patrolWave * 0.28;
+      const blueIntensity = 0.08 + (1 - patrolWave) * 0.28;
 
       if (variant === "ALLEY") {
-        // Left 62%: Rain-streaked frosted Venetian blinds window
-        const winX = 14;
-        const winY = 14;
-        const winW = w * 0.6;
-        const winH = h - 28;
+        // Left: Frosted Venetian blinds window swept by smooth red & blue patrol light
+        const wx = 18;
+        const wy = 16;
+        const ww = Math.min(W * 0.54, 410);
+        const wh = H - 32;
 
-        const sweepGrad = ctx.createLinearGradient(winX, winY, winX + winW, winY + winH);
-        sweepGrad.addColorStop(
-          0,
-          `rgba(225, 29, 72, ${(0.18 + redWeight * 0.38).toFixed(2)})`
-        );
-        sweepGrad.addColorStop(0.5, "rgba(30, 41, 59, 0.55)");
-        sweepGrad.addColorStop(
-          1,
-          `rgba(37, 99, 235, ${(0.18 + blueWeight * 0.38).toFixed(2)})`
-        );
-        ctx.fillStyle = sweepGrad;
-        ctx.fillRect(winX, winY, winW, winH);
+        const winGrad = ctx.createLinearGradient(wx, wy, wx + ww, wy + wh);
+        winGrad.addColorStop(0, `rgba(225, 29, 72, ${redIntensity.toFixed(3)})`);
+        winGrad.addColorStop(0.5, "rgba(15, 23, 42, 0.92)");
+        winGrad.addColorStop(1, `rgba(56, 189, 248, ${blueIntensity.toFixed(3)})`);
+        ctx.fillStyle = winGrad;
+        ctx.fillRect(wx, wy, ww, wh);
 
-        // Frosted rain streaks sliding gently down window glass
-        ctx.strokeStyle = "rgba(226, 232, 240, 0.25)";
-        ctx.lineWidth = 1.2;
-        for (let i = 0; i < 18; i++) {
-          const rx = winX + ((i * 37) % Math.max(20, winW - 10)) + 5;
-          const ry =
-            winY + (((calmLights ? 0 : t * 48) + i * 29) % Math.max(20, winH - 20));
+        // Horizontal Venetian blind slats with frosted light leakage
+        const slatCount = 13;
+        const slatH = wh / slatCount;
+        for (let i = 0; i < slatCount; i++) {
+          const sy = wy + i * slatH;
+          ctx.fillStyle = "rgba(8, 12, 24, 0.78)";
+          ctx.fillRect(wx, sy, ww, slatH * 0.64);
+          ctx.fillStyle =
+            i % 2 === 0
+              ? `rgba(244, 63, 94, ${(redIntensity * 0.75).toFixed(3)})`
+              : `rgba(56, 189, 248, ${(blueIntensity * 0.75).toFixed(3)})`;
+          ctx.fillRect(wx, sy + slatH * 0.64, ww, slatH * 0.16);
+        }
+
+        // Subtle drifting diagonal rain streaks on frosted glass
+        ctx.strokeStyle = "rgba(226, 232, 240, 0.14)";
+        ctx.lineWidth = 1;
+        for (let r = 0; r < 14; r++) {
+          const rx = wx + ((r * 37 + (calmMode ? 0 : t * 22)) % ww);
+          const ry = wy + ((r * 29 + (calmMode ? 0 : t * 48)) % wh);
           ctx.beginPath();
           ctx.moveTo(rx, ry);
-          ctx.lineTo(rx - 2, ry + 14);
+          ctx.lineTo(rx - 4, ry + 11);
           ctx.stroke();
         }
-
-        // Horizontal Venetian blind slats
-        const slatCount = 11;
-        const slatH = winH / slatCount;
-        for (let s = 0; s < slatCount; s++) {
-          const sy = winY + s * slatH;
-          ctx.fillStyle = "rgba(10, 14, 26, 0.72)";
-          ctx.fillRect(winX, sy, winW, slatH * 0.54);
-          ctx.fillStyle = "rgba(148, 163, 184, 0.14)";
-          ctx.fillRect(winX, sy + slatH * 0.54, winW, 1.2);
-        }
-        // Blind pull cords
-        ctx.strokeStyle = "rgba(15, 23, 42, 0.85)";
-        ctx.lineWidth = 2.4;
-        ctx.beginPath();
-        ctx.moveTo(winX + winW * 0.22, winY);
-        ctx.lineTo(winX + winW * 0.22, winY + winH);
-        ctx.moveTo(winX + winW * 0.78, winY);
-        ctx.lineTo(winX + winW * 0.78, winY + winH);
-        ctx.stroke();
 
         ctx.strokeStyle = "#334155";
         ctx.lineWidth = 3;
-        ctx.strokeRect(winX, winY, winW, winH);
+        ctx.strokeRect(wx, wy, ww, wh);
 
-        // Right 32%: Flickering B&W Security CRT showing vintage 1929 dancing bones static
-        const crtX = winX + winW + 14;
-        const crtY = 18;
-        const crtW = Math.max(84, w - crtX - 14);
-        const crtH = h - 36;
+        // Right: Detailed Retro Bakelite Security CRT broadcasting twilight cactus bloom & moth
+        const tvW = Math.min(W - (wx + ww) - 28, 250);
+        const tvH = Math.min(H - 36, 162);
+        const tvX = wx + ww + (W - (wx + ww) - tvW) / 2;
+        const tvY = (H - tvH) / 2 + 8;
 
-        ctx.fillStyle = "#1e293b";
-        ctx.beginPath();
-        ctx.roundRect(crtX - 4, crtY - 4, crtW + 8, crtH + 8, 8);
-        ctx.fill();
-
-        ctx.save();
-        ctx.beginPath();
-        ctx.roundRect(crtX, crtY, crtW, crtH, 6);
-        ctx.clip();
-
-        ctx.fillStyle = "#17191c";
-        ctx.fillRect(crtX, crtY, crtW, crtH);
-
-        // 1929 rubber-hose dancing skeleton silhouette (playful, friendly, non-scary)
-        const skX = crtX + crtW * 0.5;
-        const skY = crtY + crtH * 0.54;
-        const dance = calmLights ? 0 : Math.sin(t * 4.5);
-        const sway = calmLights ? 0 : Math.cos(t * 2.25) * 6;
-        const s = Math.min(1, crtH / 145);
-
-        ctx.strokeStyle = "#e2e8f0";
-        ctx.fillStyle = "#e2e8f0";
-        ctx.lineWidth = 2.4 * s;
-        ctx.lineCap = "round";
-
-        // Skull
-        ctx.beginPath();
-        ctx.arc(skX + sway, skY - 30 * s + Math.abs(dance) * -3, 10 * s, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.fillStyle = "#17191c";
-        ctx.beginPath();
-        ctx.arc(skX + sway - 3.5 * s, skY - 31 * s, 2.2 * s, 0, Math.PI * 2);
-        ctx.arc(skX + sway + 3.5 * s, skY - 31 * s, 2.2 * s, 0, Math.PI * 2);
-        ctx.fill();
-
-        // Spine & ribs
-        ctx.beginPath();
-        ctx.moveTo(skX + sway, skY - 20 * s);
-        ctx.lineTo(skX + sway * 0.4, skY + 6 * s);
-        ctx.stroke();
-        for (let r = 0; r < 3; r++) {
-          const ry = skY - 13 * s + r * 6 * s;
-          ctx.beginPath();
-          ctx.moveTo(skX + sway * 0.7 - 9 * s, ry);
-          ctx.lineTo(skX + sway * 0.7 + 9 * s, ry);
-          ctx.stroke();
-        }
-
-        // Swinging rubber-hose arms & legs
-        ctx.beginPath();
-        ctx.moveTo(skX + sway * 0.8, skY - 14 * s);
-        ctx.quadraticCurveTo(
-          skX - 18 * s,
-          skY - 18 * s + dance * 10 * s,
-          skX - 24 * s,
-          skY - 4 * s - dance * 10 * s
-        );
-        ctx.moveTo(skX + sway * 0.8, skY - 14 * s);
-        ctx.quadraticCurveTo(
-          skX + 18 * s,
-          skY - 18 * s - dance * 10 * s,
-          skX + 24 * s,
-          skY - 4 * s + dance * 10 * s
-        );
-        ctx.moveTo(skX + sway * 0.4, skY + 6 * s);
-        ctx.lineTo(skX - 11 * s, skY + 26 * s + dance * 5 * s);
-        ctx.moveTo(skX + sway * 0.4, skY + 6 * s);
-        ctx.lineTo(skX + 11 * s, skY + 26 * s - dance * 5 * s);
-        ctx.stroke();
-
-        // Subtle horizontal CRT scanlines
-        ctx.fillStyle = "rgba(0,0,0,0.22)";
-        for (let y = crtY; y < crtY + crtH; y += 4) {
-          ctx.fillRect(crtX, y, crtW, 1.4);
-        }
-
-        ctx.restore();
-      } else {
-        // LOT variant: Misty Abandoned Speaker-Post Lot
-        const fogGrad = ctx.createLinearGradient(0, 0, 0, h);
-        fogGrad.addColorStop(0, "#0b1224");
-        fogGrad.addColorStop(0.58, "#1e293b");
-        fogGrad.addColorStop(1, "#0f172a");
-        ctx.fillStyle = fogGrad;
-        ctx.fillRect(0, 0, w, h);
-
-        // Soft distant cruiser glow in the fog
-        const distantGlow = ctx.createRadialGradient(
-          w * 0.18,
-          h * 0.4,
-          6,
-          w * 0.18,
-          h * 0.4,
-          w * 0.38
-        );
-        distantGlow.addColorStop(
-          0,
-          `rgba(59, 130, 246, ${(0.14 + blueWeight * 0.18).toFixed(2)})`
-        );
-        distantGlow.addColorStop(1, "rgba(59, 130, 246, 0)");
-        ctx.fillStyle = distantGlow;
-        ctx.fillRect(0, 0, w, h);
-
-        // Rusted speaker posts fading into mist
-        const posts = [0.14, 0.3, 0.48, 0.68, 0.85];
-        posts.forEach((px, idx) => {
-          const x = w * px;
-          const postH = h * (0.34 + (idx % 2) * 0.08);
-          ctx.strokeStyle = "#334155";
-          ctx.lineWidth = 3;
-          ctx.beginPath();
-          ctx.moveTo(x, h * 0.88);
-          ctx.lineTo(x + (idx % 2 === 0 ? -3 : 3), h * 0.88 - postH);
-          ctx.stroke();
-
-          ctx.fillStyle = "#475569";
-          ctx.fillRect(x - 7, h * 0.88 - postH - 9, 14, 11);
+        const { sx, sy, sw, sh } = drawBakeliteCrtCabinet(ctx, tvX, tvY, tvW, tvH, {
+          ledColor: "#FB7185",
+          cabinetTint: "mahogany",
+          withAntennas: true,
         });
 
-        // Drifting desert fog banks
-        const drift = calmLights ? 0 : Math.sin(t * 0.5) * 18;
-        ctx.fillStyle = "rgba(148, 163, 184, 0.12)";
-        for (let f = 0; f < 5; f++) {
-          ctx.beginPath();
-          ctx.ellipse(
-            w * (0.15 + f * 0.2) + drift,
-            h * 0.78,
-            w * 0.2,
-            26,
-            0,
-            0,
-            Math.PI * 2
+        drawDesertBloomMothBroadcast(ctx, sx, sy, sw, sh, t, calmMode, lang, true);
+
+        const rollProgress = computeVHoldRollProgress(
+          t,
+          23,
+          manualRollStartRef.current,
+          calmMode
+        );
+        if (rollProgress !== null) {
+          drawVHoldSmpteRoll(
+            ctx,
+            sx,
+            sy,
+            sw,
+            sh,
+            rollProgress,
+            trackingCopy.rollingStatus
           );
+        }
+      } else {
+        // Abandoned Speaker-Post Lot in cool nocturnal desert fog
+        const skyG = ctx.createLinearGradient(0, 0, 0, H);
+        skyG.addColorStop(0, "#070b18");
+        skyG.addColorStop(0.65, "#15213d");
+        skyG.addColorStop(1, "#0a0f1c");
+        ctx.fillStyle = skyG;
+        ctx.fillRect(0, 0, W, H);
+
+        // Distant soft red/blue patrol wash across desert mist
+        const mistRed = ctx.createRadialGradient(
+          W * 0.16,
+          H * 0.45,
+          10,
+          W * 0.16,
+          H * 0.45,
+          W * 0.34
+        );
+        mistRed.addColorStop(0, `rgba(225, 29, 72, ${(redIntensity * 0.65).toFixed(3)})`);
+        mistRed.addColorStop(1, "rgba(0,0,0,0)");
+        ctx.fillStyle = mistRed;
+        ctx.fillRect(0, 0, W, H);
+
+        const mistBlue = ctx.createRadialGradient(
+          W * 0.84,
+          H * 0.45,
+          10,
+          W * 0.84,
+          H * 0.45,
+          W * 0.34
+        );
+        mistBlue.addColorStop(0, `rgba(56, 189, 248, ${(blueIntensity * 0.65).toFixed(3)})`);
+        mistBlue.addColorStop(1, "rgba(0,0,0,0)");
+        ctx.fillStyle = mistBlue;
+        ctx.fillRect(0, 0, W, H);
+
+        // Rows of silhouetted abandoned drive-in speaker posts
+        ctx.fillStyle = "#080c17";
+        ctx.fillRect(0, H * 0.72, W, H * 0.28);
+        for (let p = 0; p < 7; p++) {
+          const px = W * (0.12 + p * 0.125);
+          const scale = 0.78 + (p % 2) * 0.18;
+          ctx.strokeStyle = "#334155";
+          ctx.lineWidth = 3 * scale;
+          ctx.beginPath();
+          ctx.moveTo(px, H * 0.86);
+          ctx.lineTo(px, H * 0.86 - 58 * scale);
+          ctx.stroke();
+
+          ctx.fillStyle = "#1e293b";
+          ctx.beginPath();
+          ctx.roundRect(px - 8 * scale, H * 0.86 - 68 * scale, 16 * scale, 12 * scale, 3);
           ctx.fill();
         }
       }
 
-      ctx.restore();
-      if (!calmLights) {
-        rafId = window.requestAnimationFrame(render);
-      }
+      rafId = window.requestAnimationFrame(draw);
     };
 
-    rafId = window.requestAnimationFrame(render);
+    rafId = window.requestAnimationFrame(draw);
     return () => {
       if (rafId) window.cancelAnimationFrame(rafId);
     };
-  }, [calmLights, variant]);
+  }, [calmLights, lang, trackingCopy.rollingStatus, variant]);
 
   return (
-    <canvas
-      ref={canvasRef}
-      className="w-full h-[180px] sm:h-[210px] block rounded-xl border border-slate-700/80"
-      aria-label={
-        variant === "ALLEY"
-          ? lang === "es"
-            ? "Persianas venecianas con lluvia, luces suaves de patrulla y monitor CRT de seguridad"
-            : "Rain-streaked frosted Venetian blinds with gentle red-and-blue lights and a vintage B&W security CRT"
-          : lang === "es"
-          ? "Estacionamiento nebuloso con postes de altavoces abandonados"
-          : "Misty abandoned drive-in speaker-post lot at night"
-      }
-    />
+    <div className="relative w-full overflow-hidden rounded-2xl border border-slate-700/80 bg-[#0b0f1d] shadow-[0_14px_34px_rgba(0,0,0,0.5)]">
+      <canvas
+        ref={canvasRef}
+        onClick={variant === "ALLEY" ? handleAdjustTracking : undefined}
+        className={`w-full h-[185px] sm:h-[215px] block ${
+          variant === "ALLEY" ? "cursor-pointer" : ""
+        }`}
+        role="img"
+        aria-label={
+          variant === "ALLEY"
+            ? lang === "es"
+              ? "Callejón de taquilla con persianas venecianas iluminadas suavemente y monitor CRT de baquelita mostrando flor del desierto y polilla"
+              : "Drive-in ticket alley with frosted Venetian blinds under gentle cruiser lights and a Bakelite security CRT showing a desert cactus bloom and moth"
+            : lang === "es"
+            ? "Estacionamiento nebuloso con postes antiguos de altavoces del autocine"
+            : "Misty abandoned drive-in speaker-post lot"
+        }
+      />
+
+      {variant === "ALLEY" && (
+        <button
+          type="button"
+          onClick={handleAdjustTracking}
+          aria-label={trackingCopy.trackingAria}
+          className="absolute bottom-2 right-2 inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-[#0B0F1D]/90 hover:bg-[#19223B] border border-rose-400/45 text-rose-100 text-[10.5px] font-bold shadow-md backdrop-blur-sm transition-colors cursor-pointer"
+        >
+          <RetroCrtTvIcon size={15} accent="rose" />
+          <span>
+            {trackingPulse
+              ? trackingCopy.rollingStatus
+              : trackingCopy.adjustTracking}
+          </span>
+        </button>
+      )}
+    </div>
   );
 };
 
 /**
- * Clickable Easter Egg: Vintage film canister labeled "HEY CLANKER BOOK 3"
+ * Easter Egg #1: Hey Clanker Book 3 35mm Film Canister ("Winter Acorn Tin")
  */
 export const ClankerCanisterSvg: React.FC<{ size?: number }> = ({
   size = 48,
@@ -810,48 +966,21 @@ export const ClankerCanisterSvg: React.FC<{ size?: number }> = ({
     xmlns="http://www.w3.org/2000/svg"
     aria-hidden="true"
   >
-    <circle
-      cx="32"
-      cy="32"
-      r="27"
-      fill="#27272a"
-      stroke="#d4d4d8"
-      strokeWidth="2.2"
-    />
-    <circle
-      cx="32"
-      cy="32"
-      r="21.5"
-      fill="#18181b"
-      stroke="#f59e0b"
-      strokeWidth="1.4"
-      strokeDasharray="4 3"
-    />
-    {/* Vintage Label Band */}
-    <rect
-      x="12"
-      y="23"
-      width="40"
-      height="18"
-      rx="3"
-      fill="#fef3c7"
-      stroke="#b45309"
-      strokeWidth="1.4"
-    />
-    {/* Tiny Acorn Silhouette on Canister Label */}
-    <ellipse cx="21" cy="33" rx="3.4" ry="3.8" fill="#a16207" />
-    <path d="M17.5 31.3C18.5 28.8 23.5 28.8 24.5 31.3Z" fill="#713f12" />
-    <line x1="28" y1="29" x2="47" y2="29" stroke="#78350f" strokeWidth="1.8" />
-    <line x1="28" y1="34" x2="44" y2="34" stroke="#b45309" strokeWidth="1.4" />
+    <circle cx="32" cy="32" r="26" fill="#27272a" stroke="#d4d4d8" strokeWidth="2.4" />
+    <circle cx="32" cy="32" r="21" fill="#18181b" stroke="#f59e0b" strokeWidth="1.2" strokeDasharray="3 3" />
+    <rect x="15" y="21" width="34" height="22" rx="4" fill="#fef3c7" stroke="#b45309" strokeWidth="1.5" />
+    <ellipse cx="24" cy="33" rx="4.5" ry="5" fill="#a16207" />
+    <path d="M19.5 31C20.8 27.8 27.2 27.8 28.5 31Z" fill="#713f12" />
+    <line x1="31" y1="28" x2="45" y2="28" stroke="#78350f" strokeWidth="2" strokeLinecap="round" />
+    <line x1="31" y1="33" x2="43" y2="33" stroke="#b45309" strokeWidth="1.6" strokeLinecap="round" />
+    <line x1="31" y1="38" x2="40" y2="38" stroke="#92400e" strokeWidth="1.4" strokeLinecap="round" />
   </svg>
 );
 
 /**
- * Clickable Easter Egg: Lab Rubber Duck wearing tiny red-and-blue 3D glasses
+ * Easter Egg #2: Lab Rubber Duck wearing vintage Red-and-Blue 3D Glasses
  */
-export const Duck3DGlassesSvg: React.FC<{ size?: number }> = ({
-  size = 48,
-}) => (
+export const Duck3DGlassesSvg: React.FC<{ size?: number }> = ({ size = 48 }) => (
   <svg
     width={size}
     height={size}
@@ -860,110 +989,23 @@ export const Duck3DGlassesSvg: React.FC<{ size?: number }> = ({
     xmlns="http://www.w3.org/2000/svg"
     aria-hidden="true"
   >
-    <circle
-      cx="32"
-      cy="32"
-      r="27"
-      fill="#131b33"
-      stroke="#475569"
-      strokeWidth="1.8"
-    />
-    {/* Rubber Duck Body */}
-    <ellipse
-      cx="30"
-      cy="41"
-      rx="16"
-      ry="10"
+    <path
+      d="M14 41C14 34 21 31 28 31H43C48 31 53 35 53 41C53 48 46 53 35 53H26C18 53 14 48 14 41Z"
       fill="#facc15"
-      stroke="#854d0e"
-      strokeWidth="1.6"
+      stroke="#ca8a04"
+      strokeWidth="2"
     />
-    {/* Duck Head */}
-    <circle
-      cx="37"
-      cy="25"
-      r="10"
-      fill="#fde047"
-      stroke="#854d0e"
-      strokeWidth="1.6"
-    />
-    {/* Orange Bill */}
-    <ellipse
-      cx="48"
-      cy="27"
-      rx="5.5"
-      ry="2.8"
-      fill="#f97316"
-      stroke="#9a3412"
-      strokeWidth="1.2"
-    />
-    {/* Vintage White Cardboard Red-and-Blue 3D Glasses */}
-    <rect
-      x="28"
-      y="20.5"
-      width="17.5"
-      height="6.5"
-      rx="1.5"
-      fill="#f8fafc"
-      stroke="#334155"
-      strokeWidth="1"
-    />
-    <rect x="29.5" y="21.8" width="6.5" height="4" rx="0.8" fill="#ef4444" />
-    <rect x="37.8" y="21.8" width="6.5" height="4" rx="0.8" fill="#06b6d4" />
+    <circle cx="39" cy="24" r="11.5" fill="#fde047" stroke="#ca8a04" strokeWidth="2" />
+    <path d="M49 23.5L58 26.5L49 29.5Z" fill="#f97316" stroke="#c2410c" strokeWidth="1.4" />
+    <rect x="29" y="19" width="21" height="9" rx="2" fill="#f8fafc" stroke="#334155" strokeWidth="1.3" />
+    <rect x="31" y="21" width="7.5" height="5" rx="1" fill="#ef4444" />
+    <rect x="40.5" y="21" width="7.5" height="5" rx="1" fill="#06b6d4" />
+    <path d="M23 39C28 37 35 38 40 42" stroke="#eab308" strokeWidth="2.2" strokeLinecap="round" />
   </svg>
 );
 
 /**
- * Cold Static Slate Door Icon: Fractured Gear-Eye Hybrid
- */
-export const FracturedGearEyeSvg: React.FC<{ size?: number }> = ({
-  size = 52,
-}) => (
-  <svg
-    width={size}
-    height={size}
-    viewBox="0 0 64 64"
-    fill="none"
-    xmlns="http://www.w3.org/2000/svg"
-    aria-hidden="true"
-  >
-    <circle
-      cx="32"
-      cy="32"
-      r="28"
-      fill="#0f172a"
-      stroke="#64748b"
-      strokeWidth="2.2"
-    />
-    <circle
-      cx="32"
-      cy="32"
-      r="20"
-      stroke="#94a3b8"
-      strokeWidth="3"
-      strokeDasharray="6 4"
-    />
-    {/* Cold Eye Shape */}
-    <path
-      d="M15 32C20 24.5 26 22 32 22C38 22 44 24.5 49 32C44 39.5 38 42 32 42C26 42 20 39.5 15 32Z"
-      fill="#1e293b"
-      stroke="#cbd5e1"
-      strokeWidth="1.6"
-    />
-    <circle cx="32" cy="32" r="5" fill="#64748b" />
-    {/* Jagged Fracture Bolt */}
-    <path
-      d="M37 14L31 28L36 33L27 50"
-      stroke="#93c5fd"
-      strokeWidth="2.2"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-    />
-  </svg>
-);
-
-/**
- * Echo the Lab-Coat Bat Cameo SVG for the Abandoned Speaker-Post Lot
+ * Echo the Lab-Coat Bat Cameo SVG (Abandoned Speaker-Post Lot)
  */
 export const EchoLabBatSvg: React.FC<{ size?: number }> = ({ size = 56 }) => (
   <svg
@@ -974,43 +1016,30 @@ export const EchoLabBatSvg: React.FC<{ size?: number }> = ({ size = 56 }) => (
     xmlns="http://www.w3.org/2000/svg"
     aria-hidden="true"
   >
-    <circle
-      cx="32"
-      cy="32"
-      r="29"
-      fill="#111827"
-      stroke="#38bdf8"
-      strokeWidth="2"
-    />
-    {/* Spread Bat Wings */}
     <path
-      d="M8 31C14 23 20 24 25 30L22 39C18 35 13 35 8 31Z"
-      fill="#475569"
+      d="M8 29C14 20 22 21 26 28L23 41C18 37 12 37 8 41C7 36 7 32 8 29Z"
+      fill="#334155"
       stroke="#94a3b8"
       strokeWidth="1.4"
     />
     <path
-      d="M56 31C50 23 44 24 39 30L42 39C46 35 51 35 56 31Z"
-      fill="#475569"
+      d="M56 29C50 20 42 21 38 28L41 41C46 37 52 37 56 41C57 36 57 32 56 29Z"
+      fill="#334155"
       stroke="#94a3b8"
       strokeWidth="1.4"
     />
-    {/* Crisp White Science Lab Coat */}
     <path
-      d="M24 31H40L43 49H21L24 31Z"
+      d="M23 31L27 28H37L41 31L43 52H21L23 31Z"
       fill="#f8fafc"
-      stroke="#cbd5e1"
-      strokeWidth="1.4"
+      stroke="#94a3b8"
+      strokeWidth="1.6"
     />
-    <path d="M32 31V49" stroke="#94a3b8" strokeWidth="1.2" />
-    {/* Tiny Crimson Necktie */}
-    <path d="M30.5 32H33.5L33 39L32 41L31 39L30.5 32Z" fill="#e11d48" />
-    {/* Cute Bat Head & Pointed Ears */}
-    <path d="M25 22L23 13L30 19Z" fill="#334155" />
-    <path d="M39 22L41 13L34 19Z" fill="#334155" />
-    <circle cx="32" cy="24" r="8" fill="#334155" stroke="#94a3b8" strokeWidth="1.2" />
-    {/* Bright Amber Eyes */}
-    <circle cx="29" cy="23.5" r="1.7" fill="#fde047" />
-    <circle cx="35" cy="23.5" r="1.7" fill="#fde047" />
+    <path d="M27 28L32 36L37 28" stroke="#e11d48" strokeWidth="2" />
+    <circle cx="32" cy="21" r="8.5" fill="#475569" stroke="#cbd5e1" strokeWidth="1.5" />
+    <path d="M25 16L23 8L30 14Z" fill="#475569" stroke="#cbd5e1" strokeWidth="1.3" />
+    <path d="M39 16L41 8L34 14Z" fill="#475569" stroke="#cbd5e1" strokeWidth="1.3" />
+    <circle cx="29" cy="20.5" r="1.6" fill="#fef08a" />
+    <circle cx="35" cy="20.5" r="1.6" fill="#fef08a" />
+    <path d="M29 24.5Q32 26.8 35 24.5" stroke="#f8fafc" strokeWidth="1.3" strokeLinecap="round" />
   </svg>
 );
