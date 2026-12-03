@@ -17,7 +17,7 @@ interface BypassRecord {
 }
 
 interface BoothDoorConfig {
-  type: "booth" | "crossA" | "crossB" | "parlor";
+  type: "booth" | "crossA" | "crossB" | "sanctum";
   target?: number;
   style: "rift" | "shaft";
   name: string;
@@ -60,6 +60,23 @@ interface BoothConfig {
 
   function toEvoDoorId(engine: MidwayEngineId): EvoDoorId {
     return engine === "hands" ? "hand" : engine;
+  }
+
+  function getCurrentQuestLang(): "en" | "es" {
+    try {
+      const parsed = JSON.parse(
+        localStorage.getItem(QUEST_STORAGE_KEY) || "{}"
+      );
+      return parsed?.lang === "es" ? "es" : "en";
+    } catch {
+      return "en";
+    }
+  }
+
+  function getSanctumSeerLabel(): string {
+    return getCurrentQuestLang() === "es"
+      ? "Visitar el Oráculo del Santuario"
+      : "Visit the Sanctum Fortune Seer";
   }
 
   // Cryptographically unbiased 1-in-10,000 roll (returns true ONLY when roll === 7777 out of 0..9999)
@@ -344,9 +361,9 @@ interface BoothConfig {
           name: "Center Passage: Lead Milk-Bottle Stack",
         },
         {
-          type: "parlor",
+          type: "sanctum",
           style: "shaft",
-          name: "Right Passage: Master Fortune Machine (Unbroken Sanctum)",
+          name: "Visit the Sanctum Fortune Seer",
         },
       ],
     },
@@ -414,9 +431,9 @@ interface BoothConfig {
           name: "Center Passage: Blunt-Tip Balloon Bust",
         },
         {
-          type: "parlor",
+          type: "sanctum",
           style: "rift",
-          name: "Right Passage: Master Fortune Machine (Unbroken Sanctum)",
+          name: "Visit the Sanctum Fortune Seer",
         },
       ],
     },
@@ -642,7 +659,7 @@ interface BoothConfig {
             <h2 class="up-midway-h2" id="upMidwayTitle"></h2>
           </div>
           <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
-            <a class="up-midway-exitbtn" id="upToSanctumFortuneLink" href="https://unbrokenpress.com/#sanctum" target="_blank" rel="noopener noreferrer" style="text-decoration:none;">Master Fortune Machine →</a>
+            <a class="up-midway-exitbtn" id="upToSanctumSeerLink" href="https://unbrokenpress.com/#sanctum" target="_blank" rel="noopener noreferrer" style="text-decoration:none;">${getSanctumSeerLabel()} →</a>
             <button type="button" class="up-midway-exitbtn" id="upMidwayClose">← Leave Midway</button>
           </div>
         </div>
@@ -873,6 +890,13 @@ interface BoothConfig {
           : "💵 Drop $1 Imaginary Buck to Play";
       metaEl.textContent = `Miracle Reward: ${booth.bypassLabel} • True Physics Odds: 1 in 10,000 • Tries Here: ${tries}`;
 
+      const sanctumHeaderLink =
+        modal.querySelector<HTMLAnchorElement>("#upToSanctumSeerLink");
+      const seerLabel = getSanctumSeerLabel();
+      if (sanctumHeaderLink) {
+        sanctumHeaderLink.textContent = `${seerLabel} →`;
+      }
+
       // Render 3 Outbound Maze Doors
       const [crossA, crossB] = getCrossSiteLinks();
       doorsEl.innerHTML = "";
@@ -886,13 +910,13 @@ interface BoothConfig {
           a.rel = "noopener noreferrer";
           a.innerHTML = `<span class="up-maze-door-tag">${slotNames[idx]} • Cross-Domain</span><span class="up-maze-door-name">${dest.label} →</span>`;
           doorsEl.appendChild(a);
-        } else if (d.type === "parlor") {
+        } else if (d.type === "sanctum") {
           const a = document.createElement("a");
           a.className = `up-maze-door ${d.style}`;
           a.href = "https://unbrokenpress.com/#sanctum";
           a.target = "_blank";
           a.rel = "noopener noreferrer";
-          a.innerHTML = `<span class="up-maze-door-tag">${slotNames[idx]} • Unbroken Sanctum</span><span class="up-maze-door-name">${d.name} →</span>`;
+          a.innerHTML = `<span class="up-maze-door-tag">${slotNames[idx]} • Unbroken Sanctum</span><span class="up-maze-door-name">${seerLabel} →</span>`;
           doorsEl.appendChild(a);
         } else {
           const btn = document.createElement("button");
